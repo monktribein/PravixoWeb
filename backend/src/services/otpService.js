@@ -7,6 +7,39 @@ import nodemailer from "nodemailer";
 // BASE EMAIL SENDER
 // =====================================
 const sendEmail = async ({ to, subject, html, text, origin }) => {
+  // 1. Primary: Resend API (permanent, no expiring app passwords)
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const fromAddress =
+        process.env.EMAIL_FROM ||
+        `${process.env.EMAIL_FROM_NAME || "Pravixo"} <noreply@pravixo.com>`;
+
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html,
+          text,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        return { success: true, messageId: data.id };
+      }
+      console.warn("[OTP Mailer] Resend API failed:", data);
+    } catch (err) {
+      console.warn("[OTP Mailer] Resend API error:", err.message);
+    }
+  }
+
+  // 2. Fallback: Direct SMTP
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
     try {
       const port = Number(process.env.SMTP_PORT) || 465;
@@ -55,7 +88,8 @@ const sendEmail = async ({ to, subject, html, text, origin }) => {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(`Email Proxy Error (${response.status}): ${JSON.stringify(errorData)}`);
+    console.error(`Email Proxy Error (${response.status}):`, errorData);
+    throw new Error("Unable to send verification email right now. Please try again later.");
   }
 
   return await response.json();

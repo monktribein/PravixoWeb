@@ -300,12 +300,17 @@ export default function Register() {
         error
       );
 
-      toast.error(
+      const rawMsg =
         error?.response?.data?.message ||
-          error?.response?.data?.error ||
-          error?.message ||
-          "Failed to send verification code."
-      );
+        error?.response?.data?.error ||
+        error?.message ||
+        "";
+      const cleanMsg =
+        rawMsg && rawMsg.length < 120 && !rawMsg.includes("{")
+          ? rawMsg
+          : "Failed to send verification code. Please try again later.";
+
+      toast.error(cleanMsg);
     } finally {
       setSubmitting(false);
     }
