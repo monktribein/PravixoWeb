@@ -118,6 +118,14 @@ export default function Messages() {
   const [reworkModalOpen, setReworkModalOpen] = useState(false);
   const [selectedSubmissionForRework, setSelectedSubmissionForRework] = useState(null);
   const [reworkFeedbackText, setReworkFeedbackText] = useState("");
+  const [endChatConfirmOpen, setEndChatConfirmOpen] = useState(false);
+  const [endedChats, setEndedChats] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("pravixo_ended_chats") || "{}");
+    } catch {
+      return {};
+    }
+  });
   const [actionProcessingId, setActionProcessingId] = useState(null);
 
   const [search, setSearch] = useState("");
@@ -1797,6 +1805,17 @@ export default function Messages() {
 
 
 
+                            {!endedChats[activeConversation?._id] && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEndChatConfirmOpen(true)}
+                                className="h-7 rounded-full border-red-500/30 text-red-500 hover:bg-red-500/10 text-[11px] font-medium px-2.5 flex items-center gap-1"
+                              >
+                                End Chat
+                              </Button>
+                            )}
+
                             {/* Quick Barter Shipping Action Button in Top Header */}
                             {(conn.barterDetails?.isBarter || conn.appliedTier?.reward?.toLowerCase().includes("barter") || conn.appliedTier?.perks?.toLowerCase().includes("product") || conn.appliedTier?.cashAmount === 0 || camp?.isBarterAllowed) && (
                               <Button
@@ -2167,7 +2186,16 @@ export default function Messages() {
                                   </div>
                                 )}
 
-                                {!isAgreed && conn.paymentStatus !== "PAID" && (
+                                {!isAgreed && conn.paymentStatus !== "PAID" && (() => {
+                                  const revisionCount = (messages || []).filter(
+                                    (m) => m.messageType === "proposal" || m.messageType === "counter_offer"
+                                  ).length;
+                                  const maxRevisionsReached = hasPendingProposal && revisionCount >= 2;
+                                  return maxRevisionsReached ? (
+                                    <p className="text-xs text-amber-600 font-medium py-1.5">
+                                      Maximum 2 revisions reached. Please accept the current offer or proceed to payment.
+                                    </p>
+                                  ) : (
                                   <form onSubmit={handleProposeAmount} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                                     <div className="relative flex-1">
                                       <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -2190,7 +2218,8 @@ export default function Messages() {
                                       {isSubmittingOffer ? "Sending..." : hasPendingProposal ? "Send Counter Offer" : "Propose Amount"}
                                     </Button>
                                   </form>
-                                )}
+                                  );
+                                })()}
                               </div>
                             )}
                           </div>
@@ -3685,6 +3714,43 @@ export default function Messages() {
               </form>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* End Chat Confirmation Dialog */}
+      <Dialog open={endChatConfirmOpen} onOpenChange={setEndChatConfirmOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-bold">End Chat?</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Are you sure you want to end this chat? Once ended, no further messages can be sent in this conversation.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex sm:justify-end gap-2 mt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEndChatConfirmOpen(false)}
+              className="rounded-full"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (activeConversation?._id) {
+                  const updated = { ...endedChats, [activeConversation._id]: true };
+                  setEndedChats(updated);
+                  localStorage.setItem("pravixo_ended_chats", JSON.stringify(updated));
+                }
+                setEndChatConfirmOpen(false);
+                toast.success("Thank you for collaborating on Pravixo! Chat has been ended.");
+              }}
+              className="rounded-full bg-red-600 hover:bg-red-700 text-white px-5"
+            >
+              Yes, End Chat
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

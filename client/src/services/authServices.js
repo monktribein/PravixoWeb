@@ -90,7 +90,7 @@ export const authApi = {
   // =========================
   forgotPassword: async (email) => {
     const response = await api.post(
-      "/auth/forgot-password",
+      "/otp/reset-link",
       {
         email,
       }

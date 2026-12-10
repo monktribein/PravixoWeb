@@ -655,6 +655,7 @@ export default function Home() {
   const [liveCreators, setLiveCreators] = useState([]);
   const [liveBrands, setLiveBrands] = useState([]);
   const [liveCampaigns, setLiveCampaigns] = useState([]);
+  const [campaignFilter, setCampaignFilter] = useState("my_category");
 
   const [creatorsApi, setCreatorsApi] = useState(null);
   const [brandsApi, setBrandsApi] = useState(null);
@@ -723,12 +724,32 @@ export default function Home() {
     fetchLiveProfilesAndCampaigns();
   }, [profile?._id, user?.id, user?._id]);
 
+  const creatorCategories = useMemo(() => {
+    if (!profile?.category) return [];
+    return String(profile.category)
+      .split(",")
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean);
+  }, [profile?.category]);
+
   const featuredCampaigns = useMemo(() => {
-    if (liveCampaigns && liveCampaigns.length > 0) {
-      return liveCampaigns.slice(0, 10);
+    const source = liveCampaigns && liveCampaigns.length > 0 ? liveCampaigns : FALLBACK_CAMPAIGNS;
+    if (profile?.role === "creator" && campaignFilter === "my_category") {
+      if (creatorCategories.length === 0) return [];
+      return source
+        .filter((camp) => {
+          const campCat = String(camp.category || "").toLowerCase();
+          const niches = Array.isArray(camp.targetNiches)
+            ? camp.targetNiches.map((n) => String(n).toLowerCase())
+            : [];
+          return creatorCategories.some(
+            (cc) => campCat.includes(cc) || niches.some((n) => n.includes(cc) || cc.includes(n))
+          );
+        })
+        .slice(0, 10);
     }
-    return FALLBACK_CAMPAIGNS;
-  }, [liveCampaigns]);
+    return source.slice(0, 10);
+  }, [liveCampaigns, profile?.role, campaignFilter, creatorCategories]);
 
   const isTestOrDummyProfile = (p) => {
     if (!p) return true;
@@ -1238,7 +1259,33 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {profile?.role === "creator" && (
+              <div className="inline-flex rounded-full border border-border bg-card/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => setCampaignFilter("my_category")}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    campaignFilter === "my_category"
+                      ? "gradient-sunset text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  My Category
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCampaignFilter("all")}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    campaignFilter === "all"
+                      ? "gradient-sunset text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  All
+                </button>
+              </div>
+            )}
             <Link
               to={
                 user
@@ -1255,7 +1302,20 @@ export default function Home() {
           </div>
         </div>
 
-        {featuredCampaigns.length <= 3 ? (
+        {featuredCampaigns.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-card/50 p-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              No campaigns found for your selected category yet.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCampaignFilter("all")}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full gradient-sunset px-4 py-1.5 text-xs font-bold text-white cursor-pointer"
+            >
+              View All Campaigns
+            </button>
+          </div>
+        ) : featuredCampaigns.length <= 3 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {featuredCampaigns.map((camp) => (
               <div key={camp._id || camp.id} className="w-full">

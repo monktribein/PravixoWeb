@@ -896,6 +896,7 @@ export function DashboardInfluencer() {
   const [fullName, setFullName] = useState("");
   const [handle, setHandle] = useState("");
   const [gender, setGender] = useState("male");
+  const [age, setAge] = useState("");
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
@@ -1018,6 +1019,7 @@ export function DashboardInfluencer() {
       if (profile.fullName !== undefined) setFullName(profile.fullName || "");
       if (profile.handle !== undefined) setHandle(profile.handle || "");
       if (profile.gender !== undefined) setGender(profile.gender || "male");
+      if (profile.age !== undefined) setAge(profile.age || "");
       if (profile.phone !== undefined) setPhone(profile.phone || "");
       if (profile.category !== undefined) setCategory(profile.category || "");
       if (profile.location !== undefined) setLocation(profile.location || "");
@@ -1078,11 +1080,21 @@ const [panFile, setPanFile] =
 const [verificationUploading, setVerificationUploading] =
   useState(false);
 const [showPostSaveDialog, setShowPostSaveDialog] = useState(false);
+const [profileStep, setProfileStep] = useState(0);
 const [openBasicSection, setOpenBasicSection] = useState(true);
 const [openKycSection, setOpenKycSection] = useState(false);
 const [openSocialSection, setOpenSocialSection] = useState(false);
 const [openPortfolioSection, setOpenPortfolioSection] = useState(false);
 const [openPricingSection, setOpenPricingSection] = useState(false);
+
+const goToProfileStep = (step) => {
+  setProfileStep(step);
+  setOpenBasicSection(step === 0);
+  setOpenKycSection(step === 1);
+  setOpenSocialSection(step === 2);
+  setOpenPortfolioSection(step === 3);
+  setOpenPricingSection(step === 4);
+};
 const [discoverPage, setDiscoverPage] = useState(1);
 const CAMPAIGNS_PER_PAGE = 6;
 
@@ -1397,6 +1409,7 @@ const CAMPAIGNS_PER_PAGE = 6;
         fullName: fullName.trim(),
         handle: `@${handle.trim().replace(/^@+/, "")}`,
         gender: gender,
+        age: age ? Number(age) : null,
         phone: phone.trim(),
         bio: bio.trim(),
         category: category,
@@ -1456,6 +1469,20 @@ const CAMPAIGNS_PER_PAGE = 6;
 
   const saveSocialPresence = async (updatedFeeds = null) => {
     if (!profile) return;
+    const hasAnySocial = [
+      instaHandle,
+      fbHandle,
+      liHandle,
+      ytHandle,
+      quoraHandle,
+      xHandle,
+      snapHandle,
+      pinHandle,
+    ].some((h) => String(h || "").trim().length > 0);
+    if (updatedFeeds === null && !hasAnySocial) {
+      toast.error("Please add at least one social account handle.");
+      return;
+    }
     const feedsToSave = updatedFeeds !== null ? updatedFeeds : customSocialFeeds;
     try {
       const res = await updateProfile({
@@ -2183,8 +2210,42 @@ const CAMPAIGNS_PER_PAGE = 6;
             </div>
           </div>
 
-          {/* Clean Three-Dots Action Menu - Positioned Right under the banner across all screens */}
-          <div className="flex items-center shrink-0 pt-2.5 sm:pt-4">
+          {/* Compact Inline Metrics + Three-Dots Action Menu */}
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2.5 sm:pt-4">
+            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+              <Users className="w-3.5 h-3.5 text-indigo-500" />
+              <span>
+                {creatorTotalFollowers > 0
+                  ? creatorTotalFollowers >= 1000
+                    ? `${(creatorTotalFollowers / 1000).toFixed(1).replace(/\.0$/, "")}K`
+                    : creatorTotalFollowers
+                  : profile?.instagramFollowers || "0"}
+              </span>
+              <span className="text-muted-foreground font-normal">Reach</span>
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+              <Eye className="w-3.5 h-3.5 text-amber-500" />
+              <span>{Number(profile?.profileViews || 0).toLocaleString()}</span>
+              <span className="text-muted-foreground font-normal">Views</span>
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+              <MousePointerClick className="w-3.5 h-3.5 text-purple-500" />
+              <span>{Number(profile?.clicks || 0).toLocaleString()}</span>
+              <span className="text-muted-foreground font-normal">Clicks</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCampaignBreakdownDialog(true)}
+              className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-500 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+              title="Click to view all active & completed campaigns"
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>
+                {Number(profile?.bookings || 0) > 0
+                  ? `${Number(profile?.bookings)} Deals`
+                  : `${myRequests?.filter((r) => r.status === "accepted")?.length || 0} Deals`}
+              </span>
+            </button>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -2337,92 +2398,7 @@ const CAMPAIGNS_PER_PAGE = 6;
   </Dialog>
 </div>
 
-        {/* COMPACT REAL-TIME PERFORMANCE & AUDIENCE STRIP (CUSTOMIZED CARD TILES) */}
-        <div className="mt-5 p-2 sm:p-4 rounded-3xl bg-card border border-border/70 shadow-sm">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            
-            {/* Metric 1: Total Reach / Audience */}
-            <div className="p-3.5 rounded-2xl bg-secondary/40 border border-border/60 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-xl font-black font-outfit text-foreground leading-tight truncate">
-                  {creatorTotalFollowers > 0
-                    ? creatorTotalFollowers >= 1000
-                      ? `${(creatorTotalFollowers / 1000).toFixed(1).replace(/\.0$/, "")}K`
-                      : creatorTotalFollowers
-                    : profile?.instagramFollowers ? `${profile.instagramFollowers}` : "2K"}
-                </div>
-                <div className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1 mt-0.5">
-                  <span>Reach</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0" />
-                </div>
-              </div>
-            </div>
-
-            {/* Metric 2: Profile Views & Discovery */}
-            <div className="p-3.5 rounded-2xl bg-secondary/40 border border-border/60 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
-                <Eye className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-xl font-black font-outfit text-foreground leading-tight truncate">
-                  {Number(profile?.profileViews || 0) > 0
-                    ? Number(profile?.profileViews).toLocaleString()
-                    : "184"}
-                </div>
-                <div className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mt-0.5">
-                  Views
-                </div>
-              </div>
-            </div>
-
-            {/* Metric 3: Media Kit Inquiries & Clicks */}
-            <div className="p-3.5 rounded-2xl bg-secondary/40 border border-border/60 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-purple-500/15 text-purple-500 flex items-center justify-center shrink-0">
-                <MousePointerClick className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-xl font-black font-outfit text-foreground leading-tight truncate">
-                  {Number(profile?.clicks || 0) > 0
-                    ? Number(profile?.clicks).toLocaleString()
-                    : "42"}
-                </div>
-                <div className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mt-0.5">
-                  Clicks
-                </div>
-              </div>
-            </div>
-
-            {/* Metric 4: Direct Brand Bookings & Collabs */}
-            <div
-              onClick={() => setShowCampaignBreakdownDialog(true)}
-              className="p-3.5 rounded-2xl bg-secondary/40 border border-border/60 flex items-center gap-3 cursor-pointer hover:bg-secondary/70 hover:border-emerald-500/40 hover:scale-[1.02] transition-all group"
-              role="button"
-              tabIndex={0}
-              title="Click to view all active & completed campaigns and collaborations"
-            >
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-base sm:text-xl font-black font-outfit text-emerald-500 leading-tight truncate">
-                  {Number(profile?.bookings || 0) > 0
-                    ? `${Number(profile?.bookings)} Deals`
-                    : `${myRequests?.filter(r => r.status === "accepted")?.length || "2"} Deals`}
-                </div>
-                <div className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mt-0.5 flex items-center gap-1">
-                  <span>Collabs</span>
-                  <span className="text-[9px] text-emerald-500 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                    • View &rarr;
-                  </span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
+        {/* Compact metrics moved inline next to three-dots menu */}
       </div>
       </>
     ) : (
@@ -2504,8 +2480,34 @@ const CAMPAIGNS_PER_PAGE = 6;
                       </div>
                     </div>
                   </div>
+                  {/* LINKEDIN-STYLE STEPPER */}
+                  <div className="mt-5 mb-4 flex items-center gap-1.5 overflow-x-auto pb-1">
+                    {[
+                      { id: 0, label: "1. Basic Info" },
+                      { id: 1, label: "2. KYC" },
+                      { id: 2, label: "3. Socials" },
+                      { id: 3, label: "4. Portfolio" },
+                      { id: 4, label: "5. Pricing" },
+                    ].map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => goToProfileStep(s.id)}
+                        className={cn(
+                          "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
+                          profileStep === s.id
+                            ? "gradient-sunset text-white border-transparent shadow-sm"
+                            : "bg-card/60 text-muted-foreground border-border/70 hover:text-foreground hover:bg-secondary/50"
+                        )}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* 1. BASIC DETAILS ACCORDION */}
-                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all mb-4 mt-5">
+                  {profileStep === 0 && (
+                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all mb-4">
                     <button
                       type="button"
                       onClick={() => setOpenBasicSection(!openBasicSection)}
@@ -2564,6 +2566,19 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 </button>
                               ))}
                             </div>
+                          </div>
+                          <div>
+                            <Label htmlFor="influencer-age">Age</Label>
+                            <Input
+                              id="influencer-age"
+                              type="number"
+                              min={13}
+                              max={100}
+                              value={age}
+                              onChange={(e) => setAge(e.target.value)}
+                              placeholder="e.g. 24"
+                              className="mt-1.5"
+                            />
                           </div>
                           <div className="flex flex-col gap-1.5">
                             <Label>Category</Label>
@@ -2791,20 +2806,25 @@ const CAMPAIGNS_PER_PAGE = 6;
                           </div>
                         </div>
 
-                        <div className="mt-4 flex justify-end">
+                        <div className="mt-4 flex justify-end gap-2">
                           <Button
-                            onClick={saveProfileDetails}
+                            onClick={async () => {
+                              await saveProfileDetails();
+                              goToProfileStep(1);
+                            }}
                             disabled={saving}
                             className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9"
                           >
-                            {saving ? "Saving..." : "Save Basic Details"}
+                            {saving ? "Saving..." : "Save & Continue →"}
                           </Button>
                         </div>
                       </div>
                     )}
                   </div>
+                  )}
 
-                  <div className="mt-8 rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all">
+                  {profileStep === 1 && (
+                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all">
                     <button
                       type="button"
                       onClick={() => setOpenKycSection(!openKycSection)}
@@ -2881,9 +2901,12 @@ const CAMPAIGNS_PER_PAGE = 6;
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* 3. SOCIAL PRESENCE ACCORDION */}
-                  <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-pink-500/30 mt-6">
+                  {profileStep === 2 && (
+                  <>
+                  <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-pink-500/30">
                     <button
                       type="button"
                       onClick={() => setOpenSocialSection(!openSocialSection)}
@@ -3483,9 +3506,12 @@ const CAMPAIGNS_PER_PAGE = 6;
                       </div>
                     )}
                   </div>
+                  </>
+                  )}
 
                   {/* INSTAGRAM-STYLE PORTFOLIO COLLAPSIBLE SECTION */}
-                  <div className="mt-6 rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all shadow-sm">
+                  {profileStep === 3 && (
+                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all shadow-sm">
                     <button
                       type="button"
                       onClick={() => setOpenPortfolioSection(!openPortfolioSection)}
@@ -3797,9 +3823,11 @@ const CAMPAIGNS_PER_PAGE = 6;
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* PRICING TIERS COLLAPSIBLE SECTION */}
-                  <div className="mt-6 rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all">
+                  {profileStep === 4 && (
+                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all">
                     <button
                       type="button"
                       onClick={() => setOpenPricingSection(!openPricingSection)}
@@ -3877,13 +3905,40 @@ const CAMPAIGNS_PER_PAGE = 6;
                         </div>
                         <Button
                           onClick={savePricing}
-                          variant="secondary"
-                          className="btn-bouncy mt-4 w-full rounded-full font-bold text-xs h-9"
+                          className="btn-bouncy mt-4 w-full rounded-full gradient-sunset border-0 text-white shadow-glow font-bold text-xs h-10 cursor-pointer"
                         >
-                          Update pricing
+                          Save & Finish
                         </Button>
                       </div>
                     )}
+                  </div>
+                  )}
+
+                  {/* STEPPER FOOTER NAVIGATION */}
+                  <div className="mt-5 flex items-center justify-between pt-4 border-t border-border/50">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={profileStep === 0}
+                      onClick={() => goToProfileStep(Math.max(0, profileStep - 1))}
+                      className="rounded-full text-xs h-8 px-4"
+                    >
+                      ← Previous
+                    </Button>
+                    <span className="text-xs text-muted-foreground font-medium">
+                      Step {profileStep + 1} of 5
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={profileStep === 4}
+                      onClick={() => goToProfileStep(Math.min(4, profileStep + 1))}
+                      className="rounded-full text-xs h-8 px-4"
+                    >
+                      Next →
+                    </Button>
                   </div>
                 </div>
 

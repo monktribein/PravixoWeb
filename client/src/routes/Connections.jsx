@@ -180,9 +180,10 @@ export default function Connections() {
         )
       );
 
-      if (profile?.role === "brand") {
-        toast.info("Opening Pravixo Escrow payment gateway...");
-        await openCollaborationPayment(connectionId);
+      if (convId) {
+        navigate(`/messages?conversation=${convId}`);
+      } else {
+        navigate("/messages");
       }
     } catch (error) {
       console.error("Accept connection error:", error);

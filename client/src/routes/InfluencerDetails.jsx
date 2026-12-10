@@ -2003,6 +2003,18 @@ export default function InfluencerDetails() {
                 </Button>
               )}
 
+              <div className="hidden md:flex items-center gap-1.5 mr-1">
+                {statCards.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="flex items-center gap-1 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px]"
+                  >
+                    <span className="font-bold text-foreground">{stat.value}</span>
+                    <span className="text-muted-foreground">{stat.label.replace("Est. ", "").replace("Total ", "")}</span>
+                  </div>
+                ))}
+              </div>
+
               {inf.role !== "brand" && inf.handle && (
                 <Link to={`/c/${inf.handle.replace("@", "")}`} target="_blank" rel="noopener noreferrer" className="shrink-0">
                   <Button
@@ -2153,7 +2165,7 @@ export default function InfluencerDetails() {
                     </div>
 
                     <a
-                      href={brandDetails.website}
+                      href={brandDetails.website?.startsWith("http") ? brandDetails.website : `https://${brandDetails.website}`}
                       target="_blank"
                       rel="noreferrer"
                       className="font-display text-sm font-bold text-primary hover:underline block truncate"
@@ -2203,23 +2215,7 @@ export default function InfluencerDetails() {
               </div>
             ) : (
               <div className="space-y-4">
-                {/* 4 PRIMARY HIGHLIGHT STATS */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {statCards.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="flex h-24 flex-col items-center justify-center rounded-2xl border border-border bg-card p-4 text-center shadow-sm"
-                    >
-                      <div className="font-display text-xl sm:text-2xl font-bold">
-                        {stat.value}
-                      </div>
-
-                      <div className="text-[11px] font-medium text-muted-foreground mt-0.5">
-                        {stat.label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {/* 4 PRIMARY HIGHLIGHT STATS MOVED INLINE ABOVE */}
 
                 {/* CONNECTED CHANNELS ROW */}
                 {socialCards.length > 0 && (
@@ -2633,15 +2629,17 @@ export default function InfluencerDetails() {
                         </ul>
                       </div>
 
-                      <Button
-                        size="sm"
-                        variant={tier.popular ? "default" : "outline"}
-                        className={`mt-6 w-full rounded-full text-xs font-semibold ${
-                          tier.popular ? "gradient-sunset text-white border-0" : ""
-                        }`}
-                      >
-                        Select Package
-                      </Button>
+                      {myProfile?.role === "brand" && (
+                        <Button
+                          size="sm"
+                          variant={tier.popular ? "default" : "outline"}
+                          className={`mt-6 w-full rounded-full text-xs font-semibold ${
+                            tier.popular ? "gradient-sunset text-white border-0" : ""
+                          }`}
+                        >
+                          Select Package
+                        </Button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -3062,9 +3060,25 @@ export default function InfluencerDetails() {
 
             <div className="space-y-1.5">
 
-              <Label htmlFor="pitch-text">
-                Your Pitch / Collaboration Message
-              </Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="pitch-text">
+                  Your Pitch / Collaboration Message
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetName = inf?.name || inf?.fullName || "there";
+                    const cat = inf?.category ? ` in ${inf.category}` : "";
+                    const senderName = myProfile?.fullName || myProfile?.name || "our brand";
+                    setPitchText(
+                      `Hi ${targetName}! We love your content${cat} and would love to collaborate with you on an upcoming campaign for ${senderName}. Let's connect to discuss deliverables and pricing!`
+                    );
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                >
+                  <Sparkles className="h-3 w-3" /> AI Pitch
+                </button>
+              </div>
 
               <Textarea
                 id="pitch-text"
