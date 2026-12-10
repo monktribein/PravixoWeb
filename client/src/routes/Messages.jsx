@@ -119,6 +119,15 @@ export default function Messages() {
   const [selectedSubmissionForRework, setSelectedSubmissionForRework] = useState(null);
   const [reworkFeedbackText, setReworkFeedbackText] = useState("");
   const [endChatConfirmOpen, setEndChatConfirmOpen] = useState(false);
+  const [draftOfferModalOpen, setDraftOfferModalOpen] = useState(false);
+  const [draftOfferType, setDraftOfferType] = useState("paid");
+  const [draftOfferPrice, setDraftOfferPrice] = useState("");
+  const [draftReels, setDraftReels] = useState("0");
+  const [draftPosts, setDraftPosts] = useState("0");
+  const [draftStories, setDraftStories] = useState("0");
+  const [draftGoogleReviews, setDraftGoogleReviews] = useState("0");
+  const [draftOtherDeliverable, setDraftOtherDeliverable] = useState("");
+  const [draftDeadline, setDraftDeadline] = useState("");
   const [endedChats, setEndedChats] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("pravixo_ended_chats") || "{}");
@@ -1724,8 +1733,8 @@ export default function Messages() {
 
                 </div>
 
-              {/* COLLABORATION & PAYMENT NEGOTIATION BAR (CLEAN & COLLAPSIBLE) */}
-              {activeConversation.connection && (
+              {/* COLLABORATION & PAYMENT NEGOTIATION BAR (REMOVED) */}
+              {false && activeConversation.connection && (
                 <div className="border-b border-border bg-card/70 backdrop-blur-md shrink-0 transition-all duration-300">
                   {(() => {
                     const conn = activeConversation.connection;
@@ -2759,7 +2768,7 @@ export default function Messages() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => setIsNegotiationExpanded((prev) => !prev)}
+                            onClick={() => setDraftOfferModalOpen(true)}
                             className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-primary hover:bg-primary/10 shrink-0 transition cursor-pointer"
                             title="Draft Offer"
                           >
@@ -3721,6 +3730,160 @@ export default function Messages() {
               </form>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Draft Offer Modal (Price / Barter, Deliverables, Deadline) */}
+      <Dialog open={draftOfferModalOpen} onOpenChange={setDraftOfferModalOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-bold">Draft Offer</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Set your proposed price or barter, deliverables, and deadline.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!activeConversation?._id) return;
+              const delivParts = [];
+              if (draftReels !== "0") delivParts.push(`${draftReels} Reels`);
+              if (draftPosts !== "0") delivParts.push(`${draftPosts} Post`);
+              if (draftStories !== "0") delivParts.push(`${draftStories} Story`);
+              if (draftGoogleReviews !== "0") delivParts.push(`${draftGoogleReviews} Google Review`);
+              if (draftOtherDeliverable.trim()) delivParts.push(draftOtherDeliverable.trim());
+
+              const priceText =
+                draftOfferType === "barter"
+                  ? "Barter"
+                  : draftOfferPrice
+                  ? `₹${Number(draftOfferPrice).toLocaleString()}`
+                  : "To be discussed";
+
+              const offerSummary = [
+                `Offer Drafted`,
+                `Price / Type: ${priceText}`,
+                `Deliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}`,
+                draftDeadline ? `Deadline: ${draftDeadline}` : null,
+              ]
+                .filter(Boolean)
+                .join("\n");
+
+              try {
+                await api.post(`/messages/${activeConversation._id}`, {
+                  text: offerSummary,
+                  senderId: profile?._id || profile?.id,
+                });
+                setDraftOfferModalOpen(false);
+                toast.success("Draft offer sent!");
+                fetchMessages(activeConversation._id);
+              } catch (err) {
+                toast.error(err?.response?.data?.message || "Failed to send draft offer");
+              }
+            }}
+            className="space-y-3.5 pt-2"
+          >
+            <div>
+              <Label className="text-xs font-semibold">Compensation Type</Label>
+              <div className="grid grid-cols-2 gap-2 mt-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDraftOfferType("paid")}
+                  className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    draftOfferType === "paid"
+                      ? "gradient-sunset text-white border-transparent"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  Paid (₹)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftOfferType("barter")}
+                  className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    draftOfferType === "barter"
+                      ? "gradient-sunset text-white border-transparent"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  Barter
+                </button>
+              </div>
+            </div>
+
+            {draftOfferType === "paid" && (
+              <div>
+                <Label className="text-xs font-semibold">Amount (₹)</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  required
+                  value={draftOfferPrice}
+                  onChange={(e) => setDraftOfferPrice(e.target.value)}
+                  placeholder="e.g. 2500"
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+            )}
+
+            <div>
+              <Label className="text-xs font-semibold">Deliverables</Label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
+                {[
+                  { label: "Reels", val: draftReels, set: setDraftReels },
+                  { label: "Post", val: draftPosts, set: setDraftPosts },
+                  { label: "Story", val: draftStories, set: setDraftStories },
+                  { label: "Google Review", val: draftGoogleReviews, set: setDraftGoogleReviews },
+                ].map((d) => (
+                  <div key={d.label} className="space-y-1">
+                    <span className="text-[11px] text-muted-foreground">{d.label}</span>
+                    <select
+                      value={d.val}
+                      onChange={(e) => d.set(e.target.value)}
+                      className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs"
+                    >
+                      {["0", "1", "2", "3", "4", "5+"].map((n) => (
+                        <option key={n} value={n}>{n}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <Input
+                value={draftOtherDeliverable}
+                onChange={(e) => setDraftOtherDeliverable(e.target.value)}
+                placeholder="Others (optional)"
+                className="mt-2 h-8 text-xs"
+              />
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold">Deadline</Label>
+              <Input
+                type="date"
+                value={draftDeadline}
+                onChange={(e) => setDraftDeadline(e.target.value)}
+                className="mt-1 h-9 text-xs"
+              />
+            </div>
+
+            <DialogFooter className="pt-2 flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDraftOfferModalOpen(false)}
+                className="rounded-full flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="rounded-full gradient-sunset text-white border-0 flex-1 font-semibold"
+              >
+                Send Offer
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
