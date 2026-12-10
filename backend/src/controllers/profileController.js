@@ -590,6 +590,7 @@ export const updateProfile = async (req, res) => {
       fullName: "full_name",
       handle: "handle",
       gender: "gender",
+      age: "age",
       phone: "phone",
       category: "category",
       location: "location",

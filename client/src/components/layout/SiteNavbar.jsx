@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import logoImg from "@/assets/log.png";
 import { NotificationBell } from "./NotificationBell";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 
 import { getGenderAvatar } from "@/utils/avatar";
@@ -241,6 +242,7 @@ export function SiteNavbar() {
 
           {/* Right Controls */}
           <div className="flex items-center gap-1 lg:gap-1.5 xl:gap-2 shrink-0">
+            <LanguageSwitcher />
             {/* Theme toggle */}
             <button
               onClick={toggleTheme}

@@ -623,12 +623,21 @@ export function DashboardCustomer() {
   const [showReferredModal, setShowReferredModal] = useState(false);
   const [isRefreshingReferral, setIsRefreshingReferral] = useState(false);
 
-  // Accordion Section States (one-by-one opening)
+  // Stepper & Accordion Section States (one-by-one)
+  const [brandStep, setBrandStep] = useState(0);
   const [openBasicSection, setOpenBasicSection] = useState(true);
   const [openKycSection, setOpenKycSection] = useState(false);
   const [openSocialSection, setOpenSocialSection] = useState(false);
   const [activeSocialTab, setActiveSocialTab] = useState("instagram");
   const [openPortfolioSection, setOpenPortfolioSection] = useState(false);
+
+  const goToBrandStep = (step) => {
+    setBrandStep(step);
+    setOpenBasicSection(step === 0);
+    setOpenKycSection(step === 1);
+    setOpenSocialSection(step === 2);
+    setOpenPortfolioSection(step === 3);
+  };
 
   // Campaign Pagination State
   const [campaignPage, setCampaignPage] = useState(1);
@@ -1226,12 +1235,18 @@ const [submittingVerification, setSubmittingVerification] =
     setIsCampaignModalOpen(true);
   };
 
+  const toSafeDateInput = (val) => {
+    if (!val) return "";
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0];
+  };
+
   const openEditCampaignModal = (camp) => {
     setEditingCampaign(camp);
     setCampTitle(camp.title || "");
     setCampDescription(camp.description || "");
-    setCampStartDate(camp.startDate ? new Date(camp.startDate).toISOString().split("T")[0] : "");
-    setCampEndDate(camp.endDate ? new Date(camp.endDate).toISOString().split("T")[0] : "");
+    setCampStartDate(toSafeDateInput(camp.startDate));
+    setCampEndDate(toSafeDateInput(camp.endDate));
     setCampCategory(camp.category || "");
     setCampLocation(camp.location || "Pan India");
     setCampTotalBudget(camp.totalBudget ? String(camp.totalBudget) : "");
@@ -1830,7 +1845,7 @@ const [submittingVerification, setSubmittingVerification] =
                       )}
                       {website && (
                         <a
-                          href={website}
+                          href={website?.startsWith("http") ? website : `https://${website}`}
                           target="_blank"
                           rel="noreferrer"
                           className="flex items-center gap-1 text-primary hover:underline text-[11px]"
@@ -1843,8 +1858,41 @@ const [submittingVerification, setSubmittingVerification] =
                 </div>
               </div>
 
-              {/* Clean Three-Dots Action Menu - Positioned Right under the banner across all screens */}
-              <div className="flex items-center shrink-0 pt-2.5 sm:pt-4">
+              {/* Compact Inline Stats + Three-Dots Action Menu */}
+              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2.5 sm:pt-4">
+                <div className="hidden sm:flex items-center gap-1.5">
+                  {stats.map((s) => {
+                    const isClickable =
+                      s.label === "Creators Hired" ||
+                      s.label === "Campaigns Posted" ||
+                      s.label === "Active Campaigns";
+                    const handleClick = () => {
+                      if (s.label === "Creators Hired") {
+                        setHiredCreatorsModalOpen(true);
+                      } else if (s.label === "Campaigns Posted") {
+                        setCampaignFilterStatus("ALL");
+                        setActiveTab("campaigns");
+                      } else if (s.label === "Active Campaigns") {
+                        setCampaignFilterStatus("ACTIVE");
+                        setActiveTab("campaigns");
+                      }
+                    };
+                    return (
+                      <button
+                        key={s.label}
+                        type="button"
+                        onClick={isClickable ? handleClick : undefined}
+                        className={cn(
+                          "flex items-center gap-1 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px]",
+                          isClickable ? "cursor-pointer hover:border-primary/50 hover:bg-secondary/60 transition-colors" : "cursor-default"
+                        )}
+                      >
+                        <span className="font-bold text-foreground">{s.value}</span>
+                        <span className="text-muted-foreground">{s.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -2110,62 +2158,25 @@ const [submittingVerification, setSubmittingVerification] =
             <div className="w-full space-y-8 font-jakarta">
               {/* EDIT SECTIONS */}
               <div className="space-y-6 w-full min-w-0">
-            {/* STATS PREVIEW CARDS - Sleek Compact Layout */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-4">
-              {stats.map((s) => {
-                const isClickable =
-                  s.label === "Creators Hired" ||
-                  s.label === "Campaigns Posted" ||
-                  s.label === "Active Campaigns";
+            {/* Compact stats moved inline next to three-dots menu */}
 
-                const handleClick = () => {
-                  if (s.label === "Creators Hired") {
-                    setHiredCreatorsModalOpen(true);
-                  } else if (s.label === "Campaigns Posted") {
-                    setCampaignFilterStatus("ALL");
-                    setActiveTab("campaigns");
-                  } else if (s.label === "Active Campaigns") {
-                    setCampaignFilterStatus("ACTIVE");
-                    setActiveTab("campaigns");
-                  }
-                };
-
-                  return (
-                    <div
-                      key={s.label}
-                      onClick={isClickable ? handleClick : undefined}
-                      className={cn(
-                        "stat-card-3d flex h-20 sm:h-24 flex-col items-center justify-center rounded-2xl border border-border/60 bg-gradient-to-b from-card to-card/70 p-3 text-center shadow-soft transition-all duration-200",
-                        isClickable &&
-                          "cursor-pointer hover:border-primary/50 hover:shadow-glow hover:-translate-y-0.5 group active:scale-95"
-                      )}
-                      title={
-                        isClickable
-                          ? `Click to view ${s.label.toLowerCase()}`
-                          : undefined
-                      }
-                    >
-                      <div className="font-outfit text-xl sm:text-2xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors">
-                        {s.value}
-                      </div>
-                      <div className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground mt-1 font-jakarta flex items-center gap-1 group-hover:text-foreground">
-                        {s.label}
-                        {isClickable && (
-                          <span className="text-primary text-[10px] opacity-70 group-hover:opacity-100 font-normal">
-                            ↗
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+            {/* BRAND PROFILE FORM & STEPPER */}
+            <div className="card-3d rounded-3xl border border-pink-500/15 bg-card/95 p-5 sm:p-7 shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-border/50">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                    <Building2 className="h-4.5 w-4.5" />
+                  </span>
+                  <div>
+                    <h2 className="font-outfit text-lg sm:text-xl font-bold leading-tight">
+                      Edit Brand Details
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Complete each step to keep your brand profile verified & ready
+                    </p>
+                  </div>
+                </div>
               </div>
-
-            {/* BRAND PROFILE FORM & ACCORDIONS */}
-            <div className="card-3d rounded-2xl sm:rounded-3xl border border-border/60 bg-card p-4 sm:p-6 shadow-sm">
-              <h2 className="font-outfit text-lg sm:text-xl font-bold mb-4 flex items-center gap-2">
-                <Building2 className="h-4.5 w-4.5 text-primary" /> Edit Brand Details
-              </h2>
 
               <div className="mb-4">
                 <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
@@ -2214,7 +2225,32 @@ const [submittingVerification, setSubmittingVerification] =
                 </div>
               </div>
 
+              {/* ONE-BY-ONE STEPPER BAR */}
+              <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-1.5 border-b border-border/40">
+                {[
+                  { id: 0, label: "1. Basic Info" },
+                  { id: 1, label: "2. KYC" },
+                  { id: 2, label: "3. Socials" },
+                  { id: 3, label: "4. Gallery" },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => goToBrandStep(s.id)}
+                    className={cn(
+                      "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
+                      brandStep === s.id
+                        ? "gradient-sunset text-white border-transparent shadow-sm"
+                        : "bg-card/60 text-muted-foreground border-border/70 hover:text-foreground hover:bg-secondary/50"
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+
               {/* 1. BASIC DETAILS ACCORDION */}
+              {brandStep === 0 && (
               <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all mb-4">
                 <button
                   type="button"
@@ -2506,8 +2542,10 @@ const [submittingVerification, setSubmittingVerification] =
                   </div>
                 )}
               </div>
+              )}
 
               {/* 2. KYC DOCUMENTS ACCORDION */}
+              {brandStep === 1 && (
               <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all mb-4">
                 <button
                   type="button"
@@ -2573,8 +2611,10 @@ const [submittingVerification, setSubmittingVerification] =
                   </div>
                 )}
               </div>
+              )}
 
               {/* 3. SOCIAL PRESENCE ACCORDION */}
+              {brandStep === 2 && (
               <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-pink-500/30">
                 <button
                   type="button"
@@ -2812,8 +2852,10 @@ const [submittingVerification, setSubmittingVerification] =
                   </div>
                 )}
               </div>
+              )}
 
               {/* 4. CREATIVE PORTFOLIO & REELS ACCORDION */}
+              {brandStep === 3 && (
               <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all shadow-sm">
                 <button
                   type="button"
@@ -3126,10 +3168,39 @@ const [submittingVerification, setSubmittingVerification] =
                   </div>
                 )}
               </div>
+              )}
+
+              {/* STEPPER FOOTER NAVIGATION */}
+              <div className="mt-5 flex items-center justify-between pt-4 border-t border-border/50">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={brandStep === 0}
+                  onClick={() => goToBrandStep(Math.max(0, brandStep - 1))}
+                  className="rounded-full text-xs h-8 px-4"
+                >
+                  ← Previous
+                </Button>
+                <span className="text-xs text-muted-foreground font-medium">
+                  Step {brandStep + 1} of 4
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={brandStep === 3}
+                  onClick={() => goToBrandStep(Math.min(3, brandStep + 1))}
+                  className="rounded-full text-xs h-8 px-4"
+                >
+                  Next →
+                </Button>
+              </div>
             </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* RECOMMENDED CREATORS */}
-            <div className="card-3d rounded-3xl border border-border/60 bg-card p-6 shadow-sm mb-6">
+            <div className="card-3d rounded-3xl border border-border/60 bg-card p-6 shadow-sm">
               <div className="mb-4">
                 <h2 className="font-outfit text-xl font-bold flex items-center gap-2">
                   <Star className="h-5 w-5 text-yellow-500 fill-current" /> Recommended Creators
@@ -3296,6 +3367,7 @@ const [submittingVerification, setSubmittingVerification] =
                 </div>
               )}
             </div>
+          </div>
           </div>
 
           {/* HIRING & SAVED PREFERENCES */}

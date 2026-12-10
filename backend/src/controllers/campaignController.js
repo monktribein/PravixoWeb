@@ -144,6 +144,15 @@ export const createCampaign = async (req, res) => {
       }
     }
 
+    // Notify all active creators about the new campaign
+    await query(
+      `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at)
+       SELECT id, $1, 'new_campaign', $2, '/dashboard/creator?tab=campaigns', $3
+       FROM profiles
+       WHERE role = 'creator' AND COALESCE(is_suspended, false) = false`,
+      [brandId, `New campaign "${campaign.title}" posted!`, now]
+    ).catch((e) => console.warn("Creator campaign notif error:", e.message));
+
     return res.status(201).json({
       success: true,
       message: "Campaign submitted for verification.",
