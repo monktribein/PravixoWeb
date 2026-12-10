@@ -186,10 +186,15 @@ export const generateAgreement = async (req, res) => {
     }
 
     if (!campaign) {
-      return res.status(404).json({
-        success: false,
-        message: "Campaign associated with this collaboration was not found.",
-      });
+      campaign = {
+        id: null,
+        _id: null,
+        title: "Direct Collaboration",
+        description: connection.pitch || "Direct Brand-Creator Collaboration via Pravixo",
+        category: creator?.category || brand?.category || "General",
+        location: creator?.location || brand?.location || "Pan India",
+        deliverables: {},
+      };
     }
 
     const brandTotal =
@@ -225,10 +230,21 @@ export const generateAgreement = async (req, res) => {
     }
 
     if (deliverablesSnapshot.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Cannot generate agreement: No deliverables configured for this collaboration.",
-      });
+      const pitchText = String(connection.pitch || "");
+      const reelsMatch = pitchText.match(/(\d+)\s*Reels?/i);
+      const postsMatch = pitchText.match(/(\d+)\s*Posts?/i);
+      const storiesMatch = pitchText.match(/(\d+)\s*Stor(?:y|ies)/i);
+      if (reelsMatch) deliverablesSnapshot.push({ type: "REEL", requiredQuantity: Number(reelsMatch[1]), status: "PENDING", notes: "" });
+      if (postsMatch) deliverablesSnapshot.push({ type: "POST", requiredQuantity: Number(postsMatch[1]), status: "PENDING", notes: "" });
+      if (storiesMatch) deliverablesSnapshot.push({ type: "STORY", requiredQuantity: Number(storiesMatch[1]), status: "PENDING", notes: "" });
+      if (deliverablesSnapshot.length === 0) {
+        deliverablesSnapshot.push({
+          type: "REEL",
+          requiredQuantity: 1,
+          status: "PENDING",
+          notes: pitchText || "Direct Collaboration Deliverables",
+        });
+      }
     }
 
     const existingRes = await query(

@@ -1020,6 +1020,7 @@ export default function InfluencerDetails() {
   const [hireGoogleReviews, setHireGoogleReviews] = useState("0");
   const [hireOtherDeliverable, setHireOtherDeliverable] = useState("");
   const [hirePrice, setHirePrice] = useState("Barter");
+  const [hireDeadline, setHireDeadline] = useState("");
   const [hireCustomPrice, setHireCustomPrice] = useState("");
 
   const [
@@ -1430,13 +1431,17 @@ export default function InfluencerDetails() {
       if (hireOtherDeliverable.trim()) delivParts.push(hireOtherDeliverable.trim());
 
       const finalPrice =
-        hirePrice === "Custom" && hireCustomPrice.trim()
-          ? `₹${Number(hireCustomPrice).toLocaleString()}`
-          : hirePrice;
+        hirePrice.trim().toLowerCase() === "barter"
+          ? "Barter"
+          : hirePrice.trim()
+          ? hirePrice.trim().startsWith("₹")
+            ? hirePrice.trim()
+            : `₹${Number(hirePrice.replace(/,/g, "")).toLocaleString() || hirePrice.trim()}`
+          : "Barter";
 
       const formattedPitch =
         myProfile?.role === "brand"
-          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\nOffer Price: ${finalPrice}`
+          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
           : pitchText;
 
       setSendingRequest(true);
@@ -1462,7 +1467,7 @@ export default function InfluencerDetails() {
         );
 
         toast.success(
-          "Connection request sent! Redirecting to messages..."
+          `Request sent! Waiting until ${inf?.name || inf?.fullName || "the creator"} accepts your request.`
         );
 
         setIsConnectionModalOpen(
@@ -3153,37 +3158,33 @@ export default function InfluencerDetails() {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold">Price</Label>
-                  <select
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold">Price (₹ or Barter)</Label>
+                    <button
+                      type="button"
+                      onClick={() => setHirePrice("Barter")}
+                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      Set Barter
+                    </button>
+                  </div>
+                  <Input
+                    type="text"
                     value={hirePrice}
                     onChange={(e) => setHirePrice(e.target.value)}
-                    className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium"
-                  >
-                    {[
-                      "Barter",
-                      "₹500",
-                      "₹1,000",
-                      "₹2,500",
-                      "₹5,000",
-                      "₹10,000",
-                      "₹25,000",
-                      "₹50,000+",
-                      "Custom",
-                    ].map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
-                  {hirePrice === "Custom" && (
-                    <Input
-                      type="number"
-                      min="1"
-                      required
-                      value={hireCustomPrice}
-                      onChange={(e) => setHireCustomPrice(e.target.value)}
-                      placeholder="Enter custom price in ₹ (e.g. 3500)"
-                      className="mt-2 h-9 text-xs rounded-lg"
-                    />
-                  )}
+                    placeholder="e.g. Barter or 5000"
+                    className="mt-1.5 h-9 text-xs rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold">Deadline</Label>
+                  <Input
+                    type="date"
+                    value={hireDeadline}
+                    onChange={(e) => setHireDeadline(e.target.value)}
+                    className="mt-1.5 h-9 text-xs rounded-lg"
+                  />
                 </div>
               </div>
             )}

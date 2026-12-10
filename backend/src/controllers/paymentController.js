@@ -959,7 +959,7 @@ export const initiateCollaborationPayment = async (req, res) => {
 
     // Auto-derive AMOUNT_AGREED status if not set
     if (connection.collaborationStatus !== "AMOUNT_AGREED") {
-      let finalBrandTotal = connection.proposedAmount || connection.brandTotal || 0;
+      let finalBrandTotal = connection.proposedAmount || connection.brandTotal || Number(req.body?.amount) || 0;
       if (!finalBrandTotal && connection.campaignId) {
         const camp = await query(`SELECT * FROM campaigns WHERE id = $1 LIMIT 1`, [
           connection.campaignId,

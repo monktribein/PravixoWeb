@@ -367,15 +367,7 @@ export const acceptRequest = async (req, res) => {
     const approveText = `${brandName} approved your request for "${campaignTitle}".`;
 
     // Add approval message to chat
-    await query(
-      `INSERT INTO messages (conversation_id, sender_id, text, message_type, read)
-       VALUES ($1, $2, $3, 'system', false)`,
-      [
-        conversationRow.id,
-        connection.brandId,
-        `Hi ${creatorName || "there"}!\nGreat! We're glad you're interested in collaborating with us.\n\nCould you share your expected charges for this campaign so we can discuss and finalize the commercials?`,
-      ]
-    ).catch((err) => console.warn("Could not post approval message to chat:", err));
+    // Auto-approval message removed per user request
 
     // Create Notification
     await query(
@@ -388,7 +380,7 @@ export const acceptRequest = async (req, res) => {
         `/messages?conversationId=${conversationRow.id}`,
         Date.now(),
       ]
-    );
+    ).catch((err) => console.warn("Notification insert warning:", err.message));
 
     sendPushToUser(connection.creatorId, {
       title: "Campaign Request Approved! 🎉",
@@ -543,7 +535,7 @@ export const getNavbarNotificationCount = async (req, res) => {
         `SELECT COUNT(*)::int as count FROM connections 
          WHERE creator_id::text = $1 
            AND creator_notification_seen = false 
-           AND status IN ('accepted', 'rejected')`,
+           AND status IN ('pending', 'accepted', 'rejected')`,
         [targetUuid]
       );
       count = result.rows[0]?.count || 0;
@@ -1074,7 +1066,7 @@ export const proposeCollaborationAmount = async (req, res) => {
         `${senderName} proposed a creator payment of ₹${numericAmount.toLocaleString()} for "${campaignTitle}".`,
         Date.now(),
       ]
-    );
+    ).catch((err) => console.warn("Notification insert warning:", err.message));
 
     res.status(200).json({
       success: true,
@@ -1204,7 +1196,7 @@ export const agreeCollaborationAmount = async (req, res) => {
         `${agreeingName} agreed to collaboration budget ₹${brandTotal.toLocaleString()} (Creator receives ₹${creatorAmount.toLocaleString()} after 20% platform fee) for "${campaignTitle}".`,
         Date.now(),
       ]
-    );
+    ).catch((err) => console.warn("Notification insert warning:", err.message));
 
     res.status(200).json({
       success: true,

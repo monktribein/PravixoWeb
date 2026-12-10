@@ -42,6 +42,7 @@ export default function Connections() {
 
   const [actionLoading, setActionLoading] = useState(null);
   const [expandedPitches, setExpandedPitches] = useState({});
+  const [selectedConnectionDetails, setSelectedConnectionDetails] = useState(null);
 
   // --------------------------------------------------
   // PAGE TITLE
@@ -466,23 +467,16 @@ export default function Connections() {
                     {/* PITCH */}
 
                     <div className="mt-4 rounded-2xl border border-border/40 bg-secondary/40 p-3.5 text-xs italic leading-relaxed text-muted-foreground/95 break-words">
-                      <p className={expandedPitches[connection._id] ? "whitespace-pre-line" : "line-clamp-2"}>
+                      <p className="line-clamp-2">
                         "{connection.pitch || "No pitch provided."}"
                       </p>
-                      {(connection.pitch || "").length > 90 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedPitches((prev) => ({
-                              ...prev,
-                              [connection._id]: !prev[connection._id],
-                            }))
-                          }
-                          className="mt-1.5 not-italic text-[11px] font-semibold text-primary hover:underline cursor-pointer"
-                        >
-                          {expandedPitches[connection._id] ? "Show less" : "View Details"}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedConnectionDetails({ connection, partner })}
+                        className="mt-1.5 not-italic text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        View Details
+                      </button>
                     </div>
                   </div>
 
@@ -506,7 +500,9 @@ export default function Connections() {
                       {/* PENDING: Receiver sees Accept/Decline, Sender sees Awaiting Response */}
 
                       {connection.status === "pending" &&
-                        String(connection.senderId || "") !== String(profile._id || profile.id || "") && (
+                        (connection.senderId
+                          ? String(connection.senderId) !== String(profile._id || profile.id || "")
+                          : profile.role === "creator") && (
                           <>
                             <Button
                               size="sm"
@@ -565,7 +561,9 @@ export default function Connections() {
                       {/* SENDER PENDING */}
 
                       {connection.status === "pending" &&
-                        String(connection.senderId || "") === String(profile._id || profile.id || "") && (
+                        (connection.senderId
+                          ? String(connection.senderId) === String(profile._id || profile.id || "")
+                          : profile.role === "brand") && (
                           <span className="flex items-center gap-1.5 py-1 text-xs font-medium text-amber">
                             <Clock className="h-3.5 w-3.5" />
                             Awaiting Response
@@ -584,6 +582,45 @@ export default function Connections() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Connection Details Modal */}
+      {selectedConnectionDetails && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          onClick={() => setSelectedConnectionDetails(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-display text-lg font-bold">
+                {selectedConnectionDetails.partner?.fullName || "Collaboration Details"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSelectedConnectionDetails(null)}
+                className="rounded-full p-1 text-muted-foreground hover:bg-secondary cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="rounded-2xl border border-border/60 bg-secondary/30 p-4 text-xs leading-relaxed text-foreground whitespace-pre-line max-h-72 overflow-y-auto">
+              {selectedConnectionDetails.connection?.pitch || "No pitch provided."}
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setSelectedConnectionDetails(null)}
+                className="rounded-full px-5"
+              >
+                Close
+              </Button>
+            </div>
           </div>
         </div>
       )}

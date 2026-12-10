@@ -119,6 +119,14 @@ export default function Messages() {
   const [selectedSubmissionForRework, setSelectedSubmissionForRework] = useState(null);
   const [reworkFeedbackText, setReworkFeedbackText] = useState("");
   const [endChatConfirmOpen, setEndChatConfirmOpen] = useState(false);
+  const [rejectChoiceModalOpen, setRejectChoiceModalOpen] = useState(false);
+  const [dismissedPaidBanners, setDismissedPaidBanners] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("pravixo_dismissed_paid_banners") || "{}");
+    } catch {
+      return {};
+    }
+  });
   const [draftOfferModalOpen, setDraftOfferModalOpen] = useState(false);
   const [draftOfferType, setDraftOfferType] = useState("paid");
   const [draftOfferPrice, setDraftOfferPrice] = useState("");
@@ -663,6 +671,28 @@ export default function Messages() {
   };
 
   const handleOpenPaymentChoice = async () => {
+    const conn = activeConversation?.connection;
+    if (conn && (!conn.brandTotal || Number(conn.brandTotal) === 0)) {
+      const offerMsg = [...(messages || [])]
+        .reverse()
+        .find((m) => {
+          const txt = String(m.content || m.text || "");
+          return txt.includes("Offer Price:") || txt.includes("Price / Type:");
+        });
+      if (offerMsg) {
+        const txt = String(offerMsg.content || offerMsg.text || "");
+        const match = txt.match(/(?:Offer Price|Price \/ Type):\s*₹?([\d,]+)/i);
+        if (match && match[1]) {
+          const parsedAmount = Number(match[1].replace(/,/g, ""));
+          if (parsedAmount > 0) {
+            setActiveConversation((prev) => ({
+              ...prev,
+              connection: { ...prev.connection, brandTotal: parsedAmount },
+            }));
+          }
+        }
+      }
+    }
     await fetchBrandWalletBalance();
     setShowPaymentChoiceModal(true);
   };
@@ -676,7 +706,9 @@ export default function Messages() {
 
     try {
       setIsPayingCollaboration(true);
-      const res = await api.post(`/api/payments/collaboration/${connId}/pay-with-wallet`);
+      const res = await api.post(`/api/payments/collaboration/${connId}/pay-with-wallet`, {
+        amount: activeConversation?.connection?.brandTotal,
+      });
       const updatedConn = res.data?.data?.connection || {
         ...activeConversation.connection,
         paymentStatus: "PAID",
@@ -718,7 +750,9 @@ export default function Messages() {
       setShowPaymentChoiceModal(false);
 
       // Step 1: Request Order from backend
-      const res = await api.post(`/api/payments/collaboration/${connId}/order`);
+      const res = await api.post(`/api/payments/collaboration/${connId}/order`, {
+        amount: activeConversation?.connection?.brandTotal,
+      });
       const orderData = res.data?.data || res.data;
 
       if (!orderData || !orderData.orderId) {
@@ -1372,20 +1406,7 @@ export default function Messages() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-64px)] w-full max-w-[1700px] flex-col px-3 sm:px-6 py-2 sm:py-3">
-
-      {/* PAGE HEADER */}
-      <div className="mb-2 sm:mb-3 flex items-center justify-between shrink-0">
-        <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold">
-            Messages
-          </h1>
-
-          <p className="text-xs text-muted-foreground">
-            Manage your collaborations and inquiries.
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto flex h-[calc(100vh-48px)] w-full max-w-full flex-col px-2 sm:px-4 py-1 sm:py-2">
 
       {/* MAIN CHAT CONTAINER */}
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[330px_1fr] xl:grid-cols-[360px_1fr]">
@@ -1469,7 +1490,7 @@ export default function Messages() {
           </div>
 
           {/* CONVERSATIONS */}
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <div data-lenis-prevent className="flex-1 min-h-0 overflow-y-auto">
 
             {loading ? (
               <div className="flex h-full items-center justify-center">
@@ -1706,7 +1727,59 @@ export default function Messages() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {(() => {
+                      const offerMsg = [...(messages || [])]
+                        .reverse()
+                        .find((m) => String(m.content || m.text || "").includes("Deliverables:"));
+                      if (!offerMsg) return null;
+                      const offerTxt = String(offerMsg.content || offerMsg.text || "");
+                      const items = [];
+                      const rMatch = offerTxt.match(/(\d+)\s*Reels?/i);
+                      const pMatch = offerTxt.match(/(\d+)\s*Posts?/i);
+                      const sMatch = offerTxt.match(/(\d+)\s*Stor(?:y|ies)/i);
+                      const gMatch = offerTxt.match(/(\d+)\s*Google Reviews?/i);
+                      if (rMatch && Number(rMatch[1]) > 0) items.push({ key: "REEL", label: "Reels", req: Number(rMatch[1]) });
+                      if (pMatch && Number(pMatch[1]) > 0) items.push({ key: "POST", label: "Posts", req: Number(pMatch[1]) });
+                      if (sMatch && Number(sMatch[1]) > 0) items.push({ key: "STORY", label: "Stories", req: Number(sMatch[1]) });
+                      if (gMatch && Number(gMatch[1]) > 0) items.push({ key: "GOOGLE_REVIEW", label: "Reviews", req: Number(gMatch[1]) });
+                      if (items.length === 0) return null;
+
+                      const approvedMsgs = (messages || []).filter((m) =>
+                        String(m.content || m.text || "").includes("[Deliverable Approved]")
+                      );
+                      const totalReq = items.reduce((acc, i) => acc + i.req, 0);
+                      const totalApproved = approvedMsgs.length;
+                      const allDone = totalReq > 0 && totalApproved >= totalReq;
+
+                      return (
+                        <div className="hidden sm:flex items-center gap-1.5">
+                          {items.map((it) => {
+                            const tracking = (activeConversation?.connection?.deliverablesTracking || []).find(
+                              (d) => d.type === it.key
+                            );
+                            const done = tracking ? Number(tracking.completedQuantity || 0) : totalApproved;
+                            return (
+                              <span
+                                key={it.key}
+                                className="rounded-full border border-border/70 bg-secondary/60 px-2.5 py-1 text-[11px] font-semibold text-foreground"
+                              >
+                                {it.label}: {Math.min(done, it.req)}/{it.req}
+                              </span>
+                            );
+                          })}
+                          {allDone && (
+                            <button
+                              type="button"
+                              onClick={() => setEndChatConfirmOpen(true)}
+                              className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 text-[11px] font-bold cursor-pointer animate-pulse"
+                            >
+                              All Approved — End Chat
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {!endedChats[activeConversation?._id] && (
                       <Button
                         size="sm"
@@ -1734,6 +1807,11 @@ export default function Messages() {
                 </div>
 
               {/* COLLABORATION & PAYMENT NEGOTIATION BAR (REMOVED) */}
+              {activeConversation?.connection?.status === "pending" && (
+                <div className="mx-4 mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Waiting until {activeConversation?.partner?.fullName || activeConversation?.partner?.name || "the creator"} accepts your request.
+                </div>
+              )}
               {false && activeConversation.connection && (
                 <div className="border-b border-border bg-card/70 backdrop-blur-md shrink-0 transition-all duration-300">
                   {(() => {
@@ -2229,7 +2307,7 @@ export default function Messages() {
               )}
 
               {/* MESSAGES FEED */}
-              <div className="flex-1 min-h-0 space-y-3.5 overflow-y-auto p-4 sm:p-6">
+              <div data-lenis-prevent className="flex-1 min-h-0 space-y-3.5 overflow-y-auto p-4 sm:p-6">
                 {messagesLoading ? (
                   <div className="flex h-full items-center justify-center">
                     <p className="text-sm text-muted-foreground">Loading messages...</p>
@@ -2318,12 +2396,20 @@ export default function Messages() {
                                 </div>
 
                                 {/* Video / Image Media Player Preview */}
-                                {item.metadata.contentUrl && (
-                                  <div className="rounded-xl overflow-hidden bg-black/90 border border-border flex items-center justify-center">
+                                {item.metadata.contentUrl && (() => {
+                                  const canDownloadFinal =
+                                    profile?.role === "brand" &&
+                                    (messages || []).some((m) =>
+                                      String(m.content || m.text || "").startsWith("Collaboration Completed!")
+                                    );
+                                  return (
+                                  <div className="rounded-xl overflow-hidden bg-black/90 border border-border flex flex-col items-center justify-center">
                                     {item.metadata.contentUrl?.match(/\.(mp4|mov|webm|avi|mkv|m4v)$/i) || item.metadata.deliverableType === "REEL" || item.metadata.deliverableType === "VIDEO" ? (
                                       <video
                                         src={resolveImageUrl(item.metadata.contentUrl)}
                                         controls
+                                        controlsList={canDownloadFinal ? undefined : "nodownload"}
+                                        onContextMenu={canDownloadFinal ? undefined : (e) => e.preventDefault()}
                                         playsInline
                                         preload="metadata"
                                         className="w-full max-h-[340px] object-contain rounded-xl"
@@ -2332,12 +2418,25 @@ export default function Messages() {
                                       <img
                                         src={resolveImageUrl(item.metadata.contentUrl)}
                                         alt="Deliverable work"
-                                        className="w-full max-h-[340px] object-contain rounded-xl cursor-pointer"
-                                        onClick={() => window.open(resolveImageUrl(item.metadata.contentUrl), "_blank")}
+                                        onContextMenu={canDownloadFinal ? undefined : (e) => e.preventDefault()}
+                                        className={`w-full max-h-[340px] object-contain rounded-xl ${canDownloadFinal ? "cursor-pointer" : "select-none"}`}
+                                        onClick={canDownloadFinal ? () => window.open(resolveImageUrl(item.metadata.contentUrl), "_blank") : undefined}
                                       />
                                     )}
+                                    {canDownloadFinal && (
+                                      <a
+                                        href={resolveImageUrl(item.metadata.contentUrl)}
+                                        download
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-full py-1.5 text-center text-[11px] font-semibold text-emerald-400 bg-emerald-950/60 hover:bg-emerald-950 transition-colors"
+                                      >
+                                        Download Final Deliverable
+                                      </a>
+                                    )}
                                   </div>
-                                )}
+                                  );
+                                })()}
 
                                 {/* Caption & Notes */}
                                 {item.metadata.caption && (
@@ -2404,7 +2503,11 @@ export default function Messages() {
                                   <span>
                                     {item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
                                   </span>
-                                  {item.metadata.contentUrl && (
+                                  {item.metadata.contentUrl &&
+                                    profile?.role === "brand" &&
+                                    (messages || []).some((m) =>
+                                      String(m.content || m.text || "").startsWith("Collaboration Completed!")
+                                    ) && (
                                     <a
                                       href={resolveImageUrl(item.metadata.contentUrl)}
                                       target="_blank"
@@ -2666,7 +2769,79 @@ export default function Messages() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 rounded-2xl border border-input bg-background p-1.5 shadow-sm">
+              {/* IN-CHAT FINAL COMPLETION & DOWNLOAD UNLOCK CARD */}
+              {activeConversation && !endedChats[activeConversation?._id] && (() => {
+                const isFinalized = (messages || []).some((m) =>
+                  String(m.content || m.text || "").startsWith("Collaboration Completed!")
+                );
+                if (isFinalized) {
+                  return (
+                    <div className="mb-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        {profile?.role === "brand"
+                          ? "All deliverables confirmed! Downloads unlocked — you can end this chat."
+                          : "All deliverables confirmed! Your money will be credited within 24 hours. You can end this chat."}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setEndChatConfirmOpen(true)}
+                        className="h-7 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold px-3"
+                      >
+                        End Chat
+                      </Button>
+                    </div>
+                  );
+                }
+
+                const offerMsg = [...(messages || [])]
+                  .reverse()
+                  .find((m) => String(m.content || m.text || "").includes("Deliverables:"));
+                if (!offerMsg) return null;
+                const offerTxt = String(offerMsg.content || offerMsg.text || "");
+                const rMatch = offerTxt.match(/(\d+)\s*Reels?/i);
+                const pMatch = offerTxt.match(/(\d+)\s*Posts?/i);
+                const sMatch = offerTxt.match(/(\d+)\s*Stor(?:y|ies)/i);
+                const gMatch = offerTxt.match(/(\d+)\s*Google Reviews?/i);
+                const totalReq =
+                  (rMatch ? Number(rMatch[1]) : 0) +
+                  (pMatch ? Number(pMatch[1]) : 0) +
+                  (sMatch ? Number(sMatch[1]) : 0) +
+                  (gMatch ? Number(gMatch[1]) : 0);
+                const approvedCount = (messages || []).filter((m) =>
+                  String(m.content || m.text || "").includes("[Deliverable Approved]")
+                ).length;
+
+                if (totalReq > 0 && approvedCount >= totalReq && profile?.role === "brand") {
+                  return (
+                    <div className="mb-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        All deliverables have been shared & approved!
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={async () => {
+                          const myId = String(profile?._id || profile?.id || "");
+                          await api.post("/api/messages", {
+                            conversationId: activeConversation._id,
+                            senderId: myId,
+                            text: "Collaboration Completed! All deliverables confirmed. Downloads unlocked for Brand and payment will be credited to Creator within 24 hours.",
+                            content: "Collaboration Completed! All deliverables confirmed. Downloads unlocked for Brand and payment will be credited to Creator within 24 hours.",
+                          });
+                          toast.success("Collaboration completed! Downloads unlocked.");
+                          fetchMessages(activeConversation._id);
+                        }}
+                        className="h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3.5"
+                      >
+                        ✓ Confirm Complete & Unlock Downloads
+                      </Button>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
               {/* IN-CHAT OFFER ACTION & STATUS BAR */}
               {activeConversation && !endedChats[activeConversation?._id] && (() => {
                 const myId = String(profile?._id || profile?.id || "");
@@ -2674,6 +2849,7 @@ export default function Messages() {
                   const txt = String(m.content || m.text || "");
                   return (
                     txt.startsWith("Offer Drafted") ||
+                    (txt.includes("Deliverables:") && txt.includes("Offer Price:")) ||
                     txt.startsWith("Offer Accepted") ||
                     txt.startsWith("Offer Rejected")
                   );
@@ -2685,12 +2861,13 @@ export default function Messages() {
                 const isOfferSender = String(latestOffer.senderId || "") === myId;
                 const conn = activeConversation.connection;
 
-                if (latestText.startsWith("Offer Drafted") && !isOfferSender) {
+                const isPendingOffer =
+                  latestText.startsWith("Offer Drafted") ||
+                  (latestText.includes("Deliverables:") && latestText.includes("Offer Price:"));
+
+                if (isPendingOffer && !isOfferSender) {
                   return (
-                    <div className="mx-4 mb-2 rounded-2xl border border-border bg-card/90 p-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-                      <span className="text-xs font-semibold text-foreground">
-                        New Offer Received — Respond:
-                      </span>
+                    <div className="mx-4 mb-2 flex flex-wrap items-center justify-end gap-2">
                       <div className="flex items-center gap-2">
                         <Button
                           type="button"
@@ -2699,6 +2876,7 @@ export default function Messages() {
                             await api.post("/api/messages", {
                               conversationId: activeConversation._id,
                               senderId: myId,
+                              text: "Offer Accepted! Agreement confirmed. Work will start once Brand completes the payment.",
                               content:
                                 "Offer Accepted! Agreement confirmed. Work will start once Brand completes the payment.",
                             });
@@ -2713,15 +2891,7 @@ export default function Messages() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={async () => {
-                            await api.post("/api/messages", {
-                              conversationId: activeConversation._id,
-                              senderId: myId,
-                              content: "Offer Rejected.",
-                            });
-                            toast.info("Offer rejected.");
-                            fetchMessages(activeConversation._id);
-                          }}
+                          onClick={() => setRejectChoiceModalOpen(true)}
                           className="h-8 rounded-full border-red-500/40 text-red-500 hover:bg-red-500/10 text-xs font-semibold px-3.5"
                         >
                           ✕ Reject
@@ -2733,7 +2903,7 @@ export default function Messages() {
                           onClick={() => setDraftOfferModalOpen(true)}
                           className="h-8 rounded-full text-xs font-semibold px-3.5"
                         >
-                          Draft Offer
+                          Revise
                         </Button>
                       </div>
                     </div>
@@ -2741,23 +2911,31 @@ export default function Messages() {
                 }
 
                 if (latestText.startsWith("Offer Accepted")) {
+                  const isPaid =
+                    conn?.paymentStatus === "PAID" ||
+                    conn?.collaborationStatus === "PAYMENT_LOCKED";
+                  if (isPaid && dismissedPaidBanners[activeConversation?._id]) {
+                    return null;
+                  }
                   return (
-                    <div className="mx-4 mb-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                        {conn?.paymentStatus === "PAID"
-                          ? "Payment received! Work has started."
+                    <div className="mb-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        {isPaid
+                          ? profile?.role === "creator"
+                            ? "✓ Paid to Pravixo — You can start working"
+                            : "✓ Paid to Pravixo — Creator can start working"
                           : profile?.role === "brand"
-                          ? "Offer accepted! Complete payment to start work."
-                          : "Offer accepted! Work will start once Brand pays."}
+                          ? "Offer accepted! Complete payment to start."
+                          : "Offer accepted! Waiting for Brand payment."}
                       </span>
-                      <div className="flex items-center gap-2">
-                        {profile?.role === "brand" && conn?.paymentStatus !== "PAID" && (
+                      <div className="flex items-center gap-1.5">
+                        {profile?.role === "brand" && !isPaid && (
                           <Button
                             type="button"
                             size="sm"
                             onClick={handleOpenPaymentChoice}
                             disabled={isPayingCollaboration}
-                            className="h-8 rounded-full gradient-sunset text-white text-xs font-bold px-4 border-0"
+                            className="h-7 rounded-full gradient-sunset text-white text-[11px] font-bold px-3 border-0"
                           >
                             {isPayingCollaboration ? "Paying..." : "Pay Now"}
                           </Button>
@@ -2767,10 +2945,30 @@ export default function Messages() {
                           size="sm"
                           variant="outline"
                           onClick={() => setViewAgreementOpen(true)}
-                          className="h-8 rounded-full text-xs font-semibold px-3"
+                          className="h-7 rounded-full text-[11px] font-semibold px-2.5"
                         >
                           Agreement
                         </Button>
+                        {isPaid && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = {
+                                ...dismissedPaidBanners,
+                                [activeConversation._id]: true,
+                              };
+                              setDismissedPaidBanners(updated);
+                              localStorage.setItem(
+                                "pravixo_dismissed_paid_banners",
+                                JSON.stringify(updated)
+                              );
+                            }}
+                            className="p-1 rounded-full text-emerald-700/70 hover:text-emerald-900 hover:bg-emerald-500/20 cursor-pointer"
+                            title="Dismiss"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -2810,6 +3008,7 @@ export default function Messages() {
               })()}
 
                   {/* Hidden media file input for photos/videos */}
+                <div className="flex items-center gap-2 rounded-2xl border border-input bg-background p-1.5 shadow-sm">
                   <input
                     ref={mediaFileInputRef}
                     type="file"
@@ -2831,23 +3030,20 @@ export default function Messages() {
                     <Paperclip className="h-4 w-4" />
                   </Button>
 
-                  {/* AI Pitch & Proposal Generator Button for Creators */}
-                  {profile?.role === "creator" && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setGeneratedAiPitch("");
-                        setAiPitchModalOpen(true);
-                      }}
-                      className="h-8 px-2 rounded-xl text-primary bg-primary/10 hover:bg-primary/20 shrink-0 flex items-center gap-1 font-semibold text-xs transition"
-                      title="AI Pitch Generator Assistant"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-primary animate-pulse" />
-                      <span className="hidden sm:inline">AI Pitch</span>
-                    </Button>
-                  )}
+                  {profile?.role === "creator" &&
+                    (activeConversation?.connection?.paymentStatus === "PAID" ||
+                      activeConversation?.connection?.collaborationStatus === "PAYMENT_LOCKED") && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setShareWorkModalOpen(true)}
+                        className="h-8 rounded-xl gradient-sunset text-white text-[11px] font-bold px-3 shrink-0 border-0 cursor-pointer"
+                      >
+                        Submit Work
+                      </Button>
+                    )}
+
+                  {/* AI Pitch button removed from chat bar */}
 
 
 
@@ -2916,7 +3112,7 @@ export default function Messages() {
                           >
                             <FileText className="h-4 w-4" />
                           </Button>
-                          <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-popover px-2.5 py-1 text-[10px] font-semibold text-popover-foreground shadow-md border border-border">
+                          <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-popover px-2.5 py-1 text-[10px] font-semibold text-popover-foreground shadow-md border border-border opacity-0 group-hover:opacity-100 transition-opacity">
                             Draft Offer
                             <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 bg-popover border-r border-b border-border" />
                           </span>
@@ -2972,7 +3168,7 @@ export default function Messages() {
 
       {/* CREATOR IN-CHAT SHARE WORK / DELIVERABLE MODAL */}
       <Dialog open={shareWorkModalOpen} onOpenChange={setShareWorkModalOpen}>
-        <DialogContent className="max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl">
+        <DialogContent className="w-[95vw] max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl overflow-hidden">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
               <Film className="h-5 w-5 text-primary" /> Share Deliverable Work
@@ -2982,54 +3178,77 @@ export default function Messages() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleShareDeliverable} className="space-y-4 pt-2">
+          <form onSubmit={handleShareDeliverable} className="space-y-4 pt-2 w-full min-w-0 overflow-hidden">
             {/* Deliverable Type Selection */}
             <div>
               <label className="text-xs font-semibold text-foreground block mb-1.5">Deliverable Type</label>
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: "REEL", label: "🎬 Reel" },
-                  { id: "POST", label: "📸 Post" },
-                  { id: "STORY", label: "📱 Story" },
-                  { id: "VIDEO", label: "🎥 Video" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setDeliverableType(item.id)}
-                    className={cn(
-                      "py-2 px-1 text-xs font-semibold rounded-xl border transition-all text-center",
-                      deliverableType === item.id
-                        ? "gradient-sunset text-white border-0 shadow-glow"
-                        : "bg-secondary/40 border-border text-foreground hover:bg-secondary"
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+              {(() => {
+                const offerMsg = [...(messages || [])]
+                  .reverse()
+                  .find((m) => String(m.content || m.text || "").includes("Deliverables:"));
+                const offerTxt = String(offerMsg?.content || offerMsg?.text || "");
+                const parsed = [];
+                const rMatch = offerTxt.match(/(\d+)\s*Reels?/i);
+                const pMatch = offerTxt.match(/(\d+)\s*Posts?/i);
+                const sMatch = offerTxt.match(/(\d+)\s*Stor(?:y|ies)/i);
+                const gMatch = offerTxt.match(/(\d+)\s*Google Reviews?/i);
+                if (rMatch && Number(rMatch[1]) > 0) parsed.push({ id: "REEL", label: `Reel (${Number(rMatch[1])})` });
+                if (pMatch && Number(pMatch[1]) > 0) parsed.push({ id: "POST", label: `Post (${Number(pMatch[1])})` });
+                if (sMatch && Number(sMatch[1]) > 0) parsed.push({ id: "STORY", label: `Story (${Number(sMatch[1])})` });
+                if (gMatch && Number(gMatch[1]) > 0) parsed.push({ id: "GOOGLE_REVIEW", label: `Google Review (${Number(gMatch[1])})` });
+
+                const options = parsed.length > 0 ? parsed : [
+                  { id: "REEL", label: "Reel" },
+                  { id: "POST", label: "Post" },
+                  { id: "STORY", label: "Story" },
+                  { id: "VIDEO", label: "Video" },
+                ];
+
+                return (
+                  <div className="flex flex-wrap gap-2">
+                    {options.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setDeliverableType(item.id)}
+                        className={cn(
+                          "py-2 px-3.5 text-xs font-semibold rounded-xl border transition-all text-center cursor-pointer",
+                          deliverableType === item.id
+                            ? "gradient-sunset text-white border-0 shadow-glow"
+                            : "bg-secondary/40 border-border text-foreground hover:bg-secondary"
+                        )}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* File Upload Zone */}
             <div>
               <label className="text-xs font-semibold text-foreground block mb-1.5">Upload Media File (Video / Photo)</label>
-              <div className="relative rounded-2xl border-2 border-dashed border-border hover:border-primary/50 bg-secondary/20 p-4 transition-all text-center">
+              <div className="relative rounded-2xl border-2 border-dashed border-border hover:border-primary/50 bg-secondary/20 p-4 transition-all text-center overflow-hidden max-w-full">
                 {deliverableFilePreview ? (
-                  <div className="space-y-2">
+                  <div className="space-y-2 w-full overflow-hidden">
                     {deliverableFile?.type?.startsWith("video") || deliverableType === "REEL" || deliverableType === "VIDEO" ? (
                       <video
                         src={deliverableFilePreview}
                         controls
-                        className="max-h-48 w-full object-contain rounded-xl bg-black"
+                        controlsList="nodownload"
+                        onContextMenu={(e) => e.preventDefault()}
+                        className="max-h-48 w-full max-w-full object-contain rounded-xl bg-black"
                       />
                     ) : (
                       <img
                         src={deliverableFilePreview}
                         alt="Preview"
-                        className="max-h-48 w-full object-contain rounded-xl mx-auto"
+                        onContextMenu={(e) => e.preventDefault()}
+                        className="max-h-48 w-full max-w-full object-contain rounded-xl mx-auto select-none"
                       />
                     )}
-                    <p className="text-[11px] font-medium text-foreground truncate">{deliverableFile?.name}</p>
+                    <p className="text-[11px] font-medium text-foreground truncate max-w-[280px] sm:max-w-[340px] mx-auto">{deliverableFile?.name}</p>
                     <Button
                       type="button"
                       size="sm"
@@ -3100,7 +3319,7 @@ export default function Messages() {
 
       {/* BRAND REQUEST REWORK MODAL */}
       <Dialog open={reworkModalOpen} onOpenChange={setReworkModalOpen}>
-        <DialogContent className="max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl">
+        <DialogContent className="w-[95vw] max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl overflow-hidden">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold flex items-center gap-2 text-red-600">
               <XCircle className="h-5 w-5" /> Request Deliverable Changes
@@ -3916,6 +4135,7 @@ export default function Messages() {
                 await api.post("/api/messages", {
                   conversationId: activeConversation._id,
                   senderId: profile?._id || profile?.id,
+                  text: offerSummary,
                   content: offerSummary,
                 });
                 setDraftOfferModalOpen(false);
@@ -4028,6 +4248,62 @@ export default function Messages() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject Offer Choice Card */}
+      <Dialog open={rejectChoiceModalOpen} onOpenChange={setRejectChoiceModalOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-bold">Reject Offer</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Would you like to end this chat or draft a revised offer?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex sm:justify-end gap-2 mt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setRejectChoiceModalOpen(false);
+                setDraftOfferModalOpen(true);
+              }}
+              className="rounded-full px-4"
+            >
+              Revise (Draft Offer)
+            </Button>
+            <Button
+              type="button"
+              onClick={async () => {
+                const myId = String(profile?._id || profile?.id || "");
+                if (activeConversation?._id) {
+                  try {
+                    await api.post("/api/messages", {
+                      conversationId: activeConversation._id,
+                      senderId: myId,
+                      text: "Creator doesn't want to continue with this offer.",
+                      content: "Creator doesn't want to continue with this offer.",
+                    });
+                    await api.delete(`/api/conversations/${activeConversation._id}`, {
+                      data: { mode: "permanent", deleteForBoth: true },
+                    });
+                  } catch (err) {
+                    console.warn("Reject end chat error:", err?.message);
+                  }
+                  setConversations((prev) =>
+                    prev.filter((c) => c._id !== activeConversation._id)
+                  );
+                  setActiveConversation(null);
+                  setMessages([]);
+                }
+                setRejectChoiceModalOpen(false);
+                toast.info("Chat ended and removed from both sides.");
+              }}
+              className="rounded-full bg-red-600 hover:bg-red-700 text-white px-5"
+            >
+              End Chat
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

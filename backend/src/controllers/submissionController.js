@@ -147,7 +147,27 @@ export const submitDeliverableContent = async (req, res) => {
       }
     }
 
-    const deliverableItem = deliverablesTracking.find((d) => d.type === deliverableType);
+    let deliverableItem = deliverablesTracking.find((d) => d.type === deliverableType);
+    if (!deliverableItem && (!connection.campaignId || deliverablesTracking.length === 0)) {
+      const pitchText = String(connection.pitch || "");
+      const qtyMatch =
+        deliverableType === "REEL"
+          ? pitchText.match(/(\d+)\s*Reels?/i)
+          : deliverableType === "POST"
+          ? pitchText.match(/(\d+)\s*Posts?/i)
+          : deliverableType === "STORY"
+          ? pitchText.match(/(\d+)\s*Stor(?:y|ies)/i)
+          : null;
+      deliverableItem = {
+        type: deliverableType,
+        requiredQuantity: qtyMatch ? Number(qtyMatch[1]) : 1,
+        completedQuantity: 0,
+        status: "PENDING",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      deliverablesTracking.push(deliverableItem);
+    }
     if (!deliverableItem) {
       return res.status(400).json({
         success: false,

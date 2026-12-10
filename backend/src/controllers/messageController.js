@@ -75,15 +75,16 @@ export const sendMessage = async (req, res) => {
 
     // Prohibited content detection (Phone, Email, External contact sharing)
     if (text && typeof text === "string") {
+      const sanitizedForDigits = text.replace(/Deadline:\s*\d{4}-\d{2}-\d{2}/gi, "");
       const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/i;
       const phoneRegex = /(\+?\d{1,4}[-.\s]?)?(\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}|\b\d{10}\b|\b\d{5}[-\s]?\d{5}\b/g;
       const disguisedPhoneRegex = /\b(\d\s*){10,}\b/;
 
-      const digitsOnly = text.replace(/\D/g, "");
+      const digitsOnly = sanitizedForDigits.replace(/\D/g, "");
       const hasSuspiciousPhoneNumber =
-        (digitsOnly.length >= 10 && digitsOnly.length <= 13) ||
-        phoneRegex.test(text) ||
-        disguisedPhoneRegex.test(text);
+        (!text.startsWith("Offer Drafted") && digitsOnly.length >= 10 && digitsOnly.length <= 13) ||
+        phoneRegex.test(sanitizedForDigits) ||
+        disguisedPhoneRegex.test(sanitizedForDigits);
       const hasEmail = emailRegex.test(text);
 
       if (hasEmail || hasSuspiciousPhoneNumber) {
