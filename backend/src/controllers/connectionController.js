@@ -183,22 +183,17 @@ export const acceptRequest = async (req, res) => {
       });
     }
 
-    // Security check: Must be authenticated brand and brand must own this request
+    // Security check: Authenticated participant (brand or creator) who received the request
     if (req.user) {
-      if (req.user.role !== "brand") {
-        return res.status(403).json({
-          success: false,
-          message: "Only Brands can approve connection/campaign requests.",
-        });
-      }
+      const uid = String(req.user._id || req.user.id || "");
+      const isParticipant =
+        String(connection.brandId) === uid || String(connection.creatorId) === uid;
+      const isSender = String(connection.senderId || "") === uid;
 
-      if (
-        String(connection.brandId) !== String(req.user._id) &&
-        String(connection.brandId) !== String(req.user.id)
-      ) {
+      if (!isParticipant || isSender) {
         return res.status(403).json({
           success: false,
-          message: "Unauthorized: You do not own this campaign/request.",
+          message: "Only the recipient can approve this connection request.",
         });
       }
     }
@@ -436,20 +431,15 @@ export const rejectRequest = async (req, res) => {
     }
 
     if (req.user) {
-      if (req.user.role !== "brand") {
-        return res.status(403).json({
-          success: false,
-          message: "Only Brands can decline connection/campaign requests.",
-        });
-      }
+      const uid = String(req.user._id || req.user.id || "");
+      const isParticipant =
+        String(connection.brandId) === uid || String(connection.creatorId) === uid;
+      const isSender = String(connection.senderId || "") === uid;
 
-      if (
-        String(connection.brandId) !== String(req.user._id) &&
-        String(connection.brandId) !== String(req.user.id)
-      ) {
+      if (!isParticipant || isSender) {
         return res.status(403).json({
           success: false,
-          message: "Unauthorized: You do not own this campaign/request.",
+          message: "Only the recipient can decline this connection request.",
         });
       }
     }
