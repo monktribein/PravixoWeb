@@ -181,7 +181,7 @@ export default function Connections() {
       );
 
       if (convId) {
-        navigate(`/messages?conversation=${convId}`);
+        navigate(`/messages?conversationId=${convId}`);
       } else {
         navigate("/messages");
       }

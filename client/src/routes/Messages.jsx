@@ -1697,18 +1697,30 @@ export default function Messages() {
                     </p>
                   </div>
 
-                  {/* DELETE / CHAT OPTIONS */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedConversationForDelete(activeConversation);
-                      setDeleteChatModalOpen(true);
-                    }}
-                    className="rounded-xl p-2 text-muted-foreground hover:bg-secondary hover:text-red-500"
-                    title="Delete or Archive Chat"
-                  >
-                    <Trash2 className="h-5 w-5" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {!endedChats[activeConversation?._id] && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEndChatConfirmOpen(true)}
+                        className="h-8 rounded-full border-red-500/30 text-red-500 hover:bg-red-500/10 text-xs font-medium px-3"
+                      >
+                        End Chat
+                      </Button>
+                    )}
+                    {/* DELETE / CHAT OPTIONS */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedConversationForDelete(activeConversation);
+                        setDeleteChatModalOpen(true);
+                      }}
+                      className="rounded-xl p-2 text-muted-foreground hover:bg-secondary hover:text-red-500"
+                      title="Delete or Archive Chat"
+                    >
+                      <Trash2 className="h-5 w-5" />
+                    </button>
+                  </div>
 
                 </div>
 
@@ -1754,18 +1766,6 @@ export default function Messages() {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            {/* Propose / Counter Quick Button */}
-                            {!isAgreed && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setIsNegotiationExpanded(!isNegotiationExpanded)}
-                                className="h-7 rounded-full border-primary/30 text-primary hover:bg-primary/10 text-[11px] font-semibold px-2.5 flex items-center gap-1 cursor-pointer"
-                              >
-                                <IndianRupee className="h-3 w-3" />
-                                <span>{hasPendingProposal ? (isProposedByMe ? "Counter Offer" : "Review Offer") : "Propose Rate"}</span>
-                              </Button>
-                            )}
 
                             {/* Payment Status / Action */}
                             {isAgreed && (
@@ -1804,17 +1804,6 @@ export default function Messages() {
                             )}
 
 
-
-                            {!endedChats[activeConversation?._id] && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setEndChatConfirmOpen(true)}
-                                className="h-7 rounded-full border-red-500/30 text-red-500 hover:bg-red-500/10 text-[11px] font-medium px-2.5 flex items-center gap-1"
-                              >
-                                End Chat
-                              </Button>
-                            )}
 
                             {/* Quick Barter Shipping Action Button in Top Header */}
                             {(conn.barterDetails?.isBarter || conn.appliedTier?.reward?.toLowerCase().includes("barter") || conn.appliedTier?.perks?.toLowerCase().includes("product") || conn.appliedTier?.cashAmount === 0 || camp?.isBarterAllowed) && (
