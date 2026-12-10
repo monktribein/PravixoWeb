@@ -41,6 +41,7 @@ export default function Connections() {
   const [connectionsLoading, setConnectionsLoading] = useState(true);
 
   const [actionLoading, setActionLoading] = useState(null);
+  const [expandedPitches, setExpandedPitches] = useState({});
 
   // --------------------------------------------------
   // PAGE TITLE
@@ -465,7 +466,23 @@ export default function Connections() {
                     {/* PITCH */}
 
                     <div className="mt-4 rounded-2xl border border-border/40 bg-secondary/40 p-3.5 text-xs italic leading-relaxed text-muted-foreground/95 break-words">
-                      "{connection.pitch || "No pitch provided."}"
+                      <p className={expandedPitches[connection._id] ? "whitespace-pre-line" : "line-clamp-2"}>
+                        "{connection.pitch || "No pitch provided."}"
+                      </p>
+                      {(connection.pitch || "").length > 90 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedPitches((prev) => ({
+                              ...prev,
+                              [connection._id]: !prev[connection._id],
+                            }))
+                          }
+                          className="mt-1.5 not-italic text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                        >
+                          {expandedPitches[connection._id] ? "Show less" : "View Details"}
+                        </button>
+                      )}
                     </div>
                   </div>
 

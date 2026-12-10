@@ -2753,6 +2753,24 @@ export default function Messages() {
                         <Mic className="h-4 w-4" />
                       </Button>
 
+                      {activeConversation?.connection && !endedChats[activeConversation?._id] && (
+                        <div className="relative group shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setIsNegotiationExpanded((prev) => !prev)}
+                            className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-primary hover:bg-primary/10 shrink-0 transition cursor-pointer"
+                            title="Draft Offer"
+                          >
+                            <FileText className="h-4 w-4" />
+                          </Button>
+                          <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-popover px-2 py-0.5 text-[10px] font-medium text-popover-foreground shadow-md border border-border opacity-0 group-hover:opacity-100 transition-opacity">
+                            Draft Offer
+                          </span>
+                        </div>
+                      )}
+
                       <button
                         type="submit"
                         disabled={(!message.trim() && !attachedMedia) || sending}

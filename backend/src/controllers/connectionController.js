@@ -375,7 +375,7 @@ export const acceptRequest = async (req, res) => {
       [
         conversationRow.id,
         connection.brandId,
-        `[Collaboration Approved] 🎉 ${brandName} approved your application for "${campaignTitle}". Next step: Brand will fund the campaign escrow to activate the collaboration.`,
+        `Hi ${creatorName || "there"}!\nGreat! We're glad you're interested in collaborating with us.\n\nCould you share your expected charges for this campaign so we can discuss and finalize the commercials?`,
       ]
     ).catch((err) => console.warn("Could not post approval message to chat:", err));
 
