@@ -576,3 +576,14 @@ html.lenis, html.lenis body {
     border-color: #334155 !important;
   }
 }
+
+/* Hide Google Translate top banner & hover tooltip */
+.goog-te-banner-frame.skiptranslate,
+.skiptranslate iframe,
+#goog-gt-tt,
+.goog-te-balloon-frame {
+  display: none !important;
+}
+body {
+  top: 0px !important;
+}
