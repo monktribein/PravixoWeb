@@ -1014,6 +1014,13 @@ export default function InfluencerDetails() {
   const [pitchText, setPitchText] =
     useState("");
 
+  const [hireReels, setHireReels] = useState("0");
+  const [hirePosts, setHirePosts] = useState("0");
+  const [hireStories, setHireStories] = useState("0");
+  const [hireGoogleReviews, setHireGoogleReviews] = useState("0");
+  const [hireOtherDeliverable, setHireOtherDeliverable] = useState("");
+  const [hirePrice, setHirePrice] = useState("Barter");
+
   const [
     sendingRequest,
     setSendingRequest,
@@ -1414,6 +1421,18 @@ export default function InfluencerDetails() {
         return;
       }
 
+      const delivParts = [];
+      if (hireReels !== "0") delivParts.push(`${hireReels} Reels`);
+      if (hirePosts !== "0") delivParts.push(`${hirePosts} Post`);
+      if (hireStories !== "0") delivParts.push(`${hireStories} Story`);
+      if (hireGoogleReviews !== "0") delivParts.push(`${hireGoogleReviews} Google Review`);
+      if (hireOtherDeliverable.trim()) delivParts.push(hireOtherDeliverable.trim());
+
+      const formattedPitch =
+        myProfile?.role === "brand"
+          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\nOffer Price: ${hirePrice}`
+          : pitchText;
+
       setSendingRequest(true);
 
       try {
@@ -1432,8 +1451,7 @@ export default function InfluencerDetails() {
             campaignId:
               selectedCampaign?.id,
 
-            pitch:
-              pitchText,
+            pitch: formattedPitch,
           }
         );
 
@@ -3083,18 +3101,75 @@ export default function InfluencerDetails() {
               <Textarea
                 id="pitch-text"
                 required
-                rows={5}
+                rows={3}
                 value={pitchText}
                 onChange={(event) =>
                   setPitchText(
                     event.target.value
                   )
                 }
-                placeholder="Hi! I love your brand and would love to collaborate..."
+                placeholder="Hi! I love your content and would love to collaborate..."
                 className="rounded-xl resize-none"
               />
 
             </div>
+
+            {myProfile?.role === "brand" && (
+              <div className="space-y-3 pt-1">
+                <div>
+                  <Label className="text-xs font-semibold">Deliverables</Label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
+                    {[
+                      { label: "Reels", val: hireReels, set: setHireReels },
+                      { label: "Post", val: hirePosts, set: setHirePosts },
+                      { label: "Story", val: hireStories, set: setHireStories },
+                      { label: "Google Review", val: hireGoogleReviews, set: setHireGoogleReviews },
+                    ].map((d) => (
+                      <div key={d.label} className="space-y-1">
+                        <span className="text-[11px] text-muted-foreground">{d.label}</span>
+                        <select
+                          value={d.val}
+                          onChange={(e) => d.set(e.target.value)}
+                          className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs"
+                        >
+                          {["0", "1", "2", "3", "4", "5+"].map((n) => (
+                            <option key={n} value={n}>{n}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                  <Input
+                    value={hireOtherDeliverable}
+                    onChange={(e) => setHireOtherDeliverable(e.target.value)}
+                    placeholder="Others (optional, e.g. YouTube Shorts, unboxing)"
+                    className="mt-2 h-8 text-xs rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <Label className="text-xs font-semibold">Price</Label>
+                  <select
+                    value={hirePrice}
+                    onChange={(e) => setHirePrice(e.target.value)}
+                    className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium"
+                  >
+                    {[
+                      "Barter",
+                      "₹500",
+                      "₹1,000",
+                      "₹2,500",
+                      "₹5,000",
+                      "₹10,000",
+                      "₹25,000",
+                      "₹50,000+",
+                    ].map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
 
             <DialogFooter className="pt-2 flex gap-2">
 
