@@ -114,10 +114,8 @@ export const sendRequest = async (req, res) => {
     );
 
     if (existingRes.rows.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: "Connection request already exists.",
-      });
+      // Allow re-hiring / re-sending a fresh request by replacing the previous one
+      await query("DELETE FROM connections WHERE id = $1", [existingRes.rows[0].id]);
     }
 
     // Insert new connection

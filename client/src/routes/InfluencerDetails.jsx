@@ -1020,6 +1020,7 @@ export default function InfluencerDetails() {
   const [hireGoogleReviews, setHireGoogleReviews] = useState("0");
   const [hireOtherDeliverable, setHireOtherDeliverable] = useState("");
   const [hirePrice, setHirePrice] = useState("Barter");
+  const [hireCustomPrice, setHireCustomPrice] = useState("");
 
   const [
     sendingRequest,
@@ -1428,9 +1429,14 @@ export default function InfluencerDetails() {
       if (hireGoogleReviews !== "0") delivParts.push(`${hireGoogleReviews} Google Review`);
       if (hireOtherDeliverable.trim()) delivParts.push(hireOtherDeliverable.trim());
 
+      const finalPrice =
+        hirePrice === "Custom" && hireCustomPrice.trim()
+          ? `₹${Number(hireCustomPrice).toLocaleString()}`
+          : hirePrice;
+
       const formattedPitch =
         myProfile?.role === "brand"
-          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\nOffer Price: ${hirePrice}`
+          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\nOffer Price: ${finalPrice}`
           : pitchText;
 
       setSendingRequest(true);
@@ -3163,10 +3169,22 @@ export default function InfluencerDetails() {
                       "₹10,000",
                       "₹25,000",
                       "₹50,000+",
+                      "Custom",
                     ].map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
                   </select>
+                  {hirePrice === "Custom" && (
+                    <Input
+                      type="number"
+                      min="1"
+                      required
+                      value={hireCustomPrice}
+                      onChange={(e) => setHireCustomPrice(e.target.value)}
+                      placeholder="Enter custom price in ₹ (e.g. 3500)"
+                      className="mt-2 h-9 text-xs rounded-lg"
+                    />
+                  )}
                 </div>
               </div>
             )}
