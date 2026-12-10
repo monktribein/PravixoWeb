@@ -2667,6 +2667,148 @@ export default function Messages() {
                 )}
 
                 <div className="flex items-center gap-2 rounded-2xl border border-input bg-background p-1.5 shadow-sm">
+              {/* IN-CHAT OFFER ACTION & STATUS BAR */}
+              {activeConversation && !endedChats[activeConversation?._id] && (() => {
+                const myId = String(profile?._id || profile?.id || "");
+                const offerMsgs = (messages || []).filter((m) => {
+                  const txt = String(m.content || m.text || "");
+                  return (
+                    txt.startsWith("Offer Drafted") ||
+                    txt.startsWith("Offer Accepted") ||
+                    txt.startsWith("Offer Rejected")
+                  );
+                });
+                const latestOffer = offerMsgs[offerMsgs.length - 1];
+                if (!latestOffer) return null;
+
+                const latestText = String(latestOffer.content || latestOffer.text || "");
+                const isOfferSender = String(latestOffer.senderId || "") === myId;
+                const conn = activeConversation.connection;
+
+                if (latestText.startsWith("Offer Drafted") && !isOfferSender) {
+                  return (
+                    <div className="mx-4 mb-2 rounded-2xl border border-border bg-card/90 p-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                      <span className="text-xs font-semibold text-foreground">
+                        New Offer Received — Respond:
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={async () => {
+                            await api.post("/api/messages", {
+                              conversationId: activeConversation._id,
+                              senderId: myId,
+                              content:
+                                "Offer Accepted! Agreement confirmed. Work will start once Brand completes the payment.",
+                            });
+                            toast.success("Offer accepted! Agreement confirmed.");
+                            fetchMessages(activeConversation._id);
+                          }}
+                          className="h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5"
+                        >
+                          ✓ Accept
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            await api.post("/api/messages", {
+                              conversationId: activeConversation._id,
+                              senderId: myId,
+                              content: "Offer Rejected.",
+                            });
+                            toast.info("Offer rejected.");
+                            fetchMessages(activeConversation._id);
+                          }}
+                          className="h-8 rounded-full border-red-500/40 text-red-500 hover:bg-red-500/10 text-xs font-semibold px-3.5"
+                        >
+                          ✕ Reject
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDraftOfferModalOpen(true)}
+                          className="h-8 rounded-full text-xs font-semibold px-3.5"
+                        >
+                          Draft Offer
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (latestText.startsWith("Offer Accepted")) {
+                  return (
+                    <div className="mx-4 mb-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        {conn?.paymentStatus === "PAID"
+                          ? "Payment received! Work has started."
+                          : profile?.role === "brand"
+                          ? "Offer accepted! Complete payment to start work."
+                          : "Offer accepted! Work will start once Brand pays."}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {profile?.role === "brand" && conn?.paymentStatus !== "PAID" && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={handleOpenPaymentChoice}
+                            disabled={isPayingCollaboration}
+                            className="h-8 rounded-full gradient-sunset text-white text-xs font-bold px-4 border-0"
+                          >
+                            {isPayingCollaboration ? "Paying..." : "Pay Now"}
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setViewAgreementOpen(true)}
+                          className="h-8 rounded-full text-xs font-semibold px-3"
+                        >
+                          Agreement
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (latestText.startsWith("Offer Rejected")) {
+                  return (
+                    <div className="mx-4 mb-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-red-600">
+                        Offer was rejected.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDraftOfferModalOpen(true)}
+                          className="h-8 rounded-full text-xs font-semibold px-3.5"
+                        >
+                          Draft Offer Again
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEndChatConfirmOpen(true)}
+                          className="h-8 rounded-full border-red-500/40 text-red-500 hover:bg-red-500/10 text-xs font-semibold px-3.5"
+                        >
+                          End Chat
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return null;
+              })()}
+
                   {/* Hidden media file input for photos/videos */}
                   <input
                     ref={mediaFileInputRef}
@@ -3770,9 +3912,10 @@ export default function Messages() {
                 .join("\n");
 
               try {
-                await api.post(`/messages/${activeConversation._id}`, {
-                  text: offerSummary,
+                await api.post("/api/messages", {
+                  conversationId: activeConversation._id,
                   senderId: profile?._id || profile?.id,
+                  content: offerSummary,
                 });
                 setDraftOfferModalOpen(false);
                 toast.success("Draft offer sent!");
@@ -3784,7 +3927,7 @@ export default function Messages() {
             className="space-y-3.5 pt-2"
           >
             <div>
-              <Label className="text-xs font-semibold">Compensation Type</Label>
+              <label className="text-xs font-semibold block">Compensation Type</label>
               <div className="grid grid-cols-2 gap-2 mt-1.5">
                 <button
                   type="button"
@@ -3813,21 +3956,21 @@ export default function Messages() {
 
             {draftOfferType === "paid" && (
               <div>
-                <Label className="text-xs font-semibold">Amount (₹)</Label>
-                <Input
+                <label className="text-xs font-semibold block">Amount (₹)</label>
+                <input
                   type="number"
                   min="1"
                   required
                   value={draftOfferPrice}
                   onChange={(e) => setDraftOfferPrice(e.target.value)}
                   placeholder="e.g. 2500"
-                  className="mt-1 h-9 text-xs"
+                  className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             )}
 
             <div>
-              <Label className="text-xs font-semibold">Deliverables</Label>
+              <label className="text-xs font-semibold block">Deliverables</label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
                 {[
                   { label: "Reels", val: draftReels, set: setDraftReels },
@@ -3849,21 +3992,21 @@ export default function Messages() {
                   </div>
                 ))}
               </div>
-              <Input
+              <input
                 value={draftOtherDeliverable}
                 onChange={(e) => setDraftOtherDeliverable(e.target.value)}
                 placeholder="Others (optional)"
-                className="mt-2 h-8 text-xs"
+                className="mt-2 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold">Deadline</Label>
-              <Input
+              <label className="text-xs font-semibold block">Deadline</label>
+              <input
                 type="date"
                 value={draftDeadline}
                 onChange={(e) => setDraftDeadline(e.target.value)}
-                className="mt-1 h-9 text-xs"
+                className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
