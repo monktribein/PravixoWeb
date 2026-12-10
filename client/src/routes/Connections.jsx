@@ -486,10 +486,10 @@ export default function Connections() {
                     </span>
 
                     <div className="flex gap-2 self-stretch sm:self-auto">
-                      {/* BRAND PENDING */}
+                      {/* PENDING: Receiver sees Accept/Decline, Sender sees Awaiting Response */}
 
                       {connection.status === "pending" &&
-                        profile.role === "brand" && (
+                        String(connection.senderId || "") !== String(profile._id || profile.id || "") && (
                           <>
                             <Button
                               size="sm"
@@ -545,13 +545,13 @@ export default function Connections() {
                         </Button>
                       )}
 
-                      {/* CREATOR PENDING */}
+                      {/* SENDER PENDING */}
 
                       {connection.status === "pending" &&
-                        profile.role === "creator" && (
+                        String(connection.senderId || "") === String(profile._id || profile.id || "") && (
                           <span className="flex items-center gap-1.5 py-1 text-xs font-medium text-amber">
                             <Clock className="h-3.5 w-3.5" />
-                            Awaiting Brand Review
+                            Awaiting Response
                           </span>
                         )}
 
