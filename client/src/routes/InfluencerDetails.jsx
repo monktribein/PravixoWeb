@@ -3133,15 +3133,14 @@ export default function InfluencerDetails() {
                     ].map((d) => (
                       <div key={d.label} className="space-y-1">
                         <span className="text-[11px] text-muted-foreground">{d.label}</span>
-                        <select
+                        <Input
+                          type="number"
+                          min="0"
                           value={d.val}
                           onChange={(e) => d.set(e.target.value)}
-                          className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs"
-                        >
-                          {["0", "1", "2", "3", "4", "5+"].map((n) => (
-                            <option key={n} value={n}>{n}</option>
-                          ))}
-                        </select>
+                          placeholder="0"
+                          className="w-full h-8 rounded-lg px-2 text-xs"
+                        />
                       </div>
                     ))}
                   </div>

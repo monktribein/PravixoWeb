@@ -2916,8 +2916,9 @@ export default function Messages() {
                           >
                             <FileText className="h-4 w-4" />
                           </Button>
-                          <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-popover px-2 py-0.5 text-[10px] font-medium text-popover-foreground shadow-md border border-border opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-popover px-2.5 py-1 text-[10px] font-semibold text-popover-foreground shadow-md border border-border">
                             Draft Offer
+                            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 bg-popover border-r border-b border-border" />
                           </span>
                         </div>
                       )}
@@ -4050,11 +4051,20 @@ export default function Messages() {
             </Button>
             <Button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (activeConversation?._id) {
-                  const updated = { ...endedChats, [activeConversation._id]: true };
-                  setEndedChats(updated);
-                  localStorage.setItem("pravixo_ended_chats", JSON.stringify(updated));
+                  try {
+                    await api.delete(`/api/conversations/${activeConversation._id}`, {
+                      data: { mode: "permanent", deleteForBoth: true },
+                    });
+                  } catch (err) {
+                    console.warn("End chat delete error:", err?.message);
+                  }
+                  setConversations((prev) =>
+                    prev.filter((c) => c._id !== activeConversation._id)
+                  );
+                  setActiveConversation(null);
+                  setMessages([]);
                 }
                 setEndChatConfirmOpen(false);
                 toast.success("Thank you for collaborating on Pravixo! Chat has been ended.");
