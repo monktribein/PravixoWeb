@@ -984,6 +984,7 @@ export default function Home() {
 
         <div className="mx-auto max-w-7xl px-4 pt-14 pb-12 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl text-center relative">
+          
 
             {/* Heading with Motion Stagger */}
             <motion.h1
@@ -1019,7 +1020,7 @@ export default function Home() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.5, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
               onSubmit={handleSearch}
-              className="mx-auto mt-8 flex max-w-3xl items-center gap-2 rounded-full border border-border/80 bg-card/95 p-2 shadow-none backdrop-blur-md focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15 transition-all duration-300"
+              className="mx-auto mt-8 flex max-w-3xl items-center gap-2 rounded-full border border-border/80 bg-card/95 p-2 shadow-lg shadow-pink-500/5 backdrop-blur-md focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15 transition-all duration-300"
             >
               <Search className="ml-4 h-5 w-5 shrink-0 text-muted-foreground" />
               <input
@@ -1071,30 +1072,7 @@ export default function Home() {
               </motion.button>
             </motion.div>
 
-            {/* Live Trust Metrics Strip with Motion */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-6 pt-5 border-t border-border/40 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto text-center"
-            >
-              {[
-                { val: "10,000+", label: "Verified Creators", color: "text-foreground" },
-                { val: "₹0 Fee", label: "Barter Collabs", color: "text-primary" },
-                { val: "100% Secure", label: "Direct Deals", color: "text-emerald-400" },
-                { val: "< 24 Hours", label: "Average Response", color: "text-purple-400" },
-              ].map((stat, i) => (
-                <motion.div
-                  key={stat.label}
-                  whileHover={{ y: -3, scale: 1.03 }}
-                  transition={{ duration: 0.2 }}
-                  className="space-y-0.5"
-                >
-                  <div className={cn("text-xl sm:text-2xl font-black font-outfit", stat.color)}>{stat.val}</div>
-                  <div className="text-xs text-muted-foreground font-medium">{stat.label}</div>
-                </motion.div>
-              ))}
-            </motion.div>
+            {/* Live Trust Metrics Strip removed per user request */}
 
             {/* Payment info buttons */}
             <motion.div
@@ -1151,10 +1129,11 @@ export default function Home() {
                 <Link to="/register?role=creator" className="flex-1 min-w-0">
                   <Button
                     size="lg"
-                    className="w-full justify-center rounded-full gradient-sunset border-0 text-white shadow-glow transition-transform hover:scale-105 hover:opacity-95 font-bold text-xs sm:text-base px-2 sm:px-6 py-2.5 sm:py-3.5 h-11 sm:h-12 cursor-pointer truncate"
+                    variant="outline"
+                    className="w-full justify-center rounded-full border-2 border-primary/30 bg-card/80 hover:bg-primary/5 hover:border-primary text-foreground shadow-sm transition-all hover:scale-105 font-bold text-xs sm:text-base px-2 sm:px-6 py-2.5 sm:py-3.5 h-11 sm:h-12 cursor-pointer truncate"
                   >
                     I'm an influencer
-                    <ArrowRight className="ml-1 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                    <ArrowRight className="ml-1 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-primary" />
                   </Button>
                 </Link>
               </motion.div>
