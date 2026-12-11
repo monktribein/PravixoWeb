@@ -2700,7 +2700,7 @@ export default function Messages() {
                                     : "rounded-bl-md bg-secondary/80 text-foreground border border-border/50"
                                 }`}
                               >
-                                <p className="whitespace-pre-wrap leading-relaxed">{item.text}</p>
+                                <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">{item.text}</p>
                                 <div
                                   className={`mt-1 flex items-center gap-1 text-[10px] ${
                                     isMine ? "text-white/80 justify-end" : "text-muted-foreground justify-start"
@@ -3465,14 +3465,38 @@ export default function Messages() {
                 <Trash2 className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-xs font-bold text-red-600">Delete Entirely from Database</p>
+                <p className="text-xs font-bold text-red-600">Delete Chat</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                  Permanently deletes this chat and all sent messages from the database. This action cannot be undone.
+                  Permanently delete this conversation and all messages for both of you. This cannot be undone.
                 </p>
               </div>
             </button>
 
-            {/* Action 2: Archive / Hide Chat */}
+            {/* Action 2: Clear Chat */}
+            <button
+              type="button"
+              disabled={isDeletingConversation}
+              onClick={() => {
+                if (selectedConversationForDelete?._id === activeConversation?._id) {
+                  setMessages([]);
+                }
+                setDeleteChatModalOpen(false);
+                toast.success("Chat cleared.");
+              }}
+              className="w-full flex items-start gap-3 p-3.5 rounded-2xl border border-border hover:border-primary/50 hover:bg-secondary/40 text-left transition"
+            >
+              <div className="p-2 rounded-xl bg-secondary text-foreground mt-0.5 shrink-0">
+                <X className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-foreground">Clear Chat</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                  Clear all messages from your view while keeping the conversation open.
+                </p>
+              </div>
+            </button>
+
+            {/* Action 3: Archive / Hide Chat */}
             <button
               type="button"
               disabled={isDeletingConversation}
@@ -4285,7 +4309,11 @@ export default function Messages() {
                       content: "Creator doesn't want to continue with this offer.",
                     });
                     await api.delete(`/api/conversations/${activeConversation._id}`, {
-                      data: { mode: "permanent", deleteForBoth: true },
+                      data: {
+                        profileId: profile._id,
+                        role: profile.role,
+                        deleteFromDb: true,
+                      },
                     });
                   } catch (err) {
                     console.warn("Reject end chat error:", err?.message);
@@ -4331,7 +4359,11 @@ export default function Messages() {
                 if (activeConversation?._id) {
                   try {
                     await api.delete(`/api/conversations/${activeConversation._id}`, {
-                      data: { mode: "permanent", deleteForBoth: true },
+                      data: {
+                        profileId: profile._id,
+                        role: profile.role,
+                        deleteFromDb: true,
+                      },
                     });
                   } catch (err) {
                     console.warn("End chat delete error:", err?.message);

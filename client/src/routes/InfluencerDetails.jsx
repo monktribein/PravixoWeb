@@ -25,6 +25,7 @@ import {
   Eye,
   Trash2,
   Handshake,
+  Mic,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -1022,6 +1023,18 @@ export default function InfluencerDetails() {
   const [hirePrice, setHirePrice] = useState("Barter");
   const [hireDeadline, setHireDeadline] = useState("");
   const [hireCustomPrice, setHireCustomPrice] = useState("");
+  const [isRecordingPitch, setIsRecordingPitch] = useState(false);
+  const [activeSocialPlatform, setActiveSocialPlatform] = useState("instagram");
+  const [platformDeliverables, setPlatformDeliverables] = useState({
+    instagram: { reels: "0", posts: "0", stories: "0" },
+    facebook: { reels: "0", posts: "0", stories: "0" },
+    youtube: { shorts: "0", videos: "0" },
+    google: { reviews: "0" },
+  });
+  const [hireWorkMode, setHireWorkMode] = useState("remote");
+  const [hireLocation, setHireLocation] = useState("");
+  const [hireTravelExpense, setHireTravelExpense] = useState("");
+  const [hireTermsAccepted, setHireTermsAccepted] = useState(false);
 
   const [
     sendingRequest,
@@ -1423,11 +1436,25 @@ export default function InfluencerDetails() {
         return;
       }
 
+      if (myProfile?.role === "brand" && !hireTermsAccepted) {
+        toast.error("Please accept the collaboration Terms & Conditions.");
+        return;
+      }
+
       const delivParts = [];
-      if (hireReels !== "0") delivParts.push(`${hireReels} Reels`);
-      if (hirePosts !== "0") delivParts.push(`${hirePosts} Post`);
-      if (hireStories !== "0") delivParts.push(`${hireStories} Story`);
-      if (hireGoogleReviews !== "0") delivParts.push(`${hireGoogleReviews} Google Review`);
+      const ig = platformDeliverables.instagram;
+      const fb = platformDeliverables.facebook;
+      const yt = platformDeliverables.youtube;
+      const gg = platformDeliverables.google;
+      if (Number(ig.reels) > 0) delivParts.push(`${ig.reels} Instagram Reels`);
+      if (Number(ig.posts) > 0) delivParts.push(`${ig.posts} Instagram Post`);
+      if (Number(ig.stories) > 0) delivParts.push(`${ig.stories} Instagram Story`);
+      if (Number(fb.reels) > 0) delivParts.push(`${fb.reels} Facebook Reels`);
+      if (Number(fb.posts) > 0) delivParts.push(`${fb.posts} Facebook Post`);
+      if (Number(fb.stories) > 0) delivParts.push(`${fb.stories} Facebook Story`);
+      if (Number(yt.shorts) > 0) delivParts.push(`${yt.shorts} YouTube Shorts`);
+      if (Number(yt.videos) > 0) delivParts.push(`${yt.videos} YouTube Video`);
+      if (Number(gg.reviews) > 0) delivParts.push(`${gg.reviews} Google Review`);
       if (hireOtherDeliverable.trim()) delivParts.push(hireOtherDeliverable.trim());
 
       const finalPrice =
@@ -1439,9 +1466,23 @@ export default function InfluencerDetails() {
             : `₹${Number(hirePrice.replace(/,/g, "")).toLocaleString() || hirePrice.trim()}`
           : "Barter";
 
+      let cleanLoc = hireLocation.trim() || myProfile?.location || "Location TBD";
+      if (cleanLoc.includes("google.com/maps")) {
+        const qMatch = cleanLoc.match(/[?&]q=([^&]+)/i);
+        const placeMatch = cleanLoc.match(/\/place\/([^/@]+)/i);
+        const rawPlace = qMatch?.[1] || placeMatch?.[1];
+        if (rawPlace) {
+          cleanLoc = decodeURIComponent(rawPlace.replace(/\+/g, " "));
+        }
+      }
+      const modeLine =
+        hireWorkMode === "onsite"
+          ? `Work Mode: Onsite (${cleanLoc})${hireTravelExpense.trim() ? `\nTravelling Expense: ${hireTravelExpense.trim()}` : ""}`
+          : "Work Mode: Remote (Creator's choice)";
+
       const formattedPitch =
         myProfile?.role === "brand"
-          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
+          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\n${modeLine}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
           : pitchText;
 
       setSendingRequest(true);
@@ -1477,7 +1518,7 @@ export default function InfluencerDetails() {
         setPitchText("");
         setSelectedCampaign(null);
         
-        navigate("/messages");
+        navigate("/connections");
       } catch (error) {
         console.error(error);
 
@@ -3065,17 +3106,17 @@ export default function InfluencerDetails() {
         }
       >
 
-        <DialogContent className="sm:max-w-[480px] rounded-3xl">
+        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto rounded-3xl">
 
           <DialogHeader>
 
             <DialogTitle className="font-display text-xl font-bold">
-              Connect with{" "}
+              Private Campaign with{" "}
               {inf.name}
             </DialogTitle>
 
             <DialogDescription className="text-xs">
-              Send a personalized pitch message to introduce yourself and propose a collaboration.
+              Create a private direct campaign brief with platform deliverables, location terms, deadline, and budget exclusively for {inf.name}.
             </DialogDescription>
 
           </DialogHeader>
@@ -3091,22 +3132,53 @@ export default function InfluencerDetails() {
 
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="pitch-text">
-                  Your Pitch / Collaboration Message
+                  Your Pitch / Campaign Brief
                 </Label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const targetName = inf?.name || inf?.fullName || "there";
-                    const cat = inf?.category ? ` in ${inf.category}` : "";
-                    const senderName = myProfile?.fullName || myProfile?.name || "our brand";
-                    setPitchText(
-                      `Hi ${targetName}! We love your content${cat} and would love to collaborate with you on an upcoming campaign for ${senderName}. Let's connect to discuss deliverables and pricing!`
-                    );
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 transition-colors cursor-pointer"
-                >
-                  <Sparkles className="h-3 w-3" /> AI Pitch
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                      if (!SpeechRec) {
+                        toast.error("Voice dictation is not supported in this browser.");
+                        return;
+                      }
+                      const recognition = new SpeechRec();
+                      recognition.lang = "en-IN";
+                      recognition.interimResults = false;
+                      setIsRecordingPitch(true);
+                      recognition.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript;
+                        setPitchText((prev) => (prev ? `${prev} ${transcript}` : transcript));
+                      };
+                      recognition.onerror = () => setIsRecordingPitch(false);
+                      recognition.onend = () => setIsRecordingPitch(false);
+                      recognition.start();
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                      isRecordingPitch
+                        ? "bg-red-500/15 border-red-500/40 text-red-600 animate-pulse"
+                        : "bg-secondary/60 border-border text-foreground hover:bg-secondary"
+                    }`}
+                    title="Speak your campaign brief"
+                  >
+                    <Mic className="h-3 w-3" /> {isRecordingPitch ? "Listening..." : "Record"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetName = inf?.name || inf?.fullName || "there";
+                      const cat = inf?.category ? ` in ${inf.category}` : "";
+                      const senderName = myProfile?.fullName || myProfile?.name || "our brand";
+                      setPitchText(
+                        `Hi ${targetName}! We love your content${cat} and would love to invite you to a private campaign for ${senderName}. Let's connect to finalize deliverables and commercials!`
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="h-3 w-3" /> AI Pitch
+                  </button>
+                </div>
               </div>
 
               <Textarea
@@ -3119,73 +3191,251 @@ export default function InfluencerDetails() {
                     event.target.value
                   )
                 }
-                placeholder="Hi! I love your content and would love to collaborate..."
+                placeholder="Describe your campaign requirements or click Record to speak..."
                 className="rounded-xl resize-none"
               />
 
             </div>
 
             {myProfile?.role === "brand" && (
-              <div className="space-y-3 pt-1">
+              <div className="space-y-3.5 pt-1">
+                {/* Social Account Deliverables */}
                 <div>
-                  <Label className="text-xs font-semibold">Deliverables</Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
+                  <Label className="text-xs font-semibold">Select Social Platform & Deliverables</Label>
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {[
-                      { label: "Reels", val: hireReels, set: setHireReels },
-                      { label: "Post", val: hirePosts, set: setHirePosts },
-                      { label: "Story", val: hireStories, set: setHireStories },
-                      { label: "Google Review", val: hireGoogleReviews, set: setHireGoogleReviews },
-                    ].map((d) => (
-                      <div key={d.label} className="space-y-1">
-                        <span className="text-[11px] text-muted-foreground">{d.label}</span>
+                      { id: "instagram", label: "Instagram" },
+                      { id: "facebook", label: "Facebook" },
+                      { id: "youtube", label: "YouTube" },
+                      { id: "google", label: "Google Review" },
+                    ].map((plat) => (
+                      <button
+                        key={plat.id}
+                        type="button"
+                        onClick={() => setActiveSocialPlatform(plat.id)}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                          activeSocialPlatform === plat.id
+                            ? "gradient-sunset text-white border-transparent shadow-xs"
+                            : "bg-card border-border text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {plat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-2 rounded-xl border border-border/70 bg-secondary/20 p-3 space-y-2">
+                    {activeSocialPlatform === "instagram" && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { key: "reels", label: "Reels" },
+                          { key: "posts", label: "Posts" },
+                          { key: "stories", label: "Stories" },
+                        ].map((f) => (
+                          <div key={f.key}>
+                            <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={platformDeliverables.instagram[f.key]}
+                              onChange={(e) =>
+                                setPlatformDeliverables((prev) => ({
+                                  ...prev,
+                                  instagram: { ...prev.instagram, [f.key]: e.target.value },
+                                }))
+                              }
+                              className="h-8 text-xs mt-0.5"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {activeSocialPlatform === "facebook" && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { key: "reels", label: "Reels" },
+                          { key: "posts", label: "Posts" },
+                          { key: "stories", label: "Stories" },
+                        ].map((f) => (
+                          <div key={f.key}>
+                            <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={platformDeliverables.facebook[f.key]}
+                              onChange={(e) =>
+                                setPlatformDeliverables((prev) => ({
+                                  ...prev,
+                                  facebook: { ...prev.facebook, [f.key]: e.target.value },
+                                }))
+                              }
+                              className="h-8 text-xs mt-0.5"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {activeSocialPlatform === "youtube" && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { key: "shorts", label: "Shorts" },
+                          { key: "videos", label: "Videos" },
+                        ].map((f) => (
+                          <div key={f.key}>
+                            <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={platformDeliverables.youtube[f.key]}
+                              onChange={(e) =>
+                                setPlatformDeliverables((prev) => ({
+                                  ...prev,
+                                  youtube: { ...prev.youtube, [f.key]: e.target.value },
+                                }))
+                              }
+                              className="h-8 text-xs mt-0.5"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {activeSocialPlatform === "google" && (
+                      <div>
+                        <span className="text-[11px] text-muted-foreground">Google Reviews Count</span>
                         <Input
                           type="number"
                           min="0"
-                          value={d.val}
-                          onChange={(e) => d.set(e.target.value)}
-                          placeholder="0"
-                          className="w-full h-8 rounded-lg px-2 text-xs"
+                          value={platformDeliverables.google.reviews}
+                          onChange={(e) =>
+                            setPlatformDeliverables((prev) => ({
+                              ...prev,
+                              google: { reviews: e.target.value },
+                            }))
+                          }
+                          className="h-8 text-xs mt-0.5"
                         />
                       </div>
-                    ))}
+                    )}
+                    <Input
+                      value={hireOtherDeliverable}
+                      onChange={(e) => setHireOtherDeliverable(e.target.value)}
+                      placeholder="Others (optional, e.g. unboxing, blog)"
+                      className="h-8 text-xs rounded-lg"
+                    />
                   </div>
-                  <Input
-                    value={hireOtherDeliverable}
-                    onChange={(e) => setHireOtherDeliverable(e.target.value)}
-                    placeholder="Others (optional, e.g. YouTube Shorts, unboxing)"
-                    className="mt-2 h-8 text-xs rounded-lg"
-                  />
                 </div>
 
+                {/* Onsite vs Remote */}
                 <div>
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">Price (₹ or Barter)</Label>
+                  <Label className="text-xs font-semibold">Collaboration Mode</Label>
+                  <div className="grid grid-cols-2 gap-2 mt-1.5">
                     <button
                       type="button"
-                      onClick={() => setHirePrice("Barter")}
-                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                      onClick={() => setHireWorkMode("remote")}
+                      className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        hireWorkMode === "remote"
+                          ? "gradient-sunset text-white border-transparent"
+                          : "border-border bg-card text-muted-foreground"
+                      }`}
                     >
-                      Set Barter
+                      Remote (Creator's Choice)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHireWorkMode("onsite")}
+                      className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        hireWorkMode === "onsite"
+                          ? "gradient-sunset text-white border-transparent"
+                          : "border-border bg-card text-muted-foreground"
+                      }`}
+                    >
+                      Onsite (Location Shoot)
                     </button>
                   </div>
-                  <Input
-                    type="text"
-                    value={hirePrice}
-                    onChange={(e) => setHirePrice(e.target.value)}
-                    placeholder="e.g. Barter or 5000"
-                    className="mt-1.5 h-9 text-xs rounded-lg"
-                  />
+
+                  {hireWorkMode === "onsite" && (
+                    <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
+                          {myProfile?.location && (
+                            <button
+                              type="button"
+                              onClick={() => setHireLocation(myProfile.location)}
+                              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                            >
+                              Use My Location ({myProfile.location})
+                            </button>
+                          )}
+                        </div>
+                        <Input
+                          type="text"
+                          required
+                          value={hireLocation}
+                          onChange={(e) => setHireLocation(e.target.value)}
+                          placeholder="Enter exact address or Google Maps link"
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
+                        <Input
+                          type="text"
+                          required
+                          value={hireTravelExpense}
+                          onChange={(e) => setHireTravelExpense(e.target.value)}
+                          placeholder="e.g. ₹1,000 travel reimbursement / Covered by Brand"
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <div>
-                  <Label className="text-xs font-semibold">Deadline</Label>
-                  <Input
-                    type="date"
-                    value={hireDeadline}
-                    onChange={(e) => setHireDeadline(e.target.value)}
-                    className="mt-1.5 h-9 text-xs rounded-lg"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold">Budget (Price / Barter)</Label>
+                      <button
+                        type="button"
+                        onClick={() => setHirePrice("Barter")}
+                        className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        Set Barter
+                      </button>
+                    </div>
+                    <Input
+                      type="text"
+                      value={hirePrice}
+                      onChange={(e) => setHirePrice(e.target.value)}
+                      placeholder="e.g. Barter or 5000"
+                      className="mt-1.5 h-9 text-xs rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-xs font-semibold">Deadline</Label>
+                    <Input
+                      type="date"
+                      value={hireDeadline}
+                      onChange={(e) => setHireDeadline(e.target.value)}
+                      className="mt-1.5 h-9 text-xs rounded-lg"
+                    />
+                  </div>
                 </div>
+
+                {/* Terms & Conditions */}
+                <label className="flex items-start gap-2 rounded-xl border border-border/60 bg-secondary/20 p-2.5 text-[11px] text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hireTermsAccepted}
+                    onChange={(e) => setHireTermsAccepted(e.target.checked)}
+                    className="mt-0.5 accent-primary cursor-pointer"
+                  />
+                  <span>
+                    I agree to Pravixo Private Campaign Terms: Payment is secured in Escrow before work starts; deliverables remain preview-only until final approval, after which downloads unlock and creator payout is processed within 24 hours.
+                  </span>
+                </label>
               </div>
             )}
 

@@ -64,7 +64,11 @@ function getNotificationIcon(type) {
 }
 
 function timeAgo(timestamp) {
-  const diff = Date.now() - new Date(timestamp).getTime();
+  if (!timestamp) return "just now";
+  const numeric = Number(timestamp);
+  const ms = !Number.isNaN(numeric) && String(timestamp).trim() !== "" ? numeric : new Date(timestamp).getTime();
+  if (Number.isNaN(ms)) return "just now";
+  const diff = Math.max(0, Date.now() - ms);
   const mins = Math.floor(diff / 60000);
   const hrs = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);

@@ -130,33 +130,23 @@ export const sendRequest = async (req, res) => {
 
     const connection = formatConnection(insertRes.rows[0]);
 
-    // Create or find pending conversation
-    let convRes = await query(
-      `SELECT * FROM conversations 
-       WHERE creator_id = $1 AND brand_id = $2 
-         AND (($3::uuid IS NULL AND campaign_id IS NULL) OR campaign_id = $3::uuid)
-       LIMIT 1`,
-      [creatorProfile.id, brandProfile.id, validCampaignId]
-    );
+    // Notify the recipient (Creator or Brand) in the Notification Bell
+    const actualSender = senderId ? await findProfile(senderId) : brandProfile;
+    const isBrandSender =
+      String(actualSender?.id || brandProfile.id) === String(brandProfile.id);
+    const recipientId = isBrandSender ? creatorProfile.id : brandProfile.id;
+    const senderName = actualSender?.fullName || brandProfile?.fullName || "Someone";
+    const notifText = isBrandSender
+      ? `${senderName} sent you a private campaign / collaboration request.`
+      : `${senderName} sent you a collaboration request.`;
 
-    let conversationRow = convRes.rows[0];
-    if (!conversationRow) {
-      const newConvRes = await query(
-        `INSERT INTO conversations (creator_id, brand_id, campaign_id, status)
-         VALUES ($1, $2, $3, 'pending')
-         RETURNING *`,
-        [creatorProfile.id, brandProfile.id, validCampaignId]
-      );
-      conversationRow = newConvRes.rows[0];
-    }
-
-    // Insert initial pitch message
-    const actualSenderProfile = senderId ? await findProfile(senderId) : brandProfile;
     await query(
-      `INSERT INTO messages (conversation_id, sender_id, text, read)
-       VALUES ($1, $2, $3, false)`,
-      [conversationRow.id, actualSenderProfile ? actualSenderProfile.id : brandProfile.id, pitch]
-    );
+      `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at, created_at_dt)
+       VALUES ($1, $2, 'connection_request', $3, '/connections', $4, NOW())`,
+      [recipientId, actualSender?.id || brandProfile.id, notifText, Date.now()]
+    ).catch((e) => console.warn("Connection request notification warning:", e.message));
+
+    // Conversation & initial pitch message will be created when accepted in /connections.
 
     res.status(201).json({ success: true, data: connection });
   } catch (error) {
@@ -353,37 +343,44 @@ export const acceptRequest = async (req, res) => {
       [conversationRow.id]
     );
     if (msgCheck.rows.length === 0) {
+      const pitchSenderId =
+        req.user?.role === "creator" ? connection.brandId : connection.creatorId;
       await query(
         `INSERT INTO messages (conversation_id, sender_id, text, read)
          VALUES ($1, $2, $3, false)`,
-        [conversationRow.id, connection.creatorId, connection.pitch]
+        [conversationRow.id, pitchSenderId, connection.pitch]
       );
     }
 
-    // Notify Creator
+    // Notify the other party (Brand if Creator accepted, Creator if Brand accepted)
     const brandProfile = await findProfile(connection.brandId);
+    const creatorProfileObj = await findProfile(connection.creatorId);
     const brandName = brandProfile?.fullName || "A Brand";
+    const creatorName = creatorProfileObj?.fullName || req.user?.fullName || "Creator";
     const campaignTitle = campaign?.title || "Collaboration";
-    const approveText = `${brandName} approved your request for "${campaignTitle}".`;
 
-    // Add approval message to chat
-    // Auto-approval message removed per user request
+    const isCreatorAccepting = req.user?.role === "creator";
+    const notifRecipientId = isCreatorAccepting ? connection.brandId : connection.creatorId;
+    const notifSenderId = isCreatorAccepting ? connection.creatorId : connection.brandId;
+    const approveText = isCreatorAccepting
+      ? `${creatorName} accepted your chat / collaboration request!`
+      : `${brandName} approved your request for "${campaignTitle}".`;
 
     // Create Notification
     await query(
       `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at, created_at_dt)
        VALUES ($1, $2, 'campaign_request_approved', $3, $4, $5, NOW())`,
       [
-        connection.creatorId,
-        connection.brandId,
+        notifRecipientId,
+        notifSenderId,
         approveText,
         `/messages?conversationId=${conversationRow.id}`,
         Date.now(),
       ]
     ).catch((err) => console.warn("Notification insert warning:", err.message));
 
-    sendPushToUser(connection.creatorId, {
-      title: "Campaign Request Approved! 🎉",
+    sendPushToUser(notifRecipientId, {
+      title: isCreatorAccepting ? "Request Accepted! 🎉" : "Campaign Request Approved! 🎉",
       body: approveText,
       url: `/messages?conversationId=${conversationRow.id}`,
     }).catch((err) => console.error("Request approval push error:", err.message));
