@@ -54,6 +54,7 @@ export const initPostgresTables = async () => {
     ALTER TABLE profiles ADD COLUMN IF NOT EXISTS suspension_reason TEXT DEFAULT '';
     ALTER TABLE profiles ADD COLUMN IF NOT EXISTS suspended_until TIMESTAMPTZ;
     ALTER TABLE profiles ADD COLUMN IF NOT EXISTS age INTEGER;
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS full_address TEXT DEFAULT '';
   `);
 
   // 2. OTPs Table

@@ -842,6 +842,7 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
   const [handle, setHandle] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
+  const [fullAddress, setFullAddress] = useState("");
   const [bio, setBio] = useState("");
   const [website, setWebsite] = useState("");
   const [companySize, setCompanySize] = useState("");
@@ -942,6 +943,7 @@ const [submittingVerification, setSubmittingVerification] =
       setHandle(profile.handle || "");
       setCategory(profile.category || "");
       setLocation(profile.location || "");
+      setFullAddress(profile.fullAddress || "");
       setBio(profile.bio || "");
       setWebsite(profile.website || "");
       setCompanySize(profile.companySize || "");
@@ -1017,6 +1019,7 @@ const [submittingVerification, setSubmittingVerification] =
         handle: handle || undefined,
         category: category || undefined,
         location: location || undefined,
+        fullAddress: fullAddress || undefined,
         bio: bio || undefined,
         website: website || undefined,
         companySize: companySize || undefined,
@@ -2455,6 +2458,17 @@ const [submittingVerification, setSubmittingVerification] =
                               </Command>
                             </PopoverContent>
                           </Popover>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="brand-full-address">Full Proper Address</Label>
+                          <Input
+                            id="brand-full-address"
+                            value={fullAddress}
+                            onChange={(e) => setFullAddress(e.target.value)}
+                            placeholder="Building, street, area, city, pincode"
+                            className="mt-1.5"
+                          />
                         </div>
 
                         <div>

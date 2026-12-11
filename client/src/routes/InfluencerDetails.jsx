@@ -1033,8 +1033,28 @@ export default function InfluencerDetails() {
   });
   const [hireWorkMode, setHireWorkMode] = useState("remote");
   const [hireLocation, setHireLocation] = useState("");
+  const [locationSuggestions, setLocationSuggestions] = useState([]);
   const [hireTravelExpense, setHireTravelExpense] = useState("");
   const [hireTermsAccepted, setHireTermsAccepted] = useState(false);
+
+  useEffect(() => {
+    if (hireWorkMode !== "onsite" || !hireLocation || hireLocation.trim().length < 3 || hireLocation.includes("http")) {
+      setLocationSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(hireLocation.trim())}&countrycodes=in&limit=5`
+        );
+        const data = await res.json();
+        if (Array.isArray(data)) setLocationSuggestions(data);
+      } catch {
+        setLocationSuggestions([]);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [hireLocation, hireWorkMode]);
 
   const [
     sendingRequest,
@@ -3358,24 +3378,48 @@ export default function InfluencerDetails() {
                       <div>
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
-                          {myProfile?.location && (
+                          {(myProfile?.fullAddress || myProfile?.location) && (
                             <button
                               type="button"
-                              onClick={() => setHireLocation(myProfile.location)}
-                              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                              onClick={() => {
+                                setHireLocation(myProfile.fullAddress || myProfile.location);
+                                setLocationSuggestions([]);
+                              }}
+                              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
+                              title={myProfile.fullAddress || myProfile.location}
                             >
-                              Use My Location ({myProfile.location})
+                              Use My Address
                             </button>
                           )}
                         </div>
-                        <Input
-                          type="text"
-                          required
-                          value={hireLocation}
-                          onChange={(e) => setHireLocation(e.target.value)}
-                          placeholder="Enter exact address or Google Maps link"
-                          className="mt-1 h-8 text-xs rounded-lg"
-                        />
+                        <div className="relative">
+                          <Input
+                            type="text"
+                            required
+                            value={hireLocation}
+                            onChange={(e) => setHireLocation(e.target.value)}
+                            placeholder="Type place name (e.g. Expo Center Noida)..."
+                            className="mt-1 h-8 text-xs rounded-lg"
+                          />
+                          {locationSuggestions.length > 0 && (
+                            <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
+                              {locationSuggestions.map((place) => (
+                                <button
+                                  key={place.place_id}
+                                  type="button"
+                                  onClick={() => {
+                                    setHireLocation(place.display_name);
+                                    setLocationSuggestions([]);
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
+                                  title={place.display_name}
+                                >
+                                  {place.display_name}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div>
                         <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>

@@ -594,6 +594,7 @@ export const updateProfile = async (req, res) => {
       phone: "phone",
       category: "category",
       location: "location",
+      fullAddress: "full_address",
       bio: "bio",
       startingPrice: "starting_price",
       avatarUrl: "avatar_url",

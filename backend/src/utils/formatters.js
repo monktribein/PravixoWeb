@@ -17,6 +17,8 @@ export const formatProfile = (p) => {
     category: p.category || "",
     phone: p.phone || "",
     location: p.location || "",
+    fullAddress: p.full_address || "",
+    age: p.age || null,
     bio: p.bio || "",
     startingPrice: Number(p.starting_price || 0),
     isBarterAllowed: Boolean(p.is_barter_allowed),
