@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   useParams,
   useNavigate,
@@ -26,6 +26,7 @@ import {
   Trash2,
   Handshake,
   Mic,
+  Square,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -1026,6 +1027,67 @@ export default function InfluencerDetails() {
   const [hireDeadline, setHireDeadline] = useState("");
   const [hireCustomPrice, setHireCustomPrice] = useState("");
   const [isRecordingPitch, setIsRecordingPitch] = useState(false);
+  const [pitchRecordingSeconds, setPitchRecordingSeconds] = useState(0);
+  const [recordedPitchBlob, setRecordedPitchBlob] = useState(null);
+  const [recordedPitchUrl, setRecordedPitchUrl] = useState("");
+  const pitchRecorderRef = useRef(null);
+  const pitchChunksRef = useRef([]);
+  const pitchTimerRef = useRef(null);
+
+  const startPitchRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      pitchChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      pitchRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          pitchChunksRef.current.push(e.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (pitchTimerRef.current) {
+          clearInterval(pitchTimerRef.current);
+          pitchTimerRef.current = null;
+        }
+        if (pitchChunksRef.current.length > 0) {
+          const blob = new Blob(pitchChunksRef.current, { type: "audio/webm" });
+          const url = URL.createObjectURL(blob);
+          setRecordedPitchBlob(blob);
+          setRecordedPitchUrl(url);
+        }
+        setIsRecordingPitch(false);
+      };
+
+      recorder.start();
+      setIsRecordingPitch(true);
+      setPitchRecordingSeconds(0);
+      pitchTimerRef.current = setInterval(() => {
+        setPitchRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err) {
+      console.error("Mic error:", err);
+      toast.error("Microphone permission required to record voice pitch.");
+    }
+  };
+
+  const stopPitchRecording = () => {
+    if (pitchRecorderRef.current && pitchRecorderRef.current.state !== "inactive") {
+      pitchRecorderRef.current.stop();
+    }
+  };
+
+  const clearPitchRecording = () => {
+    if (recordedPitchUrl) {
+      URL.revokeObjectURL(recordedPitchUrl);
+    }
+    setRecordedPitchBlob(null);
+    setRecordedPitchUrl("");
+    setPitchRecordingSeconds(0);
+  };
   const [activeSocialPlatform, setActiveSocialPlatform] = useState("instagram");
   const [platformDeliverables, setPlatformDeliverables] = useState({
     instagram: { reels: "0", posts: "0", stories: "0" },
@@ -1502,12 +1564,37 @@ export default function InfluencerDetails() {
           ? `Work Mode: Onsite (${cleanLoc})${hireTravelExpense.trim() ? `\nTravelling Expense: ${hireTravelExpense.trim()}` : ""}`
           : "Work Mode: Remote (Creator's choice)";
 
-      const formattedPitch =
-        myProfile?.role === "brand"
-          ? `${pitchText.trim()}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\n${modeLine}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
-          : pitchText;
-
       setSendingRequest(true);
+
+      let uploadedVoiceUrl = "";
+      if (recordedPitchBlob) {
+        try {
+          const voiceFile = new File([recordedPitchBlob], `voice-pitch-${Date.now()}.webm`, {
+            type: "audio/webm",
+          });
+          const fd = new FormData();
+          fd.append("file", voiceFile);
+          const uploadRes = await api.post("/connections/upload-voice", fd, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          uploadedVoiceUrl = uploadRes?.data?.url || "";
+        } catch (voiceErr) {
+          console.error("Voice upload error:", voiceErr);
+          toast.error("Failed to upload voice note. Please try again.");
+          setSendingRequest(false);
+          return;
+        }
+      }
+
+      const basePitch = pitchText.trim() || (uploadedVoiceUrl ? "Voice Campaign Brief attached." : "");
+      const pitchWithVoice = uploadedVoiceUrl
+        ? `${basePitch}\nVoice Note: ${uploadedVoiceUrl}`
+        : basePitch;
+
+      const finalFormattedPitch =
+        myProfile?.role === "brand"
+          ? `${pitchWithVoice}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\n${modeLine}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
+          : pitchWithVoice;
 
       try {
         await api.post(
@@ -1525,9 +1612,11 @@ export default function InfluencerDetails() {
             campaignId:
               selectedCampaign?.id,
 
-            pitch: formattedPitch,
+            pitch: finalFormattedPitch,
           }
         );
+
+        clearPitchRecording();
 
         toast.success(
           `Request sent! Waiting until ${inf?.name || inf?.fullName || "the creator"} accepts your request.`
@@ -3128,7 +3217,7 @@ export default function InfluencerDetails() {
         }
       >
 
-        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto rounded-3xl">
+        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl">
 
           <DialogHeader>
 
@@ -3160,31 +3249,28 @@ export default function InfluencerDetails() {
                   <button
                     type="button"
                     onClick={() => {
-                      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-                      if (!SpeechRec) {
-                        toast.error("Voice dictation is not supported in this browser.");
-                        return;
+                      if (isRecordingPitch) {
+                        stopPitchRecording();
+                      } else {
+                        startPitchRecording();
                       }
-                      const recognition = new SpeechRec();
-                      recognition.lang = "en-IN";
-                      recognition.interimResults = false;
-                      setIsRecordingPitch(true);
-                      recognition.onresult = (event) => {
-                        const transcript = event.results[0][0].transcript;
-                        setPitchText((prev) => (prev ? `${prev} ${transcript}` : transcript));
-                      };
-                      recognition.onerror = () => setIsRecordingPitch(false);
-                      recognition.onend = () => setIsRecordingPitch(false);
-                      recognition.start();
                     }}
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                       isRecordingPitch
                         ? "bg-red-500/15 border-red-500/40 text-red-600 animate-pulse"
                         : "bg-secondary/60 border-border text-foreground hover:bg-secondary"
                     }`}
-                    title="Speak your campaign brief"
+                    title={isRecordingPitch ? "Stop recording" : "Record voice brief"}
                   >
-                    <Mic className="h-3 w-3" /> {isRecordingPitch ? "Listening..." : "Record"}
+                    {isRecordingPitch ? (
+                      <>
+                        <Square className="h-2.5 w-2.5 fill-current" /> Stop ({Math.floor(pitchRecordingSeconds / 60)}:{String(pitchRecordingSeconds % 60).padStart(2, "0")})
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-3 w-3" /> Record
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -3205,7 +3291,7 @@ export default function InfluencerDetails() {
 
               <Textarea
                 id="pitch-text"
-                required
+                required={!recordedPitchBlob}
                 rows={3}
                 value={pitchText}
                 onChange={(event) =>
@@ -3213,9 +3299,23 @@ export default function InfluencerDetails() {
                     event.target.value
                   )
                 }
-                placeholder="Describe your campaign requirements or click Record to speak..."
+                placeholder="Describe your campaign requirements or click Record to attach a voice note..."
                 className="rounded-xl resize-none"
               />
+
+              {recordedPitchUrl && (
+                <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/30 px-3 py-2">
+                  <audio controls src={recordedPitchUrl} className="h-8 flex-1" />
+                  <button
+                    type="button"
+                    onClick={clearPitchRecording}
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    title="Remove voice recording"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
 
             </div>
 

@@ -191,15 +191,54 @@ export const generateAgreement = async (req, res) => {
         _id: null,
         title: "Direct Collaboration",
         description: connection.pitch || "Direct Brand-Creator Collaboration via Pravixo",
-        category: creator?.category || brand?.category || "General",
-        location: creator?.location || brand?.location || "Pan India",
+        category: creatorProfile?.category || brandProfile?.category || "General",
+        location: creatorProfile?.location || brandProfile?.location || "Pan India",
         deliverables: {},
       };
     }
 
-    const brandTotal =
+    let brandTotal =
       Number(connection.brandTotal) ||
       (Number(connection.creatorAmount) ? Math.round(Number(connection.creatorAmount) / 0.8) : 0);
+
+    // Fallback: parse agreed Offer Price / Barter + Travelling Expense from chat messages or pitch
+    if (brandTotal <= 0) {
+      let latestOfferText = "";
+      try {
+        const msgRes = await query(
+          `SELECT m.text FROM messages m
+           JOIN conversations c ON c.id = m.conversation_id
+           WHERE c.connection_id = $1
+             AND (m.text ILIKE '%Offer Price:%' OR m.text ILIKE '%Price / Type:%')
+           ORDER BY m.created_at DESC
+           LIMIT 1`,
+          [connection.id]
+        );
+        latestOfferText = msgRes.rows[0]?.text || "";
+      } catch (e) {
+        // ignore fallback query error
+      }
+      const sourceText = latestOfferText || String(connection.pitch || "");
+      const offerLineMatch = sourceText.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i);
+      let baseAmt = 0;
+      if (offerLineMatch && offerLineMatch[1]) {
+        if (/barter/i.test(offerLineMatch[1])) {
+          baseAmt = 499;
+        } else {
+          const priceMatch = offerLineMatch[1].match(/₹?([\d,]+)/);
+          if (priceMatch && priceMatch[1]) {
+            baseAmt = Number(priceMatch[1].replace(/,/g, "")) || 0;
+          }
+        }
+      }
+      const travelMatch = sourceText.match(/Travelling Expense:\s*₹?([\d,]+)/i);
+      const travelAmt = travelMatch && travelMatch[1] ? Number(travelMatch[1].replace(/,/g, "")) || 0 : 0;
+      const parsedTotal = baseAmt + travelAmt;
+      if (parsedTotal > 0) {
+        brandTotal = parsedTotal;
+      }
+    }
+
     if (brandTotal <= 0) {
       return res.status(400).json({
         success: false,

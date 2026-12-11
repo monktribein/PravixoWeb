@@ -685,6 +685,12 @@ export default function Messages() {
    */
   const [isPayingCollaboration, setIsPayingCollaboration] = useState(false);
   const [showPaymentChoiceModal, setShowPaymentChoiceModal] = useState(false);
+  const [paymentBreakdown, setPaymentBreakdown] = useState({
+    baseLabel: "Offer Price",
+    baseAmount: 0,
+    travelAmount: 0,
+    totalAmount: 0,
+  });
   const [brandWalletBalance, setBrandWalletBalance] = useState(0);
 
   const fetchBrandWalletBalance = async () => {
@@ -699,6 +705,12 @@ export default function Messages() {
 
   const handleOpenPaymentChoice = async () => {
     const conn = activeConversation?.connection;
+    let breakdown = {
+      baseLabel: "Offer Price",
+      baseAmount: Number(conn?.brandTotal || 0),
+      travelAmount: 0,
+      totalAmount: Number(conn?.brandTotal || 0),
+    };
     if (conn) {
       const offerMsg = [...(messages || [])]
         .reverse()
@@ -710,9 +722,11 @@ export default function Messages() {
         const txt = String(offerMsg.content || offerMsg.text || "");
         const offerLineMatch = txt.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i);
         let baseAmount = 0;
+        let baseLabel = "Offer Price";
         if (offerLineMatch && offerLineMatch[1]) {
           if (/barter/i.test(offerLineMatch[1])) {
             baseAmount = 499;
+            baseLabel = "Pravixo Barter Fee";
           } else {
             const priceMatch = offerLineMatch[1].match(/₹?([\d,]+)/);
             if (priceMatch && priceMatch[1]) {
@@ -724,6 +738,7 @@ export default function Messages() {
         const travelAmount = travelMatch && travelMatch[1] ? Number(travelMatch[1].replace(/,/g, "")) || 0 : 0;
         const totalAmount = baseAmount + travelAmount;
         if (totalAmount > 0) {
+          breakdown = { baseLabel, baseAmount, travelAmount, totalAmount };
           setActiveConversation((prev) => ({
             ...prev,
             connection: { ...prev.connection, brandTotal: totalAmount },
@@ -731,6 +746,7 @@ export default function Messages() {
         }
       }
     }
+    setPaymentBreakdown(breakdown);
     await fetchBrandWalletBalance();
     setShowPaymentChoiceModal(true);
   };
@@ -2738,7 +2754,27 @@ export default function Messages() {
                                     : "rounded-bl-md bg-secondary/80 text-foreground border border-border/50"
                                 }`}
                               >
-                                <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">{item.text}</p>
+                                {(() => {
+                                  const rawText = String(item.text || "");
+                                  const voicePitchUrl = rawText.match(/Voice Note:\s*([^\n]+)/i)?.[1]?.trim();
+                                  const cleanText = rawText.replace(/\n?Voice Note:\s*[^\n]+/i, "").trim();
+                                  return (
+                                    <>
+                                      {cleanText && (
+                                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">{cleanText}</p>
+                                      )}
+                                      {voicePitchUrl && (
+                                        <div className="mt-2">
+                                          <audio
+                                            src={resolveImageUrl(voicePitchUrl)}
+                                            controls
+                                            className="w-full max-w-[260px] h-8 rounded-lg outline-none"
+                                          />
+                                        </div>
+                                      )}
+                                    </>
+                                  );
+                                })()}
                                 <div
                                   className={`mt-1 flex items-center gap-1 text-[10px] ${
                                     isMine ? "text-white/80 justify-end" : "text-muted-foreground justify-start"
@@ -3989,16 +4025,37 @@ export default function Messages() {
 
           {activeConversation?.connection && (
             <div className="space-y-4 pt-2">
-              <div className="p-4 rounded-2xl bg-secondary/30 border border-border/70 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Amount to Pay</span>
-                  <span className="text-2xl font-black text-foreground font-display">
-                    ₹{Number(activeConversation.connection.brandTotal || 0).toLocaleString()}
-                  </span>
+              <div className="p-4 rounded-2xl bg-secondary/30 border border-border/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Amount to Pay</span>
+                    <span className="text-2xl font-black text-foreground font-display">
+                      ₹{Number(activeConversation.connection.brandTotal || 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <Badge variant="outline" className="text-xs font-semibold bg-primary/5 text-primary border-primary/20 px-3 py-1">
+                    100% Escrow Protected
+                  </Badge>
                 </div>
-                <Badge variant="outline" className="text-xs font-semibold bg-primary/5 text-primary border-primary/20 px-3 py-1">
-                  100% Escrow Protected
-                </Badge>
+
+                {paymentBreakdown.totalAmount > 0 && (
+                  <div className="pt-2 border-t border-border/60 space-y-1 text-[11px]">
+                    <div className="flex items-center justify-between text-muted-foreground">
+                      <span>{paymentBreakdown.baseLabel}</span>
+                      <span className="font-semibold text-foreground">₹{paymentBreakdown.baseAmount.toLocaleString()}</span>
+                    </div>
+                    {paymentBreakdown.travelAmount > 0 && (
+                      <div className="flex items-center justify-between text-muted-foreground">
+                        <span>Travelling Expense</span>
+                        <span className="font-semibold text-foreground">+ ₹{paymentBreakdown.travelAmount.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between pt-1 border-t border-dashed border-border/60 font-bold text-foreground">
+                      <span>Total</span>
+                      <span>₹{Number(activeConversation.connection.brandTotal || paymentBreakdown.totalAmount).toLocaleString()}</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Option 1: Pay with Pravixo Wallet */}
@@ -4159,7 +4216,7 @@ export default function Messages() {
 
       {/* Draft Offer Modal (Private Campaign Style for Brand & Creator) */}
       <Dialog open={draftOfferModalOpen} onOpenChange={setDraftOfferModalOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold">Draft Offer</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

@@ -610,27 +610,37 @@ export default function Connections() {
             </div>
             {(() => {
               const raw = String(selectedConnectionDetails.connection?.pitch || "");
+              const voiceUrl = raw.match(/Voice Note:\s*([^\n]+)/i)?.[1]?.trim();
               const deliv = raw.match(/Deliverables:\s*([^\n]+)/i)?.[1];
               const mode = raw.match(/Work Mode:\s*([^\n]+)/i)?.[1];
               const travel = raw.match(/Travelling Expense:\s*([^\n]+)/i)?.[1];
               const price = raw.match(/Offer Price:\s*([^\n]+)/i)?.[1];
               const deadline = raw.match(/Deadline:\s*([^\n]+)/i)?.[1];
-              const brief = raw.split(/\n\nDeliverables:/i)[0]?.trim();
+              const brief = raw
+                .split(/\n\nDeliverables:/i)[0]
+                ?.replace(/\n?Voice Note:\s*[^\n]+/i, "")
+                ?.trim();
 
-              if (!deliv && !price && !mode) {
+              if (!deliv && !price && !mode && !voiceUrl) {
                 return (
-                  <div className="rounded-2xl border border-border/60 bg-secondary/30 p-4 text-xs leading-relaxed text-foreground whitespace-pre-line max-h-72 overflow-y-auto">
+                  <div className="rounded-2xl border border-border/60 bg-secondary/30 p-4 text-xs leading-relaxed text-foreground whitespace-pre-line max-h-72 overflow-y-auto overscroll-contain">
                     {raw || "No pitch provided."}
                   </div>
                 );
               }
 
               return (
-                <div className="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-[65vh] overflow-y-auto overscroll-contain pr-1">
                   {brief && (
                     <div className="rounded-xl border border-border/60 bg-secondary/20 p-3">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">Campaign Brief</span>
                       <p className="text-xs text-foreground leading-relaxed whitespace-pre-line">{brief}</p>
+                    </div>
+                  )}
+                  {voiceUrl && (
+                    <div className="rounded-xl border border-border/60 bg-secondary/20 p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1.5">Voice Brief</span>
+                      <audio controls src={resolveImageUrl(voiceUrl)} className="w-full h-8 rounded-lg outline-none" />
                     </div>
                   )}
                   <div className="grid grid-cols-1 gap-2">

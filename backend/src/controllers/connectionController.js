@@ -10,6 +10,23 @@ import {
 } from "../utils/formatters.js";
 import { sendPushToUser } from "../utils/webPush.js";
 
+// Upload voice pitch audio file for private campaign request
+export const uploadVoicePitch = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: "No audio file uploaded." });
+    }
+    const fileUrl =
+      req.file.path && (req.file.path.startsWith("http://") || req.file.path.startsWith("https://"))
+        ? req.file.path
+        : `/uploads/${req.file.filename}`;
+    return res.status(200).json({ success: true, url: fileUrl });
+  } catch (err) {
+    console.error("Upload voice pitch error:", err);
+    return res.status(500).json({ success: false, message: "Failed to upload voice note." });
+  }
+};
+
 // Helper to find profile by UUID or user_id
 const findProfile = async (idOrUserId) => {
   if (!idOrUserId) return null;

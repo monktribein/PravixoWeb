@@ -31,6 +31,8 @@ export function AdminAgreementModal({ isOpen, onClose, connectionId }) {
   const [loading, setLoading] = useState(false);
   const [signing, setSigning] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [sendingToChat, setSendingToChat] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const [agreedToAdminTerms, setAgreedToAdminTerms] = useState(false);
   const [versions, setVersions] = useState([]);
   const [selectedVersion, setSelectedVersion] = useState(null);
@@ -126,6 +128,44 @@ export function AdminAgreementModal({ isOpen, onClose, connectionId }) {
     }
   };
 
+  const handleRegenerateAgreement = async () => {
+    if (!connectionId) return;
+    try {
+      setRegenerating(true);
+      const res = await api.post(`/agreements/collaboration/${connectionId}/generate`, {
+        forceRegenerate: true,
+      });
+      if (res.data?.success && res.data.data) {
+        setAgreement(res.data.data);
+        setSelectedVersion(res.data.data.version);
+        toast.success("Agreement generated successfully!");
+        const versionsRes = await api.get(`/agreements/collaboration/${connectionId}/versions`);
+        if (versionsRes.data?.success) {
+          setVersions(versionsRes.data.data || []);
+        }
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to generate agreement.");
+    } finally {
+      setRegenerating(false);
+    }
+  };
+
+  const handleSendToChat = async () => {
+    if (!agreement?._id) return;
+    try {
+      setSendingToChat(true);
+      const res = await api.post(`/agreements/${agreement._id}/send-to-chat`);
+      if (res.data?.success) {
+        toast.success("Agreement sent to Brand & Creator chat!");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to send agreement to chat.");
+    } finally {
+      setSendingToChat(false);
+    }
+  };
+
   const brandSigned = Boolean(agreement?.brandSignature?.signed);
   const creatorSigned = Boolean(agreement?.creatorSignature?.signed);
   const adminSigned = Boolean(agreement?.adminSignature?.signed);
@@ -190,6 +230,30 @@ export function AdminAgreementModal({ isOpen, onClose, connectionId }) {
                   {generatingPdf ? "Generating PDF..." : "Generate Final PDF"}
                 </Button>
               )
+            )}
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleRegenerateAgreement}
+              disabled={regenerating}
+              className="rounded-full text-xs font-semibold gap-1.5 h-8 border-primary/30 text-primary hover:bg-primary/10"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              {regenerating ? "Generating..." : agreement ? "Regenerate" : "Generate Agreement"}
+            </Button>
+
+            {agreement?._id && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleSendToChat}
+                disabled={sendingToChat}
+                className="rounded-full text-xs font-semibold gap-1.5 h-8 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+              >
+                <FileCheck className="h-3.5 w-3.5" />
+                {sendingToChat ? "Sending..." : "Send to Chat"}
+              </Button>
             )}
 
             <Button

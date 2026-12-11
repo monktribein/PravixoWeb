@@ -479,13 +479,26 @@ html.lenis, html.lenis body {
   }
 }
 
-/* Smooth hidden scrollbar for horizontal sections */
-.no-scrollbar::-webkit-scrollbar {
+/* Smooth hidden scrollbar for horizontal sections & global clean scrolling */
+.no-scrollbar::-webkit-scrollbar,
+*::-webkit-scrollbar {
   display: none;
 }
-.no-scrollbar {
+.no-scrollbar,
+* {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Remove number input up/down spinner arrows */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* Premium Sonner Toast Styling */

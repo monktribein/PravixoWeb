@@ -1,5 +1,6 @@
 import express from "express";
 import { protect, optionalAuth } from "../middleware/auth.js";
+import upload from "../middleware/upload.js";
 
 import {
   sendRequest,
@@ -21,9 +22,12 @@ import {
   updateShippingAddress,
   updateBarterShipping,
   confirmProductReceived,
+  uploadVoicePitch,
 } from "../controllers/connectionController.js";
 
 const router = express.Router();
+
+router.post("/upload-voice", protect, upload.single("file"), uploadVoicePitch);
 
 router.post("/request", protect, sendRequest);
 
