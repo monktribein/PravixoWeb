@@ -465,16 +465,33 @@ export const rejectRequest = async (req, res) => {
 
     const updatedConnection = formatConnection(updateRes.rows[0]);
 
-    // Notify Creator
+    // Notify the opposite party (Brand if Creator declined, or Creator if Brand declined)
     let campaign = null;
     if (connection.campaignId) {
       campaign = await findCampaign(connection.campaignId);
     }
-    const campaignTitle = campaign?.title || "Campaign Collaboration";
-    const brandProfile = await findProfile(connection.brandId);
+    const campaignTitle = campaign?.title || "Private Campaign Collaboration";
+    const [brandProfile, creatorProfile] = await Promise.all([
+      findProfile(connection.brandId),
+      findProfile(connection.creatorId),
+    ]);
     const brandName = brandProfile?.fullName || "A Brand";
+    const creatorName = creatorProfile?.fullName || "A Creator";
+
+    const actorId = req.user
+      ? String(req.user._id || req.user.id || "")
+      : String(connection.senderId || "") === String(connection.brandId)
+      ? String(connection.creatorId)
+      : String(connection.brandId);
+    const isCreatorDeclining = String(actorId) === String(connection.creatorId);
+
+    const recipientId = isCreatorDeclining ? connection.brandId : connection.creatorId;
+    const senderProfileId = isCreatorDeclining ? connection.creatorId : connection.brandId;
     const declineReasonText = reason && reason.trim() ? `: "${reason.trim()}"` : "";
-    const rejectText = `${brandName} declined your request for "${campaignTitle}"${declineReasonText}.`;
+    const rejectText = isCreatorDeclining
+      ? `${creatorName} declined your collaboration offer for "${campaignTitle}"${declineReasonText}.`
+      : `${brandName} declined your request for "${campaignTitle}"${declineReasonText}.`;
+    const targetUrl = isCreatorDeclining ? "/connections" : "/dashboard/influencer";
 
     try {
       const convRes = await query(
@@ -485,13 +502,14 @@ export const rejectRequest = async (req, res) => {
         [connection.creatorId, connection.brandId, connection.campaignId || null]
       );
       if (convRes.rows.length > 0) {
+        const declinerName = isCreatorDeclining ? creatorName : brandName;
         await query(
           `INSERT INTO messages (conversation_id, sender_id, text, message_type, read)
            VALUES ($1, $2, $3, 'system', false)`,
           [
             convRes.rows[0].id,
-            connection.brandId,
-            `[Collaboration Declined] ${brandName} declined this collaboration${
+            senderProfileId,
+            `[Collaboration Declined] ${declinerName} declined this collaboration${
               reason && reason.trim() ? `. Reason: "${reason.trim()}"` : ""
             }.`,
           ]
@@ -503,14 +521,14 @@ export const rejectRequest = async (req, res) => {
 
     await query(
       `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at, created_at_dt)
-       VALUES ($1, $2, 'campaign_request_rejected', $3, '/dashboard/influencer', $4, NOW())`,
-      [connection.creatorId, connection.brandId, rejectText, Date.now()]
+       VALUES ($1, $2, 'campaign_request_rejected', $3, $4, $5, NOW())`,
+      [recipientId, senderProfileId, rejectText, targetUrl, Date.now()]
     );
 
-    sendPushToUser(connection.creatorId, {
-      title: "Campaign Request Update",
+    sendPushToUser(recipientId, {
+      title: isCreatorDeclining ? "Offer Declined" : "Campaign Request Update",
       body: rejectText,
-      url: "/dashboard/influencer",
+      url: targetUrl,
     }).catch((err) => console.error("Request rejection push error:", err.message));
 
     res.status(200).json({

@@ -479,15 +479,29 @@ html.lenis, html.lenis body {
   }
 }
 
-/* Smooth hidden scrollbar for horizontal sections & global clean scrolling */
-.no-scrollbar::-webkit-scrollbar,
-*::-webkit-scrollbar {
+/* Smooth hidden scrollbar for horizontal sections */
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-.no-scrollbar,
-* {
+.no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Clean, slim, subtle scrollbar for modals and scrollable areas */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.75);
 }
 
 /* Remove number input up/down spinner arrows */
