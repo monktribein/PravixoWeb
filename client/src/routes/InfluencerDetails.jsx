@@ -1020,7 +1020,9 @@ export default function InfluencerDetails() {
   const [hireStories, setHireStories] = useState("0");
   const [hireGoogleReviews, setHireGoogleReviews] = useState("0");
   const [hireOtherDeliverable, setHireOtherDeliverable] = useState("");
-  const [hirePrice, setHirePrice] = useState("Barter");
+  const [hirePrice, setHirePrice] = useState("");
+  const [hireBudgetType, setHireBudgetType] = useState("paid");
+  const [hireBarterItem, setHireBarterItem] = useState("");
   const [hireDeadline, setHireDeadline] = useState("");
   const [hireCustomPrice, setHireCustomPrice] = useState("");
   const [isRecordingPitch, setIsRecordingPitch] = useState(false);
@@ -1478,13 +1480,13 @@ export default function InfluencerDetails() {
       if (hireOtherDeliverable.trim()) delivParts.push(hireOtherDeliverable.trim());
 
       const finalPrice =
-        hirePrice.trim().toLowerCase() === "barter"
-          ? "Barter"
+        hireBudgetType === "barter"
+          ? `Barter (${hireBarterItem.trim() || "Product Collaboration"}) + ₹499 Pravixo Fee`
           : hirePrice.trim()
           ? hirePrice.trim().startsWith("₹")
             ? hirePrice.trim()
             : `₹${Number(hirePrice.replace(/,/g, "")).toLocaleString() || hirePrice.trim()}`
-          : "Barter";
+          : "To be discussed";
 
       let cleanLoc = hireLocation.trim() || myProfile?.location || "Location TBD";
       if (cleanLoc.includes("google.com/maps")) {
@@ -3436,35 +3438,75 @@ export default function InfluencerDetails() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2.5">
                   <div>
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold">Budget (Price / Barter)</Label>
+                    <Label className="text-xs font-semibold">Budget Type</Label>
+                    <div className="grid grid-cols-2 gap-2 mt-1.5">
                       <button
                         type="button"
-                        onClick={() => setHirePrice("Barter")}
-                        className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                        onClick={() => setHireBudgetType("paid")}
+                        className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                          hireBudgetType === "paid"
+                            ? "gradient-sunset text-white border-transparent"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
                       >
-                        Set Barter
+                        Paid (₹)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHireBudgetType("barter")}
+                        className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                          hireBudgetType === "barter"
+                            ? "gradient-sunset text-white border-transparent"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        Barter (+ ₹499 Fee)
                       </button>
                     </div>
-                    <Input
-                      type="text"
-                      value={hirePrice}
-                      onChange={(e) => setHirePrice(e.target.value)}
-                      placeholder="e.g. Barter or 5000"
-                      className="mt-1.5 h-9 text-xs rounded-lg"
-                    />
                   </div>
 
-                  <div>
-                    <Label className="text-xs font-semibold">Deadline</Label>
-                    <Input
-                      type="date"
-                      value={hireDeadline}
-                      onChange={(e) => setHireDeadline(e.target.value)}
-                      className="mt-1.5 h-9 text-xs rounded-lg"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {hireBudgetType === "paid" ? (
+                      <div>
+                        <Label className="text-xs font-semibold">Price (₹)</Label>
+                        <Input
+                          type="number"
+                          min="1"
+                          required
+                          value={hirePrice}
+                          onChange={(e) => setHirePrice(e.target.value)}
+                          placeholder="e.g. 5000"
+                          className="mt-1.5 h-9 text-xs rounded-lg"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <Label className="text-xs font-semibold">What will you provide in Barter?</Label>
+                        <Input
+                          type="text"
+                          required
+                          value={hireBarterItem}
+                          onChange={(e) => setHireBarterItem(e.target.value)}
+                          placeholder="e.g. 2 Skincare Kits worth ₹3,000"
+                          className="mt-1.5 h-9 text-xs rounded-lg"
+                        />
+                        <p className="mt-1 text-[10px] text-amber-600 font-medium">
+                          Note: ₹499 Pravixo platform fee applies for Barter deals.
+                        </p>
+                      </div>
+                    )}
+
+                    <div>
+                      <Label className="text-xs font-semibold">Deadline</Label>
+                      <Input
+                        type="date"
+                        value={hireDeadline}
+                        onChange={(e) => setHireDeadline(e.target.value)}
+                        className="mt-1.5 h-9 text-xs rounded-lg"
+                      />
+                    </div>
                   </div>
                 </div>
 

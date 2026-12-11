@@ -130,12 +130,39 @@ export default function Messages() {
   const [draftOfferModalOpen, setDraftOfferModalOpen] = useState(false);
   const [draftOfferType, setDraftOfferType] = useState("paid");
   const [draftOfferPrice, setDraftOfferPrice] = useState("");
-  const [draftReels, setDraftReels] = useState("0");
-  const [draftPosts, setDraftPosts] = useState("0");
-  const [draftStories, setDraftStories] = useState("0");
-  const [draftGoogleReviews, setDraftGoogleReviews] = useState("0");
+  const [draftBarterItem, setDraftBarterItem] = useState("");
+  const [draftActiveSocialPlatform, setDraftActiveSocialPlatform] = useState("instagram");
+  const [draftPlatformDeliverables, setDraftPlatformDeliverables] = useState({
+    instagram: { reels: "0", posts: "0", stories: "0" },
+    facebook: { reels: "0", posts: "0", stories: "0" },
+    youtube: { shorts: "0", videos: "0" },
+    google: { reviews: "0" },
+  });
   const [draftOtherDeliverable, setDraftOtherDeliverable] = useState("");
+  const [draftWorkMode, setDraftWorkMode] = useState("remote");
+  const [draftLocation, setDraftLocation] = useState("");
+  const [draftLocationSuggestions, setDraftLocationSuggestions] = useState([]);
+  const [draftTravelExpense, setDraftTravelExpense] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
+
+  useEffect(() => {
+    if (draftWorkMode !== "onsite" || !draftLocation || draftLocation.trim().length < 3 || draftLocation.includes("http")) {
+      setDraftLocationSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(draftLocation.trim())}&countrycodes=in&limit=5`
+        );
+        const data = await res.json();
+        if (Array.isArray(data)) setDraftLocationSuggestions(data);
+      } catch {
+        setDraftLocationSuggestions([]);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [draftLocation, draftWorkMode]);
   const [endedChats, setEndedChats] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("pravixo_ended_chats") || "{}");
@@ -672,7 +699,7 @@ export default function Messages() {
 
   const handleOpenPaymentChoice = async () => {
     const conn = activeConversation?.connection;
-    if (conn && (!conn.brandTotal || Number(conn.brandTotal) === 0)) {
+    if (conn) {
       const offerMsg = [...(messages || [])]
         .reverse()
         .find((m) => {
@@ -681,15 +708,26 @@ export default function Messages() {
         });
       if (offerMsg) {
         const txt = String(offerMsg.content || offerMsg.text || "");
-        const match = txt.match(/(?:Offer Price|Price \/ Type):\s*₹?([\d,]+)/i);
-        if (match && match[1]) {
-          const parsedAmount = Number(match[1].replace(/,/g, ""));
-          if (parsedAmount > 0) {
-            setActiveConversation((prev) => ({
-              ...prev,
-              connection: { ...prev.connection, brandTotal: parsedAmount },
-            }));
+        const offerLineMatch = txt.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i);
+        let baseAmount = 0;
+        if (offerLineMatch && offerLineMatch[1]) {
+          if (/barter/i.test(offerLineMatch[1])) {
+            baseAmount = 499;
+          } else {
+            const priceMatch = offerLineMatch[1].match(/₹?([\d,]+)/);
+            if (priceMatch && priceMatch[1]) {
+              baseAmount = Number(priceMatch[1].replace(/,/g, "")) || 0;
+            }
           }
+        }
+        const travelMatch = txt.match(/Travelling Expense:\s*₹?([\d,]+)/i);
+        const travelAmount = travelMatch && travelMatch[1] ? Number(travelMatch[1].replace(/,/g, "")) || 0 : 0;
+        const totalAmount = baseAmount + travelAmount;
+        if (totalAmount > 0) {
+          setActiveConversation((prev) => ({
+            ...prev,
+            connection: { ...prev.connection, brandTotal: totalAmount },
+          }));
         }
       }
     }
@@ -4119,13 +4157,13 @@ export default function Messages() {
         </DialogContent>
       </Dialog>
 
-      {/* Draft Offer Modal (Price / Barter, Deliverables, Deadline) */}
+      {/* Draft Offer Modal (Private Campaign Style for Brand & Creator) */}
       <Dialog open={draftOfferModalOpen} onOpenChange={setDraftOfferModalOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold">Draft Offer</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Set your proposed price or barter, deliverables, and deadline.
+              Propose deliverables, collaboration mode, budget/barter, and deadline.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -4133,23 +4171,51 @@ export default function Messages() {
               e.preventDefault();
               if (!activeConversation?._id) return;
               const delivParts = [];
-              if (draftReels !== "0") delivParts.push(`${draftReels} Reels`);
-              if (draftPosts !== "0") delivParts.push(`${draftPosts} Post`);
-              if (draftStories !== "0") delivParts.push(`${draftStories} Story`);
-              if (draftGoogleReviews !== "0") delivParts.push(`${draftGoogleReviews} Google Review`);
+              const ig = draftPlatformDeliverables.instagram;
+              const fb = draftPlatformDeliverables.facebook;
+              const yt = draftPlatformDeliverables.youtube;
+              const gg = draftPlatformDeliverables.google;
+              if (Number(ig.reels) > 0) delivParts.push(`${ig.reels} Instagram Reels`);
+              if (Number(ig.posts) > 0) delivParts.push(`${ig.posts} Instagram Post`);
+              if (Number(ig.stories) > 0) delivParts.push(`${ig.stories} Instagram Story`);
+              if (Number(fb.reels) > 0) delivParts.push(`${fb.reels} Facebook Reels`);
+              if (Number(fb.posts) > 0) delivParts.push(`${fb.posts} Facebook Post`);
+              if (Number(fb.stories) > 0) delivParts.push(`${fb.stories} Facebook Story`);
+              if (Number(yt.shorts) > 0) delivParts.push(`${yt.shorts} YouTube Shorts`);
+              if (Number(yt.videos) > 0) delivParts.push(`${yt.videos} YouTube Video`);
+              if (Number(gg.reviews) > 0) delivParts.push(`${gg.reviews} Google Review`);
               if (draftOtherDeliverable.trim()) delivParts.push(draftOtherDeliverable.trim());
 
               const priceText =
                 draftOfferType === "barter"
-                  ? "Barter"
+                  ? `Barter (${draftBarterItem.trim() || "Product Collaboration"}) + ₹499 Pravixo Fee`
                   : draftOfferPrice
                   ? `₹${Number(draftOfferPrice).toLocaleString()}`
                   : "To be discussed";
 
+              let cleanLoc = draftLocation.trim() || profile?.fullAddress || profile?.location || "Location TBD";
+              if (cleanLoc.includes("google.com/maps")) {
+                const qMatch = cleanLoc.match(/[?&]q=([^&]+)/i);
+                const placeMatch = cleanLoc.match(/\/place\/([^/@]+)/i);
+                const rawPlace = qMatch?.[1] || placeMatch?.[1];
+                if (rawPlace) {
+                  cleanLoc = decodeURIComponent(rawPlace.replace(/\+/g, " "));
+                }
+              }
+
+              const modeLine =
+                draftWorkMode === "onsite"
+                  ? `Work Mode: Onsite (${cleanLoc})`
+                  : "Work Mode: Remote (Creator's choice)";
+
               const offerSummary = [
                 `Offer Drafted`,
-                `Price / Type: ${priceText}`,
                 `Deliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}`,
+                modeLine,
+                draftWorkMode === "onsite" && draftTravelExpense.trim()
+                  ? `Travelling Expense: ${draftTravelExpense.trim()}`
+                  : null,
+                `Offer Price: ${priceText}`,
                 draftDeadline ? `Deadline: ${draftDeadline}` : null,
               ]
                 .filter(Boolean)
@@ -4171,88 +4237,294 @@ export default function Messages() {
             }}
             className="space-y-3.5 pt-2"
           >
+            {/* Platform-wise Deliverables */}
             <div>
-              <label className="text-xs font-semibold block">Compensation Type</label>
+              <label className="text-xs font-semibold block">Deliverables (Select Platform)</label>
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {[
+                  { id: "instagram", label: "Instagram" },
+                  { id: "facebook", label: "Facebook" },
+                  { id: "youtube", label: "YouTube" },
+                  { id: "google", label: "Google Review" },
+                ].map((plat) => (
+                  <button
+                    key={plat.id}
+                    type="button"
+                    onClick={() => setDraftActiveSocialPlatform(plat.id)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                      draftActiveSocialPlatform === plat.id
+                        ? "gradient-sunset text-white border-transparent"
+                        : "border-border bg-card text-muted-foreground hover:bg-secondary/50"
+                    }`}
+                  >
+                    {plat.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-2 rounded-xl border border-border/70 bg-secondary/20 p-3 space-y-2.5">
+                {draftActiveSocialPlatform === "instagram" && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { key: "reels", label: "Reels" },
+                      { key: "posts", label: "Posts" },
+                      { key: "stories", label: "Stories" },
+                    ].map((f) => (
+                      <div key={f.key}>
+                        <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={draftPlatformDeliverables.instagram[f.key]}
+                          onChange={(e) =>
+                            setDraftPlatformDeliverables((prev) => ({
+                              ...prev,
+                              instagram: { ...prev.instagram, [f.key]: e.target.value },
+                            }))
+                          }
+                          className="mt-0.5 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {draftActiveSocialPlatform === "facebook" && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { key: "reels", label: "Reels" },
+                      { key: "posts", label: "Posts" },
+                      { key: "stories", label: "Stories" },
+                    ].map((f) => (
+                      <div key={f.key}>
+                        <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={draftPlatformDeliverables.facebook[f.key]}
+                          onChange={(e) =>
+                            setDraftPlatformDeliverables((prev) => ({
+                              ...prev,
+                              facebook: { ...prev.facebook, [f.key]: e.target.value },
+                            }))
+                          }
+                          className="mt-0.5 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {draftActiveSocialPlatform === "youtube" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { key: "shorts", label: "Shorts" },
+                      { key: "videos", label: "Videos" },
+                    ].map((f) => (
+                      <div key={f.key}>
+                        <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={draftPlatformDeliverables.youtube[f.key]}
+                          onChange={(e) =>
+                            setDraftPlatformDeliverables((prev) => ({
+                              ...prev,
+                              youtube: { ...prev.youtube, [f.key]: e.target.value },
+                            }))
+                          }
+                          className="mt-0.5 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {draftActiveSocialPlatform === "google" && (
+                  <div>
+                    <span className="text-[11px] text-muted-foreground">Google Reviews Count</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={draftPlatformDeliverables.google.reviews}
+                      onChange={(e) =>
+                        setDraftPlatformDeliverables((prev) => ({
+                          ...prev,
+                          google: { reviews: e.target.value },
+                        }))
+                      }
+                      className="mt-0.5 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                )}
+                <input
+                  value={draftOtherDeliverable}
+                  onChange={(e) => setDraftOtherDeliverable(e.target.value)}
+                  placeholder="Others (optional, e.g. unboxing, blog)"
+                  className="h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+
+            {/* Collaboration Mode: Remote vs Onsite */}
+            <div>
+              <label className="text-xs font-semibold block">Collaboration Mode</label>
               <div className="grid grid-cols-2 gap-2 mt-1.5">
                 <button
                   type="button"
-                  onClick={() => setDraftOfferType("paid")}
+                  onClick={() => setDraftWorkMode("remote")}
                   className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
-                    draftOfferType === "paid"
+                    draftWorkMode === "remote"
                       ? "gradient-sunset text-white border-transparent"
                       : "border-border bg-card text-muted-foreground"
                   }`}
                 >
-                  Paid (₹)
+                  Remote (Creator's Choice)
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDraftOfferType("barter")}
+                  onClick={() => setDraftWorkMode("onsite")}
                   className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
-                    draftOfferType === "barter"
+                    draftWorkMode === "onsite"
                       ? "gradient-sunset text-white border-transparent"
                       : "border-border bg-card text-muted-foreground"
                   }`}
                 >
-                  Barter
+                  Onsite (Location Shoot)
                 </button>
               </div>
-            </div>
 
-            {draftOfferType === "paid" && (
-              <div>
-                <label className="text-xs font-semibold block">Amount (₹)</label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={draftOfferPrice}
-                  onChange={(e) => setDraftOfferPrice(e.target.value)}
-                  placeholder="e.g. 2500"
-                  className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="text-xs font-semibold block">Deliverables</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
-                {[
-                  { label: "Reels", val: draftReels, set: setDraftReels },
-                  { label: "Post", val: draftPosts, set: setDraftPosts },
-                  { label: "Story", val: draftStories, set: setDraftStories },
-                  { label: "Google Review", val: draftGoogleReviews, set: setDraftGoogleReviews },
-                ].map((d) => (
-                  <div key={d.label} className="space-y-1">
-                    <span className="text-[11px] text-muted-foreground">{d.label}</span>
-                    <select
-                      value={d.val}
-                      onChange={(e) => d.set(e.target.value)}
-                      className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs"
-                    >
-                      {["0", "1", "2", "3", "4", "5+"].map((n) => (
-                        <option key={n} value={n}>{n}</option>
-                      ))}
-                    </select>
+              {draftWorkMode === "onsite" && (
+                <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
+                      {(profile?.fullAddress || profile?.location) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDraftLocation(profile.fullAddress || profile.location);
+                            setDraftLocationSuggestions([]);
+                          }}
+                          className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
+                          title={profile.fullAddress || profile.location}
+                        >
+                          Use My Address
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        required
+                        value={draftLocation}
+                        onChange={(e) => setDraftLocation(e.target.value)}
+                        placeholder="Type place name (e.g. Expo Center Noida)..."
+                        className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      {draftLocationSuggestions.length > 0 && (
+                        <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
+                          {draftLocationSuggestions.map((place) => (
+                            <button
+                              key={place.place_id}
+                              type="button"
+                              onClick={() => {
+                                setDraftLocation(place.display_name);
+                                setDraftLocationSuggestions([]);
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
+                              title={place.display_name}
+                            >
+                              {place.display_name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                ))}
-              </div>
-              <input
-                value={draftOtherDeliverable}
-                onChange={(e) => setDraftOtherDeliverable(e.target.value)}
-                placeholder="Others (optional)"
-                className="mt-2 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-              />
+                  <div>
+                    <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
+                    <input
+                      type="text"
+                      required
+                      value={draftTravelExpense}
+                      onChange={(e) => setDraftTravelExpense(e.target.value)}
+                      placeholder="e.g. 500 or Covered by Brand"
+                      className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div>
-              <label className="text-xs font-semibold block">Deadline</label>
-              <input
-                type="date"
-                value={draftDeadline}
-                onChange={(e) => setDraftDeadline(e.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-              />
+            {/* Budget Type: Paid vs Barter */}
+            <div className="space-y-2.5">
+              <div>
+                <label className="text-xs font-semibold block">Budget Type</label>
+                <div className="grid grid-cols-2 gap-2 mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setDraftOfferType("paid")}
+                    className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      draftOfferType === "paid"
+                        ? "gradient-sunset text-white border-transparent"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    Paid (₹)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDraftOfferType("barter")}
+                    className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      draftOfferType === "barter"
+                        ? "gradient-sunset text-white border-transparent"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    Barter (+ ₹499 Fee)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {draftOfferType === "paid" ? (
+                  <div>
+                    <label className="text-xs font-semibold block">Price (₹)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={draftOfferPrice}
+                      onChange={(e) => setDraftOfferPrice(e.target.value)}
+                      placeholder="e.g. 5000"
+                      className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-xs font-semibold block">What will you provide in Barter?</label>
+                    <input
+                      type="text"
+                      required
+                      value={draftBarterItem}
+                      onChange={(e) => setDraftBarterItem(e.target.value)}
+                      placeholder="e.g. 2 Skincare Kits worth ₹3,000"
+                      className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <p className="mt-1 text-[10px] text-amber-600 font-medium">
+                      Note: ₹499 Pravixo platform fee applies for Barter deals.
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-xs font-semibold block">Deadline</label>
+                  <input
+                    type="date"
+                    value={draftDeadline}
+                    onChange={(e) => setDraftDeadline(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
             </div>
 
             <DialogFooter className="pt-2 flex gap-2">
