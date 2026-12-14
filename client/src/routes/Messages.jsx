@@ -143,6 +143,8 @@ export default function Messages() {
   const [draftLocation, setDraftLocation] = useState("");
   const [draftLocationSuggestions, setDraftLocationSuggestions] = useState([]);
   const [draftTravelExpense, setDraftTravelExpense] = useState("");
+  const [draftOnsiteDate, setDraftOnsiteDate] = useState("");
+  const [draftOnsiteTime, setDraftOnsiteTime] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
 
   useEffect(() => {
@@ -4269,6 +4271,9 @@ export default function Messages() {
                 `Offer Drafted`,
                 `Deliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}`,
                 modeLine,
+                draftWorkMode === "onsite" && (draftOnsiteDate || draftOnsiteTime)
+                  ? `Onsite Date & Time: ${[draftOnsiteDate, draftOnsiteTime].filter(Boolean).join(" at ")}`
+                  : null,
                 draftWorkMode === "onsite" && draftTravelExpense.trim()
                   ? `Travelling Expense: ${draftTravelExpense.trim()}`
                   : null,
@@ -4494,6 +4499,28 @@ export default function Messages() {
                           ))}
                         </div>
                       )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                      <input
+                        type="date"
+                        required
+                        value={draftOnsiteDate}
+                        onChange={(e) => setDraftOnsiteDate(e.target.value)}
+                        className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
+                      <input
+                        type="time"
+                        required
+                        value={draftOnsiteTime}
+                        onChange={(e) => setDraftOnsiteTime(e.target.value)}
+                        className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                      />
                     </div>
                   </div>
                   <div>

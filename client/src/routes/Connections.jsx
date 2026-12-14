@@ -633,6 +633,7 @@ export default function Connections() {
               const voiceUrl = raw.match(/Voice Note:\s*([^\n]+)/i)?.[1]?.trim();
               const deliv = raw.match(/Deliverables:\s*([^\n]+)/i)?.[1];
               const mode = raw.match(/Work Mode:\s*([^\n]+)/i)?.[1];
+              const onsiteDateTime = raw.match(/Onsite Date & Time:\s*([^\n]+)/i)?.[1];
               const travel = raw.match(/Travelling Expense:\s*([^\n]+)/i)?.[1];
               const price = raw.match(/Offer Price:\s*([^\n]+)/i)?.[1];
               const deadline = raw.match(/Deadline:\s*([^\n]+)/i)?.[1];
@@ -748,6 +749,14 @@ export default function Connections() {
                                     {onsiteLocation}
                                   </div>
                                 </div>
+                                {onsiteDateTime && (
+                                  <div>
+                                    <span className="text-[11px] font-medium text-muted-foreground block mb-1">Onsite Date & Time</span>
+                                    <div className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground">
+                                      {onsiteDateTime}
+                                    </div>
+                                  </div>
+                                )}
                                 {travel && (
                                   <div>
                                     <span className="text-[11px] font-medium text-muted-foreground block mb-1">Travelling Expense</span>

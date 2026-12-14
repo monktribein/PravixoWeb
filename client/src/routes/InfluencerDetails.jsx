@@ -1099,6 +1099,8 @@ export default function InfluencerDetails() {
   const [hireLocation, setHireLocation] = useState("");
   const [locationSuggestions, setLocationSuggestions] = useState([]);
   const [hireTravelExpense, setHireTravelExpense] = useState("");
+  const [hireOnsiteDate, setHireOnsiteDate] = useState("");
+  const [hireOnsiteTime, setHireOnsiteTime] = useState("");
   const [hireTermsAccepted, setHireTermsAccepted] = useState(false);
 
   useEffect(() => {
@@ -1559,9 +1561,13 @@ export default function InfluencerDetails() {
           cleanLoc = decodeURIComponent(rawPlace.replace(/\+/g, " "));
         }
       }
+      const onsiteSchedule =
+        hireOnsiteDate || hireOnsiteTime
+          ? `\nOnsite Date & Time: ${[hireOnsiteDate, hireOnsiteTime].filter(Boolean).join(" at ")}`
+          : "";
       const modeLine =
         hireWorkMode === "onsite"
-          ? `Work Mode: Onsite (${cleanLoc})${hireTravelExpense.trim() ? `\nTravelling Expense: ${hireTravelExpense.trim()}` : ""}`
+          ? `Work Mode: Onsite (${cleanLoc})${onsiteSchedule}${hireTravelExpense.trim() ? `\nTravelling Expense: ${hireTravelExpense.trim()}` : ""}`
           : "Work Mode: Remote (Creator's choice)";
 
       setSendingRequest(true);
@@ -3521,6 +3527,28 @@ export default function InfluencerDetails() {
                               ))}
                             </div>
                           )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                          <Input
+                            type="date"
+                            required
+                            value={hireOnsiteDate}
+                            onChange={(e) => setHireOnsiteDate(e.target.value)}
+                            className="mt-1 h-8 text-xs rounded-lg"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
+                          <Input
+                            type="time"
+                            required
+                            value={hireOnsiteTime}
+                            onChange={(e) => setHireOnsiteTime(e.target.value)}
+                            className="mt-1 h-8 text-xs rounded-lg"
+                          />
                         </div>
                       </div>
                       <div>
