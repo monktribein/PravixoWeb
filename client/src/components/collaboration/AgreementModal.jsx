@@ -562,18 +562,21 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
                 Payment Terms & Financial Breakdown
               </span>
               {isCreator ? (
-                <div className="rounded-2xl border border-border bg-secondary/30 p-4">
-                  <div className="space-y-1">
+                <div className="rounded-2xl border border-border bg-secondary/30 p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-medium text-muted-foreground uppercase">
-                      Creator Compensation
+                      Creator Compensation (After 20% Pravixo Fee)
                     </span>
-                    <div className="font-display text-xl font-bold text-emerald-600">
-                      ₹{Number(agreement.financialsSnapshot?.creatorAmount || 0).toLocaleString("en-IN")}
-                    </div>
-                    <p className="text-[10px] text-muted-foreground">
-                      Full amount credited to creator wallet upon milestone/campaign release
-                    </p>
+                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                      20% Pravixo Fee Deducted (-₹{Number(agreement.financialsSnapshot?.pravixoFee || 0).toLocaleString("en-IN")})
+                    </span>
                   </div>
+                  <div className="font-display text-xl font-bold text-emerald-600">
+                    ₹{Number(agreement.financialsSnapshot?.creatorAmount || 0).toLocaleString("en-IN")}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    Net payout credited to your wallet upon deliverable approval (20% Pravixo platform fee deducted).
+                  </p>
                 </div>
               ) : isBrand ? (
                 <div className="rounded-2xl border border-border bg-secondary/30 p-4">

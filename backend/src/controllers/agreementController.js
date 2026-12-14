@@ -269,13 +269,61 @@ export const generateAgreement = async (req, res) => {
     }
 
     if (deliverablesSnapshot.length === 0) {
-      const pitchText = String(connection.pitch || "");
-      const reelsMatch = pitchText.match(/(\d+)\s*Reels?/i);
-      const postsMatch = pitchText.match(/(\d+)\s*Posts?/i);
-      const storiesMatch = pitchText.match(/(\d+)\s*Stor(?:y|ies)/i);
-      if (reelsMatch) deliverablesSnapshot.push({ type: "REEL", requiredQuantity: Number(reelsMatch[1]), status: "PENDING", notes: "" });
-      if (postsMatch) deliverablesSnapshot.push({ type: "POST", requiredQuantity: Number(postsMatch[1]), status: "PENDING", notes: "" });
-      if (storiesMatch) deliverablesSnapshot.push({ type: "STORY", requiredQuantity: Number(storiesMatch[1]), status: "PENDING", notes: "" });
+      let latestOfferText = "";
+      try {
+        const msgRes = await query(
+          `SELECT m.text FROM messages m
+           JOIN conversations c ON c.id = m.conversation_id
+           WHERE c.connection_id = $1
+             AND m.text ILIKE '%Deliverables:%'
+           ORDER BY m.created_at DESC
+           LIMIT 1`,
+          [connection.id]
+        );
+        latestOfferText = msgRes.rows[0]?.text || "";
+      } catch (e) {
+        // ignore fallback query error
+      }
+
+      const pitchText = latestOfferText || String(connection.pitch || "");
+      const delivLine = pitchText.match(/Deliverables:\s*([^\n]+)/i)?.[1] || "";
+
+      if (delivLine && !/to be discussed/i.test(delivLine)) {
+        delivLine.split(",").forEach((part) => {
+          const item = part.trim();
+          if (!item) return;
+          const m = item.match(/^(\d+)\s+(.+)$/);
+          if (m) {
+            const qty = Number(m[1]);
+            const label = m[2].trim().toUpperCase();
+            if (qty > 0 && label) {
+              deliverablesSnapshot.push({
+                type: label,
+                requiredQuantity: qty,
+                status: "PENDING",
+                notes: "",
+              });
+            }
+          } else {
+            deliverablesSnapshot.push({
+              type: item.toUpperCase(),
+              requiredQuantity: 1,
+              status: "PENDING",
+              notes: "",
+            });
+          }
+        });
+      }
+
+      if (deliverablesSnapshot.length === 0) {
+        const reelsMatch = pitchText.match(/(\d+)\s*Reels?/i);
+        const postsMatch = pitchText.match(/(\d+)\s*Posts?/i);
+        const storiesMatch = pitchText.match(/(\d+)\s*Stor(?:y|ies)/i);
+        if (reelsMatch) deliverablesSnapshot.push({ type: "REEL", requiredQuantity: Number(reelsMatch[1]), status: "PENDING", notes: "" });
+        if (postsMatch) deliverablesSnapshot.push({ type: "POST", requiredQuantity: Number(postsMatch[1]), status: "PENDING", notes: "" });
+        if (storiesMatch) deliverablesSnapshot.push({ type: "STORY", requiredQuantity: Number(storiesMatch[1]), status: "PENDING", notes: "" });
+      }
+
       if (deliverablesSnapshot.length === 0) {
         deliverablesSnapshot.push({
           type: "REEL",
@@ -290,9 +338,25 @@ export const generateAgreement = async (req, res) => {
       `SELECT * FROM agreements WHERE collaboration_id = $1 ORDER BY version DESC LIMIT 1`,
       [connection.id]
     );
-    const latestAgreement = existingRes.rows[0] ? formatAgreement(existingRes.rows[0]) : null;
+    let latestAgreement = existingRes.rows[0] ? formatAgreement(existingRes.rows[0]) : null;
 
     if (latestAgreement && !forceRegenerate) {
+      // Refresh unsigned agreement if previously only 1 fallback deliverable was stored
+      if (
+        latestAgreement.signatureStatus === "PENDING" &&
+        deliverablesSnapshot.length > (latestAgreement.deliverablesSnapshot?.length || 0)
+      ) {
+        const refreshedRes = await query(
+          `UPDATE agreements
+           SET deliverables_snapshot = $1, updated_at = NOW()
+           WHERE id = $2
+           RETURNING *`,
+          [JSON.stringify(deliverablesSnapshot), latestAgreement.id]
+        );
+        if (refreshedRes.rows[0]) {
+          latestAgreement = formatAgreement(refreshedRes.rows[0]);
+        }
+      }
       return res.status(200).json({
         success: true,
         message: "Existing agreement retrieved successfully.",
