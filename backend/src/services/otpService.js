@@ -27,6 +27,7 @@ const sendEmail = async ({ to, subject, html, text, origin }) => {
           html,
           text,
         }),
+        signal: AbortSignal.timeout(10000),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -72,7 +73,10 @@ const sendEmail = async ({ to, subject, html, text, origin }) => {
     }
   }
 
-  const baseOrigin = origin || process.env.VERCEL_EMAIL_API_URL || process.env.FRONTEND_URL || "https://pravixo.com";
+  const rawOrigin = origin || process.env.VERCEL_EMAIL_API_URL || process.env.FRONTEND_URL || "https://www.pravixo.com";
+  const baseOrigin = /localhost|127\.0\.0\.1/i.test(rawOrigin)
+    ? process.env.VERCEL_EMAIL_API_URL || "https://www.pravixo.com"
+    : rawOrigin;
   const cleanOrigin = baseOrigin.replace(/\/$/, "");
   const vercelApiUrl = `${cleanOrigin}/api/send-email`;
   const authSecret = process.env.VERCEL_API_SECRET || "fallback-secret-key-123";
@@ -84,6 +88,7 @@ const sendEmail = async ({ to, subject, html, text, origin }) => {
       "Authorization": `Bearer ${authSecret}`,
     },
     body: JSON.stringify({ to, subject, html, text }),
+    signal: AbortSignal.timeout(10000),
   });
 
   if (!response.ok) {

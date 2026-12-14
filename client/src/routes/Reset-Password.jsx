@@ -39,21 +39,25 @@ export default function ResetPassword() {
   const handleRequestLink = async (e) => {
     e.preventDefault();
 
-    if (!email) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       toast.error("Please enter your account email address.");
       return;
     }
 
     setLoading(true);
     try {
-      await authApi.forgotPassword(email);
+      await authApi.forgotPassword(trimmedEmail);
       toast.success("Password reset link sent to your email!");
     } catch (err) {
       console.error(err);
+      const isNetworkErr = err?.code === "ERR_NETWORK" || !err?.response;
       toast.error(
-        err?.response?.data?.message ||
-          err?.message ||
-          "Failed to send reset link. Please check the email address."
+        isNetworkErr
+          ? "Unable to reach the server. Please make sure the backend is running or try again in a moment."
+          : err?.response?.data?.message ||
+              err?.message ||
+              "Failed to send reset link. Please check the email address."
       );
     } finally {
       setLoading(false);
