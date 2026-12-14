@@ -32,7 +32,7 @@ import api from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 
-export function AgreementModal({ isOpen, onClose, connectionId }) {
+export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
   const { profile, user } = useAuth();
   const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -102,6 +102,9 @@ export function AgreementModal({ isOpen, onClose, connectionId }) {
       if (res.data?.success && res.data.data) {
         setAgreement(res.data.data);
         toast.success(res.data.message || "Agreement signed successfully!");
+        if (onSigned) {
+          onSigned(res.data.data);
+        }
         
         const versionsRes = await api.get(`/api/agreements/collaboration/${connectionId}/versions`);
         if (versionsRes.data?.success) {
@@ -558,7 +561,7 @@ export function AgreementModal({ isOpen, onClose, connectionId }) {
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
                 Payment Terms & Financial Breakdown
               </span>
-              {profile?.role === "creator" ? (
+              {isCreator ? (
                 <div className="rounded-2xl border border-border bg-secondary/30 p-4">
                   <div className="space-y-1">
                     <span className="text-[11px] font-medium text-muted-foreground uppercase">
@@ -569,6 +572,20 @@ export function AgreementModal({ isOpen, onClose, connectionId }) {
                     </div>
                     <p className="text-[10px] text-muted-foreground">
                       Full amount credited to creator wallet upon milestone/campaign release
+                    </p>
+                  </div>
+                </div>
+              ) : isBrand ? (
+                <div className="rounded-2xl border border-border bg-secondary/30 p-4">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-medium text-muted-foreground uppercase">
+                      Total Brand Payment
+                    </span>
+                    <div className="font-display text-xl font-bold text-primary">
+                      ₹{Number(agreement.financialsSnapshot?.brandTotal || 0).toLocaleString("en-IN")}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      Total escrow deposit required (100% Escrow Protected via Pravixo)
                     </p>
                   </div>
                 </div>

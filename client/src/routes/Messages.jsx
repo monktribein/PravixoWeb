@@ -3040,11 +3040,11 @@ export default function Messages() {
                             await api.post("/api/messages", {
                               conversationId: activeConversation._id,
                               senderId: myId,
-                              text: "Offer Accepted! Agreement confirmed. Work will start once Brand completes the payment.",
+                              text: "Offer Accepted! Creator must open Agreement and accept Terms & Conditions before payment.",
                               content:
-                                "Offer Accepted! Agreement confirmed. Work will start once Brand completes the payment.",
+                                "Offer Accepted! Creator must open Agreement and accept Terms & Conditions before payment.",
                             });
-                            toast.success("Offer accepted! Agreement confirmed.");
+                            toast.success("Offer accepted! Please open Agreement and accept Terms & Conditions.");
                             fetchMessages(activeConversation._id);
                           }}
                           className="h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5"
@@ -3081,6 +3081,13 @@ export default function Messages() {
                   if (isPaid && dismissedPaidBanners[activeConversation?._id]) {
                     return null;
                   }
+                  const latestOfferIdx = (messages || []).lastIndexOf(latestOffer);
+                  const creatorTermsAccepted = (messages || [])
+                    .slice(latestOfferIdx + 1)
+                    .some((m) =>
+                      String(m.content || m.text || "").startsWith("Agreement Terms Accepted")
+                    );
+
                   return (
                     <div className="mb-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
@@ -3088,12 +3095,16 @@ export default function Messages() {
                           ? profile?.role === "creator"
                             ? "✓ Paid to Pravixo — You can start working"
                             : "✓ Paid to Pravixo — Creator can start working"
+                          : !creatorTermsAccepted
+                          ? profile?.role === "creator"
+                            ? "Offer accepted! Open Agreement & accept Terms & Conditions to proceed."
+                            : "Offer accepted! Waiting for Creator to accept Agreement Terms & Conditions."
                           : profile?.role === "brand"
-                          ? "Offer accepted! Complete payment to start."
-                          : "Offer accepted! Waiting for Brand payment."}
+                          ? "Terms & Conditions accepted by Creator! Complete payment to start."
+                          : "Terms accepted! Waiting for Brand payment."}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        {profile?.role === "brand" && !isPaid && (
+                        {profile?.role === "brand" && !isPaid && creatorTermsAccepted && (
                           <Button
                             type="button"
                             size="sm"
@@ -3107,9 +3118,13 @@ export default function Messages() {
                         <Button
                           type="button"
                           size="sm"
-                          variant="outline"
+                          variant={!isPaid && !creatorTermsAccepted && profile?.role === "creator" ? "default" : "outline"}
                           onClick={() => setViewAgreementOpen(true)}
-                          className="h-7 rounded-full text-[11px] font-semibold px-2.5"
+                          className={`h-7 rounded-full text-[11px] font-semibold px-2.5 ${
+                            !isPaid && !creatorTermsAccepted && profile?.role === "creator"
+                              ? "gradient-sunset text-white border-0"
+                              : ""
+                          }`}
                         >
                           Agreement
                         </Button>
@@ -3327,6 +3342,21 @@ export default function Messages() {
           isOpen={viewAgreementOpen}
           onClose={() => setViewAgreementOpen(false)}
           connectionId={activeConversation.connection._id}
+          onSigned={async (signedAgreement) => {
+            if (profile?.role === "creator" && activeConversation?._id) {
+              try {
+                await api.post("/api/messages", {
+                  conversationId: activeConversation._id,
+                  senderId: profile?._id || profile?.id,
+                  text: "Agreement Terms Accepted! Brand can now complete payment.",
+                  content: "Agreement Terms Accepted! Brand can now complete payment.",
+                });
+                fetchMessages(activeConversation._id);
+              } catch (err) {
+                console.error("Failed to post agreement acceptance message:", err);
+              }
+            }
+          }}
         />
       )}
 
