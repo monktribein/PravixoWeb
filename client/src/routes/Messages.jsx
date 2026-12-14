@@ -147,6 +147,94 @@ export default function Messages() {
   const [draftOnsiteTime, setDraftOnsiteTime] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
 
+  const openDraftOfferModal = () => {
+    const latestOfferMsg = [...(messages || [])]
+      .reverse()
+      .find((m) => {
+        const t = String(m.content || m.text || "");
+        return t.includes("Deliverables:") || t.includes("Offer Price:") || t.includes("Price / Type:");
+      });
+    const sourceText =
+      String(latestOfferMsg?.content || latestOfferMsg?.text || "") ||
+      String(activeConversation?.connection?.pitch || "");
+
+    if (sourceText) {
+      // 1. Parse Deliverables
+      const delivLine = sourceText.match(/Deliverables:\s*([^\n]+)/i)?.[1] || "";
+      const ig = { reels: "0", posts: "0", stories: "0" };
+      const fb = { reels: "0", posts: "0", stories: "0" };
+      const yt = { shorts: "0", videos: "0" };
+      const gg = { reviews: "0" };
+      const others = [];
+
+      if (delivLine && !/to be discussed/i.test(delivLine)) {
+        delivLine.split(",").forEach((part) => {
+          const item = part.trim();
+          if (!item) return;
+          const m = item.match(/^(\d+)\s+(.+)$/);
+          if (m) {
+            const qty = String(Number(m[1]));
+            const label = m[2].trim();
+            if (/^facebook\s*reels?/i.test(label)) fb.reels = qty;
+            else if (/^facebook\s*posts?/i.test(label)) fb.posts = qty;
+            else if (/^facebook\s*stor/i.test(label)) fb.stories = qty;
+            else if (/^youtube\s*shorts?/i.test(label)) yt.shorts = qty;
+            else if (/^youtube\s*videos?/i.test(label)) yt.videos = qty;
+            else if (/^google\s*reviews?/i.test(label)) gg.reviews = qty;
+            else if (/^(instagram\s*)?reels?/i.test(label)) ig.reels = qty;
+            else if (/^(instagram\s*)?posts?/i.test(label)) ig.posts = qty;
+            else if (/^(instagram\s*)?stor/i.test(label)) ig.stories = qty;
+            else others.push(item);
+          } else {
+            others.push(item);
+          }
+        });
+      }
+      setDraftPlatformDeliverables({ instagram: ig, facebook: fb, youtube: yt, google: gg });
+      setDraftOtherDeliverable(others.join(", "));
+
+      // 2. Parse Work Mode & Onsite Details
+      const modeVal = sourceText.match(/Work Mode:\s*([^\n]+)/i)?.[1] || "";
+      if (/onsite/i.test(modeVal)) {
+        setDraftWorkMode("onsite");
+        const locMatch = modeVal.match(/Onsite\s*\(([^)]+)\)/i)?.[1] || "";
+        setDraftLocation(locMatch);
+        const dtVal = sourceText.match(/Onsite Date & Time:\s*([^\n]+)/i)?.[1] || "";
+        const [dPart, tPart] = dtVal.split(/\s+at\s+/i);
+        setDraftOnsiteDate((dPart || "").trim());
+        setDraftOnsiteTime((tPart || "").trim());
+        const travelVal = sourceText.match(/Travelling Expense:\s*([^\n]+)/i)?.[1]?.trim() || "";
+        setDraftTravelExpense(travelVal);
+      } else {
+        setDraftWorkMode("remote");
+        setDraftLocation("");
+        setDraftOnsiteDate("");
+        setDraftOnsiteTime("");
+        setDraftTravelExpense("");
+      }
+
+      // 3. Parse Budget Type (Paid vs Barter)
+      const priceVal = sourceText.match(/(?:Offer Price|Price \/ Type):\s*([^\n]+)/i)?.[1] || "";
+      if (/barter/i.test(priceVal)) {
+        setDraftOfferType("barter");
+        const barterItem = priceVal.match(/Barter\s*\(([^)]+)\)/i)?.[1] || "";
+        setDraftBarterItem(barterItem);
+        setDraftOfferPrice("");
+      } else {
+        setDraftOfferType("paid");
+        const numPrice = priceVal.match(/₹?([\d,]+)/)?.[1]?.replace(/,/g, "") || "";
+        setDraftOfferPrice(numPrice);
+        setDraftBarterItem("");
+      }
+
+      // 4. Parse Deadline
+      const deadlineVal = sourceText.match(/Deadline:\s*([^\n]+)/i)?.[1]?.trim() || "";
+      setDraftDeadline(deadlineVal);
+    }
+
+    setDraftOfferModalOpen(true);
+  };
+
   useEffect(() => {
     if (draftWorkMode !== "onsite" || !draftLocation || draftLocation.trim().length < 3 || draftLocation.includes("http")) {
       setDraftLocationSuggestions([]);
@@ -2976,7 +3064,7 @@ export default function Messages() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => setDraftOfferModalOpen(true)}
+                          onClick={() => openDraftOfferModal()}
                           className="h-8 rounded-full text-xs font-semibold px-3.5"
                         >
                           Revise
@@ -3061,7 +3149,7 @@ export default function Messages() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => setDraftOfferModalOpen(true)}
+                          onClick={() => openDraftOfferModal()}
                           className="h-8 rounded-full text-xs font-semibold px-3.5"
                         >
                           Draft Offer Again
@@ -3182,7 +3270,7 @@ export default function Messages() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => setDraftOfferModalOpen(true)}
+                            onClick={() => openDraftOfferModal()}
                             className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-primary hover:bg-primary/10 shrink-0 transition cursor-pointer"
                             title="Draft Offer"
                           >
@@ -4646,7 +4734,7 @@ export default function Messages() {
               variant="outline"
               onClick={() => {
                 setRejectChoiceModalOpen(false);
-                setDraftOfferModalOpen(true);
+                openDraftOfferModal();
               }}
               className="rounded-full px-4"
             >
