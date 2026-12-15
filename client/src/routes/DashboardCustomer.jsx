@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState, useMemo, useRef } from "react";
+import { SwiggyAddressPicker } from "../components/ui/SwiggyAddressPicker";
 import {
   Bookmark,
   Clock,
@@ -2461,13 +2462,12 @@ const [submittingVerification, setSubmittingVerification] =
                         </div>
 
                         <div>
-                          <Label htmlFor="brand-full-address">Full Proper Address</Label>
-                          <Input
-                            id="brand-full-address"
+                          <SwiggyAddressPicker
+                            label="Full Proper Address"
                             value={fullAddress}
-                            onChange={(e) => setFullAddress(e.target.value)}
-                            placeholder="Building, street, area, city, pincode"
-                            className="mt-1.5"
+                            onChange={setFullAddress}
+                            defaultName={fullName || profile?.fullName || ""}
+                            defaultPhone={profile?.phone || ""}
                           />
                         </div>
 

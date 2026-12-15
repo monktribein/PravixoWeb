@@ -1576,7 +1576,7 @@ export default function InfluencerDetails() {
         ? `\nDelivery After Shoot: ${formatDaysText(hireOnsitePostShootDays, "days after shoot")}`
         : "";
       const remoteDeliveryLine = hireRemoteDeliveryDays.trim()
-        ? `\nEstimated Delivery: ${formatDaysText(hireRemoteDeliveryDays, "days")}`
+        ? `\nDays After Product Delivery: ${formatDaysText(hireRemoteDeliveryDays, "days after delivery")}`
         : "";
       const modeLine =
         hireWorkMode === "onsite"
@@ -3495,18 +3495,23 @@ export default function InfluencerDetails() {
                   </div>
 
                   {hireWorkMode === "remote" && (
-                    <div className="mt-2.5 rounded-xl border border-border/70 bg-secondary/20 p-3">
-                      <span className="text-[11px] font-medium text-foreground">
-                        Estimated Delivery Days (Editing &amp; Final Content)
+                    <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                      <span className="text-xs font-semibold text-foreground block">
+                        Deadline
                       </span>
-                      <Input
-                        type="text"
-                        required
-                        value={hireRemoteDeliveryDays}
-                        onChange={(e) => setHireRemoteDeliveryDays(e.target.value)}
-                        placeholder="e.g. 5 days"
-                        className="mt-1 h-8 text-xs rounded-lg"
-                      />
+                      <div>
+                        <span className="text-[11px] font-medium text-muted-foreground block">
+                          Days After Product Delivery
+                        </span>
+                        <Input
+                          type="text"
+                          required
+                          value={hireRemoteDeliveryDays}
+                          onChange={(e) => setHireRemoteDeliveryDays(e.target.value)}
+                          placeholder="e.g. 5 days after delivery"
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -3580,9 +3585,12 @@ export default function InfluencerDetails() {
                           />
                         </div>
                       </div>
-                      <div>
-                        <span className="text-[11px] font-medium text-foreground">
-                          Delivery Days After Shoot (Editing &amp; Final Content)
+                      <div className="space-y-1">
+                        <span className="text-xs font-semibold text-foreground block">
+                          Deadline
+                        </span>
+                        <span className="text-[11px] font-medium text-muted-foreground block">
+                          Delivery Days After Shoot
                         </span>
                         <Input
                           type="text"
@@ -3637,7 +3645,7 @@ export default function InfluencerDetails() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
                     {hireBudgetType === "paid" ? (
                       <div>
                         <Label className="text-xs font-semibold">Price (₹)</Label>
@@ -3667,16 +3675,6 @@ export default function InfluencerDetails() {
                         </p>
                       </div>
                     )}
-
-                    <div>
-                      <Label className="text-xs font-semibold">Deadline</Label>
-                      <Input
-                        type="date"
-                        value={hireDeadline}
-                        onChange={(e) => setHireDeadline(e.target.value)}
-                        className="mt-1.5 h-9 text-xs rounded-lg"
-                      />
-                    </div>
                   </div>
                 </div>
 

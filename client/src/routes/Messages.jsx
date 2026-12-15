@@ -216,7 +216,8 @@ export default function Messages() {
         setDraftOnsiteDate("");
         setDraftOnsiteTime("");
         setDraftOnsitePostShootDays("");
-        const remoteVal = sourceText.match(/Estimated Delivery:\s*([^\n]+)/i)?.[1]?.trim() || "";
+        const remoteVal =
+          sourceText.match(/(?:Days After Product Delivery|Estimated Delivery):\s*([^\n]+)/i)?.[1]?.trim() || "";
         setDraftRemoteDeliveryDays(remoteVal);
         setDraftTravelExpense("");
       }
@@ -4426,7 +4427,7 @@ export default function Messages() {
                 `Deliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}`,
                 modeLine,
                 draftWorkMode === "remote" && draftRemoteDeliveryDays.trim()
-                  ? `Estimated Delivery: ${formatDaysText(draftRemoteDeliveryDays, "days")}`
+                  ? `Days After Product Delivery: ${formatDaysText(draftRemoteDeliveryDays, "days after delivery")}`
                   : null,
                 draftWorkMode === "onsite" && (draftOnsiteDate || draftOnsiteTime)
                   ? `Onsite Date & Time: ${[draftOnsiteDate, draftOnsiteTime].filter(Boolean).join(" at ")}`
@@ -4614,18 +4615,23 @@ export default function Messages() {
               </div>
 
               {draftWorkMode === "remote" && (
-                <div className="mt-2.5 rounded-xl border border-border/70 bg-secondary/20 p-3">
-                  <span className="text-[11px] font-medium text-foreground">
-                    Estimated Delivery Days (Editing &amp; Final Content)
+                <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                  <span className="text-xs font-semibold text-foreground block">
+                    Deadline
                   </span>
-                  <input
-                    type="text"
-                    required
-                    value={draftRemoteDeliveryDays}
-                    onChange={(e) => setDraftRemoteDeliveryDays(e.target.value)}
-                    placeholder="e.g. 5 days"
-                    className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-                  />
+                  <div>
+                    <span className="text-[11px] font-medium text-muted-foreground block">
+                      Days After Product Delivery
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={draftRemoteDeliveryDays}
+                      onChange={(e) => setDraftRemoteDeliveryDays(e.target.value)}
+                      placeholder="e.g. 5 days after delivery"
+                      className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -4699,9 +4705,12 @@ export default function Messages() {
                       />
                     </div>
                   </div>
-                  <div>
-                    <span className="text-[11px] font-medium text-foreground">
-                      Delivery Days After Shoot (Editing &amp; Final Content)
+                  <div className="space-y-1">
+                    <span className="text-xs font-semibold text-foreground block">
+                      Deadline
+                    </span>
+                    <span className="text-[11px] font-medium text-muted-foreground block">
+                      Delivery Days After Shoot
                     </span>
                     <input
                       type="text"
@@ -4757,7 +4766,7 @@ export default function Messages() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
                 {draftOfferType === "paid" ? (
                   <div>
                     <label className="text-xs font-semibold block">Price (₹)</label>
@@ -4787,16 +4796,6 @@ export default function Messages() {
                     </p>
                   </div>
                 )}
-
-                <div>
-                  <label className="text-xs font-semibold block">Deadline</label>
-                  <input
-                    type="date"
-                    value={draftDeadline}
-                    onChange={(e) => setDraftDeadline(e.target.value)}
-                    className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
               </div>
             </div>
 

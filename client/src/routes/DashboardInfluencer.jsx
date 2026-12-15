@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useRef, useState, useMemo } from "react";
+import { SwiggyAddressPicker } from "../components/ui/SwiggyAddressPicker";
 import { subscribeToPush } from "../utils/pushNotification";
 import { getGenderAvatar, DEFAULT_BANNER_IMAGES } from "../utils/avatar";
 
@@ -900,6 +901,7 @@ export function DashboardInfluencer() {
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
+  const [fullAddress, setFullAddress] = useState("");
   const [bio, setBio] = useState("");
   const [startingPrice, setStartingPrice] = useState(0);
   const [isBarterAllowed, setIsBarterAllowed] = useState(false);
@@ -1023,6 +1025,7 @@ export function DashboardInfluencer() {
       if (profile.phone !== undefined) setPhone(profile.phone || "");
       if (profile.category !== undefined) setCategory(profile.category || "");
       if (profile.location !== undefined) setLocation(profile.location || "");
+      if (profile.fullAddress !== undefined) setFullAddress(profile.fullAddress || "");
       if (profile.bio !== undefined) setBio(profile.bio || "");
       if (profile.startingPrice !== undefined) setStartingPrice(profile.startingPrice || 0);
       if (profile.isBarterAllowed !== undefined) setIsBarterAllowed(!!profile.isBarterAllowed);
@@ -1414,6 +1417,7 @@ const CAMPAIGNS_PER_PAGE = 6;
         bio: bio.trim(),
         category: category,
         location: location,
+        fullAddress: fullAddress.trim(),
         startingPrice: startingPrice || 0,
         isBarterAllowed: isBarterAllowed,
       });
@@ -1448,6 +1452,7 @@ const CAMPAIGNS_PER_PAGE = 6;
         phone: phone,
         category: category,
         location: location,
+        fullAddress: fullAddress.trim(),
         bio: bio,
         startingPrice,
       });
@@ -2764,6 +2769,15 @@ const CAMPAIGNS_PER_PAGE = 6;
                               onChange={(e) => setPhone(e.target.value)}
                               className="mt-1.5"
                               placeholder="e.g. +91 9876543210"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <SwiggyAddressPicker
+                              label="Full Proper Address"
+                              value={fullAddress}
+                              onChange={setFullAddress}
+                              defaultName={fullName || profile?.fullName || ""}
+                              defaultPhone={phone || profile?.phone || ""}
                             />
                           </div>
                           <div>
