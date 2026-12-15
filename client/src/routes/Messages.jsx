@@ -802,6 +802,25 @@ export default function Messages() {
     }
   };
 
+  const getLastAcceptedOfferMsg = (msgs) => {
+    const list = msgs || [];
+    let acceptedIdx = -1;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const txt = String(list[i]?.content || list[i]?.text || "");
+      if (txt.startsWith("Offer Accepted")) {
+        acceptedIdx = i;
+        break;
+      }
+    }
+    const searchSlice = acceptedIdx >= 0 ? list.slice(0, acceptedIdx) : list;
+    return [...searchSlice]
+      .reverse()
+      .find((m) => {
+        const txt = String(m.content || m.text || "");
+        return txt.includes("Offer Price:") || txt.includes("Price / Type:");
+      });
+  };
+
   const handleOpenPaymentChoice = async () => {
     const conn = activeConversation?.connection;
     let breakdown = {
@@ -811,12 +830,7 @@ export default function Messages() {
       totalAmount: Number(conn?.brandTotal || 0),
     };
     if (conn) {
-      const offerMsg = [...(messages || [])]
-        .reverse()
-        .find((m) => {
-          const txt = String(m.content || m.text || "");
-          return txt.includes("Offer Price:") || txt.includes("Price / Type:");
-        });
+      const offerMsg = getLastAcceptedOfferMsg(messages);
       if (offerMsg) {
         const txt = String(offerMsg.content || offerMsg.text || "");
         const offerLineMatch = txt.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i);
@@ -3049,6 +3063,24 @@ export default function Messages() {
                           type="button"
                           size="sm"
                           onClick={async () => {
+                            const offerLine = latestText.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i)?.[1] || "";
+                            let baseAmt = 0;
+                            if (/barter/i.test(offerLine)) {
+                              baseAmt = 499;
+                            } else {
+                              const pm = offerLine.match(/₹?([\d,]+)/);
+                              if (pm?.[1]) baseAmt = Number(pm[1].replace(/,/g, "")) || 0;
+                            }
+                            const tm = latestText.match(/Travelling Expense:\s*₹?([\d,]+)/i)?.[1];
+                            const travelAmt = tm ? Number(tm.replace(/,/g, "")) || 0 : 0;
+                            const acceptedTotal = baseAmt + travelAmt;
+                            if (acceptedTotal > 0) {
+                              setActiveConversation((prev) =>
+                                prev?.connection
+                                  ? { ...prev, connection: { ...prev.connection, brandTotal: acceptedTotal } }
+                                  : prev
+                              );
+                            }
                             await api.post("/api/messages", {
                               conversationId: activeConversation._id,
                               senderId: myId,

@@ -201,10 +201,24 @@ export const generateAgreement = async (req, res) => {
       Number(connection.brandTotal) ||
       (Number(connection.creatorAmount) ? Math.round(Number(connection.creatorAmount) / 0.8) : 0);
 
-    // Always sync with latest agreed Offer Price / Barter + Travelling Expense from chat messages (when not yet paid)
+    // Always sync with the LAST ACCEPTED offer in chat (when not yet paid)
+    let acceptedOfferText = "";
     if (connection.paymentStatus !== "PAID") {
-      let latestOfferText = "";
       try {
+        const accRes = await query(
+          `SELECT m.created_at FROM messages m
+           JOIN conversations c ON c.id = m.conversation_id
+           WHERE (c.connection_id = $4 OR (
+             c.creator_id = $1 AND c.brand_id = $2
+             AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
+           ))
+             AND m.text ILIKE 'Offer Accepted%'
+           ORDER BY m.created_at DESC
+           LIMIT 1`,
+          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+        );
+        const acceptedAt = accRes.rows[0]?.created_at || null;
+
         const msgRes = await query(
           `SELECT m.text FROM messages m
            JOIN conversations c ON c.id = m.conversation_id
@@ -213,15 +227,16 @@ export const generateAgreement = async (req, res) => {
              AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
            ))
              AND (m.text ILIKE '%Offer Price:%' OR m.text ILIKE '%Price / Type:%')
+             AND ($5::timestamptz IS NULL OR m.created_at <= $5::timestamptz)
            ORDER BY m.created_at DESC
            LIMIT 1`,
-          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id, acceptedAt]
         );
-        latestOfferText = msgRes.rows[0]?.text || "";
+        acceptedOfferText = msgRes.rows[0]?.text || "";
       } catch (e) {
         // ignore query error
       }
-      const sourceText = latestOfferText || String(connection.pitch || "");
+      const sourceText = acceptedOfferText || String(connection.pitch || "");
       const offerLineMatch = sourceText.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i);
       let baseAmt = 0;
       if (offerLineMatch && offerLineMatch[1]) {
@@ -282,23 +297,25 @@ export const generateAgreement = async (req, res) => {
     }
 
     if (deliverablesSnapshot.length === 0) {
-      let latestOfferText = "";
-      try {
-        const msgRes = await query(
-          `SELECT m.text FROM messages m
-           JOIN conversations c ON c.id = m.conversation_id
-           WHERE (c.connection_id = $4 OR (
-             c.creator_id = $1 AND c.brand_id = $2
-             AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
-           ))
-             AND m.text ILIKE '%Deliverables:%'
-           ORDER BY m.created_at DESC
-           LIMIT 1`,
-          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
-        );
-        latestOfferText = msgRes.rows[0]?.text || "";
-      } catch (e) {
-        // ignore fallback query error
+      let latestOfferText = acceptedOfferText;
+      if (!latestOfferText) {
+        try {
+          const msgRes = await query(
+            `SELECT m.text FROM messages m
+             JOIN conversations c ON c.id = m.conversation_id
+             WHERE (c.connection_id = $4 OR (
+               c.creator_id = $1 AND c.brand_id = $2
+               AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
+             ))
+               AND m.text ILIKE '%Deliverables:%'
+             ORDER BY m.created_at DESC
+             LIMIT 1`,
+            [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+          );
+          latestOfferText = msgRes.rows[0]?.text || "";
+        } catch (e) {
+          // ignore fallback query error
+        }
       }
 
       const pitchText = latestOfferText || String(connection.pitch || "");
@@ -365,8 +382,7 @@ export const generateAgreement = async (req, res) => {
         Number(latestAgreement.financialsSnapshot?.brandTotal || 0) !== brandTotal;
 
       if (
-        (latestAgreement.signatureStatus === "PENDING" ||
-          latestAgreement.signatureStatus === "PENDING_SIGNATURES") &&
+        connection.paymentStatus !== "PAID" &&
         (needsDeliverablesSync || needsFinancialsSync)
       ) {
         const updatedFinancials = {
@@ -375,14 +391,32 @@ export const generateAgreement = async (req, res) => {
           brandTotal,
           currency: "INR",
         };
+        const updatedCampaignSnap = {
+          ...(latestAgreement.campaignSnapshot || {}),
+          description: acceptedOfferText || latestAgreement.campaignSnapshot?.description || campaign.description || "",
+        };
+        const updatedTerms = generateAgreementTerms(
+          latestAgreement.brandSnapshot?.fullName || brandProfile.fullName || "Brand",
+          latestAgreement.creatorSnapshot?.fullName || creatorProfile.fullName || "Creator",
+          updatedCampaignSnap.title || campaign.title || "Campaign",
+          creatorAmount,
+          pravixoFee,
+          brandTotal
+        );
         const refreshedRes = await query(
           `UPDATE agreements
-           SET deliverables_snapshot = $1, financials_snapshot = $2, updated_at = NOW()
-           WHERE id = $3
+           SET deliverables_snapshot = $1,
+               financials_snapshot = $2,
+               campaign_snapshot = $3,
+               terms = $4,
+               updated_at = NOW()
+           WHERE id = $5
            RETURNING *`,
           [
             JSON.stringify(needsDeliverablesSync ? deliverablesSnapshot : latestAgreement.deliverablesSnapshot),
             JSON.stringify(updatedFinancials),
+            JSON.stringify(updatedCampaignSnap),
+            JSON.stringify(updatedTerms),
             latestAgreement.id,
           ]
         );
