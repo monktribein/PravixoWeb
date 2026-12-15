@@ -1101,6 +1101,8 @@ export default function InfluencerDetails() {
   const [hireTravelExpense, setHireTravelExpense] = useState("");
   const [hireOnsiteDate, setHireOnsiteDate] = useState("");
   const [hireOnsiteTime, setHireOnsiteTime] = useState("");
+  const [hireRemoteDeliveryDays, setHireRemoteDeliveryDays] = useState("");
+  const [hireOnsitePostShootDays, setHireOnsitePostShootDays] = useState("");
   const [hireTermsAccepted, setHireTermsAccepted] = useState(false);
 
   useEffect(() => {
@@ -1561,14 +1563,25 @@ export default function InfluencerDetails() {
           cleanLoc = decodeURIComponent(rawPlace.replace(/\+/g, " "));
         }
       }
+      const formatDaysText = (val, suffix) => {
+        const v = String(val || "").trim();
+        if (!v) return "";
+        return /day/i.test(v) ? v : `${v} ${suffix}`;
+      };
       const onsiteSchedule =
         hireOnsiteDate || hireOnsiteTime
           ? `\nOnsite Date & Time: ${[hireOnsiteDate, hireOnsiteTime].filter(Boolean).join(" at ")}`
           : "";
+      const onsiteDeliveryLine = hireOnsitePostShootDays.trim()
+        ? `\nDelivery After Shoot: ${formatDaysText(hireOnsitePostShootDays, "days after shoot")}`
+        : "";
+      const remoteDeliveryLine = hireRemoteDeliveryDays.trim()
+        ? `\nEstimated Delivery: ${formatDaysText(hireRemoteDeliveryDays, "days")}`
+        : "";
       const modeLine =
         hireWorkMode === "onsite"
-          ? `Work Mode: Onsite (${cleanLoc})${onsiteSchedule}${hireTravelExpense.trim() ? `\nTravelling Expense: ${hireTravelExpense.trim()}` : ""}`
-          : "Work Mode: Remote (Creator's choice)";
+          ? `Work Mode: Onsite (${cleanLoc})${onsiteSchedule}${onsiteDeliveryLine}${hireTravelExpense.trim() ? `\nTravelling Expense: ${hireTravelExpense.trim()}` : ""}`
+          : `Work Mode: Remote (Creator's choice)${remoteDeliveryLine}`;
 
       setSendingRequest(true);
 
@@ -3481,6 +3494,22 @@ export default function InfluencerDetails() {
                     </button>
                   </div>
 
+                  {hireWorkMode === "remote" && (
+                    <div className="mt-2.5 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                      <span className="text-[11px] font-medium text-foreground">
+                        Estimated Delivery Days (Editing &amp; Final Content)
+                      </span>
+                      <Input
+                        type="text"
+                        required
+                        value={hireRemoteDeliveryDays}
+                        onChange={(e) => setHireRemoteDeliveryDays(e.target.value)}
+                        placeholder="e.g. 5 days"
+                        className="mt-1 h-8 text-xs rounded-lg"
+                      />
+                    </div>
+                  )}
+
                   {hireWorkMode === "onsite" && (
                     <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
                       <div>
@@ -3550,6 +3579,19 @@ export default function InfluencerDetails() {
                             className="mt-1 h-8 text-xs rounded-lg"
                           />
                         </div>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-foreground">
+                          Delivery Days After Shoot (Editing &amp; Final Content)
+                        </span>
+                        <Input
+                          type="text"
+                          required
+                          value={hireOnsitePostShootDays}
+                          onChange={(e) => setHireOnsitePostShootDays(e.target.value)}
+                          placeholder="e.g. 3 days after shoot"
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
                       </div>
                       <div>
                         <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>

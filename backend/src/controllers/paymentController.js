@@ -995,9 +995,9 @@ export const initiateCollaborationPayment = async (req, res) => {
       });
     }
 
-    let creatorAmount = connection.creatorAmount;
-    let pravixoFee = connection.pravixoFee || Math.round((connection.brandTotal || 0) * 0.2);
-    let brandTotal = connection.brandTotal || creatorAmount + pravixoFee;
+    let brandTotal = Number(connection.brandTotal) || (Number(connection.creatorAmount || 0) + Number(connection.pravixoFee || 0));
+    let pravixoFee = Number(connection.pravixoFee) || Math.round(brandTotal * 0.2);
+    let creatorAmount = Number(connection.creatorAmount) || Math.max(0, brandTotal - pravixoFee);
 
     if (!brandTotal || brandTotal <= 0) {
       return res.status(400).json({
@@ -1367,9 +1367,9 @@ export const payCollaborationWithWallet = async (req, res) => {
       });
     }
 
-    let creatorAmount = connection.creatorAmount;
-    let pravixoFee = connection.pravixoFee || Math.round((connection.brandTotal || 0) * 0.2);
-    let brandTotal = connection.brandTotal || creatorAmount + pravixoFee;
+    let brandTotal = Number(connection.brandTotal) || (Number(connection.creatorAmount || 0) + Number(connection.pravixoFee || 0));
+    let pravixoFee = Number(connection.pravixoFee) || Math.round(brandTotal * 0.2);
+    let creatorAmount = Number(connection.creatorAmount) || Math.max(0, brandTotal - pravixoFee);
 
     if (!brandTotal || brandTotal <= 0) {
       return res.status(400).json({

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -43,9 +43,13 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
   const [selectedVersion, setSelectedVersion] = useState(null);
   const [signatureType, setSignatureType] = useState("DIGITAL_ACCEPTANCE"); // "DIGITAL_ACCEPTANCE" | "DRAWN_SIGNATURE"
   const [signatureName, setSignatureName] = useState("");
+  const [creatorShippingAddress, setCreatorShippingAddress] = useState("");
+  const [savedShippingAddress, setSavedShippingAddress] = useState("");
+  const fetchingAgreementRef = useRef(false);
 
   const fetchAgreement = async () => {
-    if (!connectionId) return;
+    if (!connectionId || fetchingAgreementRef.current) return;
+    fetchingAgreementRef.current = true;
     try {
       setLoading(true);
       const res = await api.post(`/api/agreements/collaboration/${connectionId}/generate`);
@@ -58,10 +62,30 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
       if (versionsRes.data?.success) {
         setVersions(versionsRes.data.data || []);
       }
+
+      try {
+        const connRes = await api.get(`/api/connections/${connectionId}/collaboration`);
+        const shipObj = connRes.data?.data?.barterDetails?.creatorShippingAddress;
+        const formattedAddr = [shipObj?.addressLine1, shipObj?.city, shipObj?.state, shipObj?.pincode]
+          .filter(Boolean)
+          .join(", ") || res.data?.data?.creatorSnapshot?.shippingAddress || "";
+        if (formattedAddr) {
+          setSavedShippingAddress(formattedAddr);
+          setCreatorShippingAddress(formattedAddr);
+        } else {
+          setSavedShippingAddress("");
+          setCreatorShippingAddress(profile?.fullAddress || profile?.location || "");
+        }
+      } catch {
+        const snapAddr = res.data?.data?.creatorSnapshot?.shippingAddress || "";
+        setSavedShippingAddress(snapAddr);
+        setCreatorShippingAddress(snapAddr || profile?.fullAddress || profile?.location || "");
+      }
     } catch (err) {
       console.error("Fetch agreement error:", err);
       toast.error(err.response?.data?.message || "Failed to load collaboration agreement.");
     } finally {
+      fetchingAgreementRef.current = false;
       setLoading(false);
     }
   };
@@ -93,13 +117,24 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
       return;
     }
 
+    const descText = String(agreement?.campaignSnapshot?.description || "");
+    const isRemoteOrBarterDeal = /remote|barter/i.test(descText);
+    if (isCreator && isRemoteOrBarterDeal && !creatorShippingAddress.trim()) {
+      toast.error("Please enter your delivery/shipping address for Remote / Barter collaboration.");
+      return;
+    }
+
     try {
       setSigning(true);
       const res = await api.post(`/api/agreements/${agreement._id}/sign`, {
         signatureMethod: signatureType === "DRAWN_SIGNATURE" ? "DRAWN_SIGNATURE" : "DIGITAL_ACCEPTANCE",
         signatureName: signatureName?.trim() || undefined,
+        shippingAddress: isCreator && isRemoteOrBarterDeal ? creatorShippingAddress.trim() : undefined,
       });
       if (res.data?.success && res.data.data) {
+        if (isCreator && isRemoteOrBarterDeal && creatorShippingAddress.trim()) {
+          setSavedShippingAddress(creatorShippingAddress.trim());
+        }
         setAgreement(res.data.data);
         toast.success(res.data.message || "Agreement signed successfully!");
         if (onSigned) {
@@ -113,7 +148,12 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
       }
     } catch (err) {
       console.error("Sign agreement error:", err);
-      toast.error(err.response?.data?.message || "Failed to sign agreement.");
+      toast.error(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          "Failed to sign agreement."
+      );
     } finally {
       setSigning(false);
     }
@@ -421,6 +461,21 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
                     </div>
                   )}
 
+                  {isCreator && /remote|barter/i.test(String(agreement?.campaignSnapshot?.description || "")) && (
+                    <div className="space-y-1.5 p-3 bg-card border border-border rounded-xl">
+                      <label className="text-[11px] font-semibold text-foreground block">
+                        Your Delivery / Shipping Address (For Barter / Product Delivery)
+                      </label>
+                      <input
+                        type="text"
+                        value={creatorShippingAddress}
+                        onChange={(e) => setCreatorShippingAddress(e.target.value)}
+                        placeholder="House/Flat, Street, Area, City, Pincode..."
+                        className="w-full text-xs px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary outline-none"
+                      />
+                    </div>
+                  )}
+
                   <label className="flex items-start gap-2.5 cursor-pointer text-xs text-foreground select-none">
                     <input
                       type="checkbox"
@@ -520,6 +575,14 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
                   {agreement.campaignSnapshot.description}
                 </p>
               )}
+              {savedShippingAddress && (
+                <div className="mt-2 rounded-xl border border-border/60 bg-background/80 p-2.5 text-xs">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    Creator Delivery / Shipping Address
+                  </span>
+                  <span className="font-medium text-foreground">{savedShippingAddress}</span>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -562,20 +625,35 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
                 Payment Terms & Financial Breakdown
               </span>
               {isCreator ? (
-                <div className="rounded-2xl border border-border bg-secondary/30 p-4 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-muted-foreground uppercase">
-                      Creator Compensation (After 20% Pravixo Fee)
-                    </span>
-                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                      20% Pravixo Fee Deducted (-₹{Number(agreement.financialsSnapshot?.pravixoFee || 0).toLocaleString("en-IN")})
-                    </span>
+                <div className="rounded-2xl border border-border bg-secondary/30 p-4 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-medium text-muted-foreground uppercase block">
+                        Agreed Offer Amount
+                      </span>
+                      <div className="font-display text-lg font-bold text-foreground">
+                        ₹{Number(agreement.financialsSnapshot?.brandTotal || 0).toLocaleString("en-IN")}
+                      </div>
+                    </div>
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-medium text-muted-foreground uppercase block">
+                        Pravixo Platform Fee (20%)
+                      </span>
+                      <div className="font-display text-lg font-bold text-amber-600">
+                        -₹{Number(agreement.financialsSnapshot?.pravixoFee || 0).toLocaleString("en-IN")}
+                      </div>
+                    </div>
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-medium text-muted-foreground uppercase block">
+                        Net Creator Payout
+                      </span>
+                      <div className="font-display text-xl font-bold text-emerald-600">
+                        ₹{Number(agreement.financialsSnapshot?.creatorAmount || 0).toLocaleString("en-IN")}
+                      </div>
+                    </div>
                   </div>
-                  <div className="font-display text-xl font-bold text-emerald-600">
-                    ₹{Number(agreement.financialsSnapshot?.creatorAmount || 0).toLocaleString("en-IN")}
-                  </div>
-                  <p className="text-[10px] text-muted-foreground">
-                    Net payout credited to your wallet upon deliverable approval (20% Pravixo platform fee deducted).
+                  <p className="text-[10px] text-muted-foreground pt-1 border-t border-border/50">
+                    Net payout credited to your wallet upon deliverable approval (20% Pravixo platform fee deducted from agreed offer amount).
                   </p>
                 </div>
               ) : isBrand ? (

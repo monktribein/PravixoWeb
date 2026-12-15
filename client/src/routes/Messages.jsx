@@ -145,6 +145,8 @@ export default function Messages() {
   const [draftTravelExpense, setDraftTravelExpense] = useState("");
   const [draftOnsiteDate, setDraftOnsiteDate] = useState("");
   const [draftOnsiteTime, setDraftOnsiteTime] = useState("");
+  const [draftRemoteDeliveryDays, setDraftRemoteDeliveryDays] = useState("");
+  const [draftOnsitePostShootDays, setDraftOnsitePostShootDays] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
 
   const openDraftOfferModal = () => {
@@ -203,6 +205,9 @@ export default function Messages() {
         const [dPart, tPart] = dtVal.split(/\s+at\s+/i);
         setDraftOnsiteDate((dPart || "").trim());
         setDraftOnsiteTime((tPart || "").trim());
+        const postShootVal = sourceText.match(/Delivery After Shoot:\s*([^\n]+)/i)?.[1]?.trim() || "";
+        setDraftOnsitePostShootDays(postShootVal);
+        setDraftRemoteDeliveryDays("");
         const travelVal = sourceText.match(/Travelling Expense:\s*([^\n]+)/i)?.[1]?.trim() || "";
         setDraftTravelExpense(travelVal);
       } else {
@@ -210,6 +215,9 @@ export default function Messages() {
         setDraftLocation("");
         setDraftOnsiteDate("");
         setDraftOnsiteTime("");
+        setDraftOnsitePostShootDays("");
+        const remoteVal = sourceText.match(/Estimated Delivery:\s*([^\n]+)/i)?.[1]?.trim() || "";
+        setDraftRemoteDeliveryDays(remoteVal);
         setDraftTravelExpense("");
       }
 
@@ -3031,8 +3039,11 @@ export default function Messages() {
 
                 if (isPendingOffer && !isOfferSender) {
                   return (
-                    <div className="mx-4 mb-2 flex flex-wrap items-center justify-end gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="mb-1.5 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-foreground">
+                        Offer received — Accept or Revise terms:
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         <Button
                           type="button"
                           size="sm"
@@ -3047,7 +3058,7 @@ export default function Messages() {
                             toast.success("Offer accepted! Please open Agreement and accept Terms & Conditions.");
                             fetchMessages(activeConversation._id);
                           }}
-                          className="h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5"
+                          className="h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-3"
                         >
                           ✓ Accept
                         </Button>
@@ -3055,21 +3066,40 @@ export default function Messages() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => setRejectChoiceModalOpen(true)}
-                          className="h-8 rounded-full border-red-500/40 text-red-500 hover:bg-red-500/10 text-xs font-semibold px-3.5"
+                          onClick={() => openDraftOfferModal()}
+                          className="h-7 rounded-full text-[11px] font-semibold px-3 border-primary/40 text-primary hover:bg-primary/10"
                         >
-                          ✕ Reject
+                          Revise
                         </Button>
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => openDraftOfferModal()}
-                          className="h-8 rounded-full text-xs font-semibold px-3.5"
+                          onClick={() => setRejectChoiceModalOpen(true)}
+                          className="h-7 rounded-full border-red-500/40 text-red-500 hover:bg-red-500/10 text-[11px] font-semibold px-3"
                         >
-                          Revise
+                          ✕ Reject
                         </Button>
                       </div>
+                    </div>
+                  );
+                }
+
+                if (isPendingOffer && isOfferSender) {
+                  return (
+                    <div className="mb-1.5 rounded-xl border border-border/70 bg-secondary/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Offer sent! Waiting for partner to Accept or Revise.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openDraftOfferModal()}
+                        className="h-7 rounded-full text-[11px] font-semibold px-3"
+                      >
+                        Revise
+                      </Button>
                     </div>
                   );
                 }
@@ -4385,12 +4415,24 @@ export default function Messages() {
                   ? `Work Mode: Onsite (${cleanLoc})`
                   : "Work Mode: Remote (Creator's choice)";
 
+              const formatDaysText = (val, suffix) => {
+                const v = String(val || "").trim();
+                if (!v) return "";
+                return /day/i.test(v) ? v : `${v} ${suffix}`;
+              };
+
               const offerSummary = [
                 `Offer Drafted`,
                 `Deliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}`,
                 modeLine,
+                draftWorkMode === "remote" && draftRemoteDeliveryDays.trim()
+                  ? `Estimated Delivery: ${formatDaysText(draftRemoteDeliveryDays, "days")}`
+                  : null,
                 draftWorkMode === "onsite" && (draftOnsiteDate || draftOnsiteTime)
                   ? `Onsite Date & Time: ${[draftOnsiteDate, draftOnsiteTime].filter(Boolean).join(" at ")}`
+                  : null,
+                draftWorkMode === "onsite" && draftOnsitePostShootDays.trim()
+                  ? `Delivery After Shoot: ${formatDaysText(draftOnsitePostShootDays, "days after shoot")}`
                   : null,
                 draftWorkMode === "onsite" && draftTravelExpense.trim()
                   ? `Travelling Expense: ${draftTravelExpense.trim()}`
@@ -4571,6 +4613,22 @@ export default function Messages() {
                 </button>
               </div>
 
+              {draftWorkMode === "remote" && (
+                <div className="mt-2.5 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                  <span className="text-[11px] font-medium text-foreground">
+                    Estimated Delivery Days (Editing &amp; Final Content)
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={draftRemoteDeliveryDays}
+                    onChange={(e) => setDraftRemoteDeliveryDays(e.target.value)}
+                    placeholder="e.g. 5 days"
+                    className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              )}
+
               {draftWorkMode === "onsite" && (
                 <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
                   <div>
@@ -4640,6 +4698,19 @@ export default function Messages() {
                         className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-medium text-foreground">
+                      Delivery Days After Shoot (Editing &amp; Final Content)
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={draftOnsitePostShootDays}
+                      onChange={(e) => setDraftOnsitePostShootDays(e.target.value)}
+                      placeholder="e.g. 3 days after shoot"
+                      className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                    />
                   </div>
                   <div>
                     <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>

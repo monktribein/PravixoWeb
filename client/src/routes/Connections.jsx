@@ -633,7 +633,9 @@ export default function Connections() {
               const voiceUrl = raw.match(/Voice Note:\s*([^\n]+)/i)?.[1]?.trim();
               const deliv = raw.match(/Deliverables:\s*([^\n]+)/i)?.[1];
               const mode = raw.match(/Work Mode:\s*([^\n]+)/i)?.[1];
+              const remoteDelivery = raw.match(/Estimated Delivery:\s*([^\n]+)/i)?.[1];
               const onsiteDateTime = raw.match(/Onsite Date & Time:\s*([^\n]+)/i)?.[1];
+              const onsiteDelivery = raw.match(/Delivery After Shoot:\s*([^\n]+)/i)?.[1];
               const travel = raw.match(/Travelling Expense:\s*([^\n]+)/i)?.[1];
               const price = raw.match(/Offer Price:\s*([^\n]+)/i)?.[1];
               const deadline = raw.match(/Deadline:\s*([^\n]+)/i)?.[1];
@@ -741,6 +743,16 @@ export default function Connections() {
                                 Onsite (Location Shoot)
                               </div>
                             </div>
+                            {!isOnsite && remoteDelivery && (
+                              <div className="rounded-xl border border-border/70 bg-secondary/20 p-3">
+                                <span className="text-[11px] font-medium text-muted-foreground block mb-1">
+                                  Estimated Delivery (Editing &amp; Final Content)
+                                </span>
+                                <div className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground">
+                                  {remoteDelivery}
+                                </div>
+                              </div>
+                            )}
                             {isOnsite && (
                               <div className="rounded-xl border border-border/70 bg-secondary/20 p-3 space-y-2">
                                 <div>
@@ -754,6 +766,14 @@ export default function Connections() {
                                     <span className="text-[11px] font-medium text-muted-foreground block mb-1">Onsite Date & Time</span>
                                     <div className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground">
                                       {onsiteDateTime}
+                                    </div>
+                                  </div>
+                                )}
+                                {onsiteDelivery && (
+                                  <div>
+                                    <span className="text-[11px] font-medium text-muted-foreground block mb-1">Delivery Days After Shoot</span>
+                                    <div className="rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium text-foreground">
+                                      {onsiteDelivery}
                                     </div>
                                   </div>
                                 )}

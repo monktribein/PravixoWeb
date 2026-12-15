@@ -201,22 +201,25 @@ export const generateAgreement = async (req, res) => {
       Number(connection.brandTotal) ||
       (Number(connection.creatorAmount) ? Math.round(Number(connection.creatorAmount) / 0.8) : 0);
 
-    // Fallback: parse agreed Offer Price / Barter + Travelling Expense from chat messages or pitch
-    if (brandTotal <= 0) {
+    // Always sync with latest agreed Offer Price / Barter + Travelling Expense from chat messages (when not yet paid)
+    if (connection.paymentStatus !== "PAID") {
       let latestOfferText = "";
       try {
         const msgRes = await query(
           `SELECT m.text FROM messages m
            JOIN conversations c ON c.id = m.conversation_id
-           WHERE c.connection_id = $1
+           WHERE (c.connection_id = $4 OR (
+             c.creator_id = $1 AND c.brand_id = $2
+             AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
+           ))
              AND (m.text ILIKE '%Offer Price:%' OR m.text ILIKE '%Price / Type:%')
            ORDER BY m.created_at DESC
            LIMIT 1`,
-          [connection.id]
+          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
         );
         latestOfferText = msgRes.rows[0]?.text || "";
       } catch (e) {
-        // ignore fallback query error
+        // ignore query error
       }
       const sourceText = latestOfferText || String(connection.pitch || "");
       const offerLineMatch = sourceText.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i);
@@ -247,8 +250,18 @@ export const generateAgreement = async (req, res) => {
       });
     }
 
-    const pravixoFee = Number(connection.pravixoFee) || Math.round(brandTotal * 0.2);
-    const creatorAmount = Number(connection.creatorAmount) || brandTotal - pravixoFee;
+    const pravixoFee = Math.round(brandTotal * 0.2);
+    const creatorAmount = brandTotal - pravixoFee;
+
+    // Keep connections table synced with latest agreed amount when unpaid
+    if (connection.paymentStatus !== "PAID" && Number(connection.brandTotal) !== brandTotal) {
+      await query(
+        `UPDATE connections
+         SET brand_total = $1, pravixo_fee = $2, creator_amount = $3, updated_at = NOW()
+         WHERE id = $4`,
+        [brandTotal, pravixoFee, creatorAmount, connection.id]
+      ).catch(() => {});
+    }
 
     let deliverablesSnapshot = [];
     if (connection.deliverablesTracking && connection.deliverablesTracking.length > 0) {
@@ -274,11 +287,14 @@ export const generateAgreement = async (req, res) => {
         const msgRes = await query(
           `SELECT m.text FROM messages m
            JOIN conversations c ON c.id = m.conversation_id
-           WHERE c.connection_id = $1
+           WHERE (c.connection_id = $4 OR (
+             c.creator_id = $1 AND c.brand_id = $2
+             AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
+           ))
              AND m.text ILIKE '%Deliverables:%'
            ORDER BY m.created_at DESC
            LIMIT 1`,
-          [connection.id]
+          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
         );
         latestOfferText = msgRes.rows[0]?.text || "";
       } catch (e) {
@@ -342,16 +358,33 @@ export const generateAgreement = async (req, res) => {
 
     if (latestAgreement && !forceRegenerate) {
       // Refresh unsigned agreement if previously only 1 fallback deliverable was stored
+      const needsDeliverablesSync =
+        JSON.stringify(deliverablesSnapshot) !==
+        JSON.stringify(latestAgreement.deliverablesSnapshot || []);
+      const needsFinancialsSync =
+        Number(latestAgreement.financialsSnapshot?.brandTotal || 0) !== brandTotal;
+
       if (
-        latestAgreement.signatureStatus === "PENDING" &&
-        deliverablesSnapshot.length > (latestAgreement.deliverablesSnapshot?.length || 0)
+        (latestAgreement.signatureStatus === "PENDING" ||
+          latestAgreement.signatureStatus === "PENDING_SIGNATURES") &&
+        (needsDeliverablesSync || needsFinancialsSync)
       ) {
+        const updatedFinancials = {
+          creatorAmount,
+          pravixoFee,
+          brandTotal,
+          currency: "INR",
+        };
         const refreshedRes = await query(
           `UPDATE agreements
-           SET deliverables_snapshot = $1, updated_at = NOW()
-           WHERE id = $2
+           SET deliverables_snapshot = $1, financials_snapshot = $2, updated_at = NOW()
+           WHERE id = $3
            RETURNING *`,
-          [JSON.stringify(deliverablesSnapshot), latestAgreement.id]
+          [
+            JSON.stringify(needsDeliverablesSync ? deliverablesSnapshot : latestAgreement.deliverablesSnapshot),
+            JSON.stringify(updatedFinancials),
+            latestAgreement.id,
+          ]
         );
         if (refreshedRes.rows[0]) {
           latestAgreement = formatAgreement(refreshedRes.rows[0]);
@@ -455,6 +488,23 @@ export const generateAgreement = async (req, res) => {
       isExisting: false,
     });
   } catch (error) {
+    // Handle concurrent duplicate-insert race (e.g. React StrictMode double-invoke)
+    if (error.code === "23505" && req.params?.connectionId) {
+      try {
+        const retryRes = await query(
+          `SELECT * FROM agreements WHERE collaboration_id = $1 ORDER BY version DESC LIMIT 1`,
+          [req.params.connectionId]
+        );
+        if (retryRes.rows[0]) {
+          return res.status(200).json({
+            success: true,
+            message: "Existing agreement retrieved successfully.",
+            data: formatAgreement(retryRes.rows[0]),
+            isExisting: true,
+          });
+        }
+      } catch {}
+    }
     console.error("Generate agreement error:", error);
     res.status(500).json({
       success: false,
@@ -602,7 +652,7 @@ export const getAgreementById = async (req, res) => {
 export const signAgreement = async (req, res) => {
   try {
     const { agreementId } = req.params;
-    const { signatureMethod = "DIGITAL_ACCEPTANCE" } = req.body || {};
+    const { signatureMethod = "DIGITAL_ACCEPTANCE", shippingAddress } = req.body || {};
 
     const agreement = await findAgreement(agreementId);
     if (!agreement) {
@@ -634,6 +684,30 @@ export const signAgreement = async (req, res) => {
     let brandSig = agreement.brandSignature || {};
     let creatorSig = agreement.creatorSignature || {};
     let adminSig = agreement.adminSignature || {};
+    let creatorSnap = agreement.creatorSnapshot || {};
+
+    if (isCreator && shippingAddress && String(shippingAddress).trim()) {
+      const cleanAddr = String(shippingAddress).trim();
+      creatorSnap = { ...creatorSnap, shippingAddress: cleanAddr };
+      try {
+        const connRow = await findConnection(agreement.collaborationId);
+        if (connRow) {
+          const barterDetails = connRow.barterDetails || {};
+          barterDetails.creatorShippingAddress = {
+            ...(barterDetails.creatorShippingAddress || {}),
+            fullName: creatorSnap.fullName || "",
+            phone: creatorSnap.phone || "",
+            addressLine1: cleanAddr,
+          };
+          await query(
+            `UPDATE connections SET barter_details = $1::jsonb, updated_at = NOW() WHERE id = $2`,
+            [JSON.stringify(barterDetails), connRow.id]
+          );
+        }
+      } catch (shipErr) {
+        console.warn("Could not save shipping address on connection:", shipErr.message);
+      }
+    }
 
     if (isBrand) {
       if (brandSig.signed) {
@@ -710,15 +784,17 @@ export const signAgreement = async (req, res) => {
        SET brand_signature = $1::jsonb,
            creator_signature = $2::jsonb,
            admin_signature = $3::jsonb,
-           signature_status = $4,
-           fully_signed_at = $5,
+           creator_snapshot = $4::jsonb,
+           signature_status = $5,
+           fully_signed_at = $6,
            updated_at = NOW()
-       WHERE id = $6
+       WHERE id = $7
        RETURNING *`,
       [
         JSON.stringify(brandSig),
         JSON.stringify(creatorSig),
         JSON.stringify(adminSig),
+        JSON.stringify(creatorSnap),
         signatureStatus,
         fullySignedAt,
         agreement.id,

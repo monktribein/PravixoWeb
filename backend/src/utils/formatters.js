@@ -468,7 +468,7 @@ export const formatAgreement = (a) => {
     pdfPublicId: a.pdf_public_id || "",
     pdfGeneratedAt: a.pdf_generated_at,
     pdfVersion: a.pdf_version,
-    generatedAt: a.generated_at,
+    generatedAt: a.generated_at ? (Number(a.generated_at) || a.generated_at) : a.created_at,
     createdAt: a.created_at,
     updatedAt: a.updated_at,
   };
