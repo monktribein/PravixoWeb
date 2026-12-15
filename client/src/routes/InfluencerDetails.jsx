@@ -3495,10 +3495,8 @@ export default function InfluencerDetails() {
                   </div>
 
                   {hireWorkMode === "remote" && (
-                    <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
-                      <span className="text-xs font-semibold text-foreground block">
-                        Deadline
-                      </span>
+                    <div className="mt-3 space-y-1.5">
+                      <Label className="text-xs font-semibold">Deadline</Label>
                       <div>
                         <span className="text-[11px] font-medium text-muted-foreground block">
                           Days After Product Delivery
@@ -3509,110 +3507,113 @@ export default function InfluencerDetails() {
                           value={hireRemoteDeliveryDays}
                           onChange={(e) => setHireRemoteDeliveryDays(e.target.value)}
                           placeholder="e.g. 5 days after delivery"
-                          className="mt-1 h-8 text-xs rounded-lg"
+                          className="mt-1 h-9 text-xs rounded-lg"
                         />
                       </div>
                     </div>
                   )}
 
                   {hireWorkMode === "onsite" && (
-                    <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
-                          {(myProfile?.fullAddress || myProfile?.location) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHireLocation(myProfile.fullAddress || myProfile.location);
-                                setLocationSuggestions([]);
-                              }}
-                              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
-                              title={myProfile.fullAddress || myProfile.location}
-                            >
-                              Use My Address
-                            </button>
-                          )}
+                    <>
+                      <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
+                            {(myProfile?.fullAddress || myProfile?.location) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setHireLocation(myProfile.fullAddress || myProfile.location);
+                                  setLocationSuggestions([]);
+                                }}
+                                className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
+                                title={myProfile.fullAddress || myProfile.location}
+                              >
+                                Use My Address
+                              </button>
+                            )}
+                          </div>
+                          <div className="relative">
+                            <Input
+                              type="text"
+                              required
+                              value={hireLocation}
+                              onChange={(e) => setHireLocation(e.target.value)}
+                              placeholder="Type place name (e.g. Expo Center Noida)..."
+                              className="mt-1 h-8 text-xs rounded-lg"
+                            />
+                            {locationSuggestions.length > 0 && (
+                              <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
+                                {locationSuggestions.map((place) => (
+                                  <button
+                                    key={place.place_id}
+                                    type="button"
+                                    onClick={() => {
+                                      setHireLocation(place.display_name);
+                                      setLocationSuggestions([]);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
+                                    title={place.display_name}
+                                  >
+                                    {place.display_name}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <div className="relative">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                            <Input
+                              type="date"
+                              required
+                              value={hireOnsiteDate}
+                              onChange={(e) => setHireOnsiteDate(e.target.value)}
+                              className="mt-1 h-8 text-xs rounded-lg"
+                            />
+                          </div>
+                          <div>
+                            <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
+                            <Input
+                              type="time"
+                              required
+                              value={hireOnsiteTime}
+                              onChange={(e) => setHireOnsiteTime(e.target.value)}
+                              className="mt-1 h-8 text-xs rounded-lg"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
                           <Input
                             type="text"
                             required
-                            value={hireLocation}
-                            onChange={(e) => setHireLocation(e.target.value)}
-                            placeholder="Type place name (e.g. Expo Center Noida)..."
+                            value={hireTravelExpense}
+                            onChange={(e) => setHireTravelExpense(e.target.value)}
+                            placeholder="e.g. ₹1,000 travel reimbursement / Covered by Brand"
                             className="mt-1 h-8 text-xs rounded-lg"
                           />
-                          {locationSuggestions.length > 0 && (
-                            <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
-                              {locationSuggestions.map((place) => (
-                                <button
-                                  key={place.place_id}
-                                  type="button"
-                                  onClick={() => {
-                                    setHireLocation(place.display_name);
-                                    setLocationSuggestions([]);
-                                  }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
-                                  title={place.display_name}
-                                >
-                                  {place.display_name}
-                                </button>
-                              ))}
-                            </div>
-                          )}
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+
+                      <div className="mt-3 space-y-1.5">
+                        <Label className="text-xs font-semibold">Deadline</Label>
                         <div>
-                          <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                          <span className="text-[11px] font-medium text-muted-foreground block">
+                            Delivery Days After Shoot
+                          </span>
                           <Input
-                            type="date"
+                            type="text"
                             required
-                            value={hireOnsiteDate}
-                            onChange={(e) => setHireOnsiteDate(e.target.value)}
-                            className="mt-1 h-8 text-xs rounded-lg"
-                          />
-                        </div>
-                        <div>
-                          <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
-                          <Input
-                            type="time"
-                            required
-                            value={hireOnsiteTime}
-                            onChange={(e) => setHireOnsiteTime(e.target.value)}
-                            className="mt-1 h-8 text-xs rounded-lg"
+                            value={hireOnsitePostShootDays}
+                            onChange={(e) => setHireOnsitePostShootDays(e.target.value)}
+                            placeholder="e.g. 3 days after shoot"
+                            className="mt-1 h-9 text-xs rounded-lg"
                           />
                         </div>
                       </div>
-                      <div className="space-y-1">
-                        <span className="text-xs font-semibold text-foreground block">
-                          Deadline
-                        </span>
-                        <span className="text-[11px] font-medium text-muted-foreground block">
-                          Delivery Days After Shoot
-                        </span>
-                        <Input
-                          type="text"
-                          required
-                          value={hireOnsitePostShootDays}
-                          onChange={(e) => setHireOnsitePostShootDays(e.target.value)}
-                          placeholder="e.g. 3 days after shoot"
-                          className="mt-1 h-8 text-xs rounded-lg"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
-                        <Input
-                          type="text"
-                          required
-                          value={hireTravelExpense}
-                          onChange={(e) => setHireTravelExpense(e.target.value)}
-                          placeholder="e.g. ₹1,000 travel reimbursement / Covered by Brand"
-                          className="mt-1 h-8 text-xs rounded-lg"
-                        />
-                      </div>
-                    </div>
+                    </>
                   )}
                 </div>
 

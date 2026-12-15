@@ -4615,10 +4615,8 @@ export default function Messages() {
               </div>
 
               {draftWorkMode === "remote" && (
-                <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
-                  <span className="text-xs font-semibold text-foreground block">
-                    Deadline
-                  </span>
+                <div className="mt-3 space-y-1.5">
+                  <label className="text-xs font-semibold block">Deadline</label>
                   <div>
                     <span className="text-[11px] font-medium text-muted-foreground block">
                       Days After Product Delivery
@@ -4629,110 +4627,113 @@ export default function Messages() {
                       value={draftRemoteDeliveryDays}
                       onChange={(e) => setDraftRemoteDeliveryDays(e.target.value)}
                       placeholder="e.g. 5 days after delivery"
-                      className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                      className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                 </div>
               )}
 
               {draftWorkMode === "onsite" && (
-                <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
-                      {(profile?.fullAddress || profile?.location) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDraftLocation(profile.fullAddress || profile.location);
-                            setDraftLocationSuggestions([]);
-                          }}
-                          className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
-                          title={profile.fullAddress || profile.location}
-                        >
-                          Use My Address
-                        </button>
-                      )}
+                <>
+                  <div className="mt-2.5 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
+                        {(profile?.fullAddress || profile?.location) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraftLocation(profile.fullAddress || profile.location);
+                              setDraftLocationSuggestions([]);
+                            }}
+                            className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
+                            title={profile.fullAddress || profile.location}
+                          >
+                            Use My Address
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          required
+                          value={draftLocation}
+                          onChange={(e) => setDraftLocation(e.target.value)}
+                          placeholder="Type place name (e.g. Expo Center Noida)..."
+                          className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        {draftLocationSuggestions.length > 0 && (
+                          <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
+                            {draftLocationSuggestions.map((place) => (
+                              <button
+                                key={place.place_id}
+                                type="button"
+                                onClick={() => {
+                                  setDraftLocation(place.display_name);
+                                  setDraftLocationSuggestions([]);
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
+                                title={place.display_name}
+                              >
+                                {place.display_name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="relative">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                        <input
+                          type="date"
+                          required
+                          value={draftOnsiteDate}
+                          onChange={(e) => setDraftOnsiteDate(e.target.value)}
+                          className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
+                        <input
+                          type="time"
+                          required
+                          value={draftOnsiteTime}
+                          onChange={(e) => setDraftOnsiteTime(e.target.value)}
+                          className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
                       <input
                         type="text"
                         required
-                        value={draftLocation}
-                        onChange={(e) => setDraftLocation(e.target.value)}
-                        placeholder="Type place name (e.g. Expo Center Noida)..."
+                        value={draftTravelExpense}
+                        onChange={(e) => setDraftTravelExpense(e.target.value)}
+                        placeholder="e.g. 500 or Covered by Brand"
                         className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
                       />
-                      {draftLocationSuggestions.length > 0 && (
-                        <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
-                          {draftLocationSuggestions.map((place) => (
-                            <button
-                              key={place.place_id}
-                              type="button"
-                              onClick={() => {
-                                setDraftLocation(place.display_name);
-                                setDraftLocationSuggestions([]);
-                              }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
-                              title={place.display_name}
-                            >
-                              {place.display_name}
-                            </button>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+
+                  <div className="mt-3 space-y-1.5">
+                    <label className="text-xs font-semibold block">Deadline</label>
                     <div>
-                      <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                      <span className="text-[11px] font-medium text-muted-foreground block">
+                        Delivery Days After Shoot
+                      </span>
                       <input
-                        type="date"
+                        type="text"
                         required
-                        value={draftOnsiteDate}
-                        onChange={(e) => setDraftOnsiteDate(e.target.value)}
-                        className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
-                      <input
-                        type="time"
-                        required
-                        value={draftOnsiteTime}
-                        onChange={(e) => setDraftOnsiteTime(e.target.value)}
-                        className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                        value={draftOnsitePostShootDays}
+                        onChange={(e) => setDraftOnsitePostShootDays(e.target.value)}
+                        placeholder="e.g. 3 days after shoot"
+                        className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <span className="text-xs font-semibold text-foreground block">
-                      Deadline
-                    </span>
-                    <span className="text-[11px] font-medium text-muted-foreground block">
-                      Delivery Days After Shoot
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={draftOnsitePostShootDays}
-                      onChange={(e) => setDraftOnsitePostShootDays(e.target.value)}
-                      placeholder="e.g. 3 days after shoot"
-                      className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
-                    <input
-                      type="text"
-                      required
-                      value={draftTravelExpense}
-                      onChange={(e) => setDraftTravelExpense(e.target.value)}
-                      placeholder="e.g. 500 or Covered by Brand"
-                      className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
-                </div>
+                </>
               )}
             </div>
 
