@@ -23,6 +23,7 @@ export function SwiggyAddressPicker({
   const [floor, setFloor] = useState("");
   const [area, setArea] = useState("");
   const [areaSuggestions, setAreaSuggestions] = useState([]);
+  const [searchingArea, setSearchingArea] = useState(false);
   const [locating, setLocating] = useState(false);
   const [useAccountDetails, setUseAccountDetails] = useState(true);
   const [receiverName, setReceiverName] = useState(defaultName);
@@ -31,12 +32,14 @@ export function SwiggyAddressPicker({
   const [instructions, setInstructions] = useState("");
 
   useEffect(() => {
-    if (open && !area && value) {
-      setArea(value);
-    }
-    if (open && useAccountDetails) {
-      setReceiverName(defaultName);
-      setReceiverPhone(defaultPhone);
+    if (open) {
+      if (!area && value) {
+        setArea(value);
+      }
+      if (useAccountDetails) {
+        setReceiverName(defaultName);
+        setReceiverPhone(defaultPhone);
+      }
     }
   }, [open, defaultName, defaultPhone, useAccountDetails]);
 
@@ -45,20 +48,53 @@ export function SwiggyAddressPicker({
       setAreaSuggestions([]);
       return;
     }
+    let cancelled = false;
     const timer = setTimeout(async () => {
+      setSearchingArea(true);
       try {
+        // Primary: Photon (fast OpenStreetMap-based geocoder, CORS-friendly)
         const res = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(area.trim())}&limit=5`
+        );
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data?.features) && data.features.length > 0) {
+          const mapped = data.features.map((f, i) => {
+            const p = f.properties || {};
+            const display = [p.name, p.street, p.district, p.city || p.town || p.county, p.state, p.postcode, p.country]
+              .filter(Boolean)
+              .filter((v, idx, arr) => arr.indexOf(v) === idx)
+              .join(", ");
+            return { place_id: p.osm_id || i, display_name: display };
+          }).filter((x) => x.display_name);
+          setAreaSuggestions(mapped);
+          setSearchingArea(false);
+          return;
+        }
+      } catch {
+        // fallback below
+      }
+
+      try {
+        // Fallback: Nominatim
+        const res2 = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
             area.trim()
           )}&countrycodes=in&limit=5`
         );
-        const data = await res.json();
-        if (Array.isArray(data)) setAreaSuggestions(data);
+        const data2 = await res2.json();
+        if (!cancelled && Array.isArray(data2)) {
+          setAreaSuggestions(data2);
+        }
       } catch {
-        setAreaSuggestions([]);
+        if (!cancelled) setAreaSuggestions([]);
+      } finally {
+        if (!cancelled) setSearchingArea(false);
       }
     }, 350);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [area, open]);
 
   const handleUseCurrentLocation = () => {
@@ -69,14 +105,36 @@ export function SwiggyAddressPicker({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        const { latitude, longitude } = pos.coords;
         try {
-          const { latitude, longitude } = pos.coords;
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+          // Primary: BigDataCloud client-side reverse geocoder (fast, no rate-limit)
+          const bdcRes = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
           );
-          const data = await res.json();
-          if (data?.display_name) {
-            setArea(data.display_name);
+          const bdc = await bdcRes.json();
+          const bdcParts = [
+            bdc?.locality,
+            bdc?.city !== bdc?.locality ? bdc?.city : "",
+            bdc?.principalSubdivision,
+            bdc?.postcode,
+            bdc?.countryName,
+          ].filter(Boolean);
+
+          // Try Nominatim for street-level detail if available
+          let streetDisplay = "";
+          try {
+            const nomRes = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+            );
+            const nom = await nomRes.json();
+            if (nom?.display_name) streetDisplay = nom.display_name;
+          } catch {
+            // ignore Nominatim rate-limit
+          }
+
+          const finalArea = streetDisplay || bdcParts.join(", ");
+          if (finalArea) {
+            setArea(finalArea);
             setAreaSuggestions([]);
             toast.success("Location detected!");
           } else {
@@ -88,16 +146,23 @@ export function SwiggyAddressPicker({
           setLocating(false);
         }
       },
-      () => {
+      (geoErr) => {
         setLocating(false);
-        toast.error("Location permission denied. Please search area manually.");
+        if (geoErr?.code === 1) {
+          toast.error("Location permission denied. Please allow location access in browser settings.");
+        } else {
+          toast.error("Could not detect GPS location. Please type your area manually.");
+        }
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
     );
   };
 
   const handleSave = (e) => {
-    e.preventDefault();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     if (!houseNo.trim() || !area.trim()) {
       toast.error("Please enter House/Flat number and Area.");
       return;
@@ -147,7 +212,10 @@ export function SwiggyAddressPicker({
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[460px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl p-6">
+        <DialogContent
+          className="sm:max-w-[460px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl p-6"
+          onClick={(e) => e.stopPropagation()}
+        >
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold">
               Location Details
@@ -157,7 +225,7 @@ export function SwiggyAddressPicker({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSave} className="space-y-4 pt-1">
+          <div className="space-y-4 pt-1">
             {/* Address Type Pills: Home / Office / Other */}
             <div className="grid grid-cols-3 gap-2 rounded-2xl bg-secondary/40 p-1.5 border border-border/60">
               {[
@@ -193,7 +261,6 @@ export function SwiggyAddressPicker({
                 </label>
                 <input
                   type="text"
-                  required
                   value={houseNo}
                   onChange={(e) => setHouseNo(e.target.value)}
                   placeholder="e.g. Tower B, Flat 402"
@@ -232,12 +299,16 @@ export function SwiggyAddressPicker({
                 <div className="relative">
                   <textarea
                     rows={2}
-                    required
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
                     placeholder="Search area, sector, landmark, city, pincode..."
                     className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary resize-none"
                   />
+                  {searchingArea && (
+                    <span className="text-[10px] text-muted-foreground mt-0.5 block">
+                      Searching locations...
+                    </span>
+                  )}
                   {areaSuggestions.length > 0 && (
                     <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
                       {areaSuggestions.map((place) => (
@@ -333,12 +404,13 @@ export function SwiggyAddressPicker({
             </div>
 
             <Button
-              type="submit"
+              type="button"
+              onClick={handleSave}
               className="w-full h-10 rounded-full gradient-sunset text-white font-semibold border-0"
             >
               Save Address
             </Button>
-          </form>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
