@@ -122,14 +122,29 @@ export function SwiggyAddressPicker({
             bdc?.countryName,
           ].filter(Boolean);
 
-          // Try Nominatim for street-level detail if available
+          // Try Nominatim with zoom=16 & addressdetails=1 to get road/sector/city (without random neighbor company POIs)
           let streetDisplay = "";
           try {
             const nomRes = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16&addressdetails=1`
             );
             const nom = await nomRes.json();
-            if (nom?.display_name) streetDisplay = nom.display_name;
+            const addr = nom?.address || {};
+            const cleanParts = [
+              addr.road || addr.pedestrian,
+              addr.neighbourhood || addr.suburb || addr.quarter,
+              addr.city || addr.town || addr.village || addr.county,
+              addr.state,
+              addr.postcode,
+              addr.country,
+            ]
+              .filter(Boolean)
+              .filter((v, idx, arr) => arr.indexOf(v) === idx);
+            if (cleanParts.length >= 2) {
+              streetDisplay = cleanParts.join(", ");
+            } else if (nom?.display_name) {
+              streetDisplay = nom.display_name;
+            }
           } catch {
             // ignore Nominatim rate-limit
           }
