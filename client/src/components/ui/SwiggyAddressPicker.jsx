@@ -13,6 +13,7 @@ import { toast } from "sonner";
 export function SwiggyAddressPicker({
   value = "",
   onChange,
+  onSaveAddress,
   defaultName = "",
   defaultPhone = "",
   label = "Full Proper Address",
@@ -30,6 +31,7 @@ export function SwiggyAddressPicker({
   const [receiverPhone, setReceiverPhone] = useState(defaultPhone);
   const [customLabel, setCustomLabel] = useState("");
   const [instructions, setInstructions] = useState("");
+  const [savingAddr, setSavingAddr] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -158,7 +160,7 @@ export function SwiggyAddressPicker({
     );
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -183,8 +185,20 @@ export function SwiggyAddressPicker({
       formatted += ` (Instructions: ${instructions.trim()})`;
     }
     onChange?.(formatted);
+    if (onSaveAddress) {
+      try {
+        setSavingAddr(true);
+        await onSaveAddress(formatted);
+        toast.success("Address saved successfully!");
+      } catch (err) {
+        toast.error(err?.response?.data?.message || "Address updated locally; click Save Basic Details to store.");
+      } finally {
+        setSavingAddr(false);
+      }
+    } else {
+      toast.success("Address updated! Click Save Basic Details to store.");
+    }
     setOpen(false);
-    toast.success("Address updated! Click Save Basic Details to store.");
   };
 
   return (
@@ -213,10 +227,10 @@ export function SwiggyAddressPicker({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="sm:max-w-[460px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl p-6"
+          className="sm:max-w-[460px] max-h-[88vh] flex flex-col overflow-hidden rounded-3xl p-0"
           onClick={(e) => e.stopPropagation()}
         >
-          <DialogHeader>
+          <DialogHeader className="px-5 pt-5 pb-2 shrink-0">
             <DialogTitle className="font-display text-lg font-bold">
               Location Details
             </DialogTitle>
@@ -225,7 +239,10 @@ export function SwiggyAddressPicker({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 pt-1">
+          <div
+            className="flex-1 overflow-y-auto overscroll-contain px-5 py-2 space-y-3"
+            onWheel={(e) => e.stopPropagation()}
+          >
             {/* Address Type Pills: Home / Office / Other */}
             <div className="grid grid-cols-3 gap-2 rounded-2xl bg-secondary/40 p-1.5 border border-border/60">
               {[
@@ -402,13 +419,16 @@ export function SwiggyAddressPicker({
                 className="h-9 w-full rounded-xl border border-input bg-background px-3 text-xs outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
+          </div>
 
+          <div className="px-5 py-3.5 border-t border-border/50 bg-card shrink-0">
             <Button
               type="button"
+              disabled={savingAddr}
               onClick={handleSave}
               className="w-full h-10 rounded-full gradient-sunset text-white font-semibold border-0"
             >
-              Save Address
+              {savingAddr ? "Saving Address..." : "Save Address"}
             </Button>
           </div>
         </DialogContent>

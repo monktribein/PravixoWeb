@@ -2466,6 +2466,14 @@ const [submittingVerification, setSubmittingVerification] =
                             label="Full Proper Address"
                             value={fullAddress}
                             onChange={setFullAddress}
+                            onSaveAddress={async (addr) => {
+                              setFullAddress(addr);
+                              if (profile?._id) {
+                                const res = await updateProfile({ id: profile._id, fullAddress: addr });
+                                const updated = res?.data || res?.profile || res;
+                                if (updated && updateLocalProfile) updateLocalProfile(updated);
+                              }
+                            }}
                             defaultName={fullName || profile?.fullName || ""}
                             defaultPhone={profile?.phone || ""}
                           />

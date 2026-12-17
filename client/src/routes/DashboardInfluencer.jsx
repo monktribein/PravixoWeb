@@ -2776,6 +2776,14 @@ const CAMPAIGNS_PER_PAGE = 6;
                               label="Full Proper Address"
                               value={fullAddress}
                               onChange={setFullAddress}
+                              onSaveAddress={async (addr) => {
+                                setFullAddress(addr);
+                                if (mongoProfileId) {
+                                  const res = await updateProfile({ id: mongoProfileId, fullAddress: addr });
+                                  const updated = res?.data || res?.profile || res;
+                                  if (updated && updateLocalProfile) updateLocalProfile(updated);
+                                }
+                              }}
                               defaultName={fullName || profile?.fullName || ""}
                               defaultPhone={phone || profile?.phone || ""}
                             />
