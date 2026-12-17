@@ -24,6 +24,7 @@ export function SwiggyAddressPicker({
   const [floor, setFloor] = useState("");
   const [area, setArea] = useState("");
   const [areaSuggestions, setAreaSuggestions] = useState([]);
+  const [gpsCoords, setGpsCoords] = useState(null);
   const [searchingArea, setSearchingArea] = useState(false);
   const [locating, setLocating] = useState(false);
   const [useAccountDetails, setUseAccountDetails] = useState(true);
@@ -54,9 +55,10 @@ export function SwiggyAddressPicker({
     const timer = setTimeout(async () => {
       setSearchingArea(true);
       try {
-        // Primary: Photon (fast OpenStreetMap-based geocoder, CORS-friendly)
+        // Primary: Photon (fast OpenStreetMap-based geocoder, CORS-friendly, biased to GPS if available)
+        const biasParams = gpsCoords ? `&lat=${gpsCoords.lat}&lon=${gpsCoords.lon}` : "";
         const res = await fetch(
-          `https://photon.komoot.io/api/?q=${encodeURIComponent(area.trim())}&limit=5`
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(area.trim())}&limit=5${biasParams}`
         );
         const data = await res.json();
         if (!cancelled && Array.isArray(data?.features) && data.features.length > 0) {
@@ -99,79 +101,96 @@ export function SwiggyAddressPicker({
     };
   }, [area, open]);
 
+  const resolveCoordsToAddress = async (latitude, longitude) => {
+    setGpsCoords({ lat: latitude, lon: longitude });
+    try {
+      const bdcRes = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+      );
+      const bdc = await bdcRes.json();
+      const bdcParts = [
+        bdc?.locality,
+        bdc?.city !== bdc?.locality ? bdc?.city : "",
+        bdc?.principalSubdivision,
+        bdc?.postcode,
+        bdc?.countryName,
+      ].filter(Boolean);
+
+      let streetDisplay = "";
+      try {
+        const nomRes = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
+        );
+        const nom = await nomRes.json();
+        const addr = nom?.address || {};
+        const buildingPart = [
+          addr.house_number,
+          addr.building || addr.commercial || addr.retail || addr.industrial || addr.residential,
+        ]
+          .filter(Boolean)
+          .join(", ");
+        if (buildingPart && !houseNo.trim()) {
+          setHouseNo(buildingPart);
+        }
+        const cleanParts = [
+          buildingPart,
+          addr.road || addr.pedestrian,
+          addr.neighbourhood || addr.suburb || addr.quarter,
+          addr.city || addr.town || addr.village || addr.county,
+          addr.state,
+          addr.postcode,
+          addr.country,
+        ]
+          .filter(Boolean)
+          .filter((v, idx, arr) => arr.indexOf(v) === idx);
+        if (cleanParts.length >= 2) {
+          streetDisplay = cleanParts.join(", ");
+        } else if (nom?.display_name) {
+          streetDisplay = nom.display_name;
+        }
+      } catch {
+        // ignore Nominatim rate-limit
+      }
+
+      const finalArea = streetDisplay || bdcParts.join(", ");
+      if (finalArea) {
+        setArea(finalArea);
+        setAreaSuggestions([]);
+        toast.success("Location detected!");
+      } else {
+        toast.error("Could not resolve street address from GPS.");
+      }
+    } catch {
+      toast.error("Failed to fetch location details.");
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       toast.error("Geolocation is not supported in this browser.");
       return;
     }
     setLocating(true);
+    // Try high-accuracy GPS first (6s), fallback to Wi-Fi/network location
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        try {
-          // Primary: BigDataCloud client-side reverse geocoder (fast, no rate-limit)
-          const bdcRes = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
-          );
-          const bdc = await bdcRes.json();
-          const bdcParts = [
-            bdc?.locality,
-            bdc?.city !== bdc?.locality ? bdc?.city : "",
-            bdc?.principalSubdivision,
-            bdc?.postcode,
-            bdc?.countryName,
-          ].filter(Boolean);
-
-          // Try Nominatim with zoom=16 & addressdetails=1 to get road/sector/city (without random neighbor company POIs)
-          let streetDisplay = "";
-          try {
-            const nomRes = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16&addressdetails=1`
-            );
-            const nom = await nomRes.json();
-            const addr = nom?.address || {};
-            const cleanParts = [
-              addr.road || addr.pedestrian,
-              addr.neighbourhood || addr.suburb || addr.quarter,
-              addr.city || addr.town || addr.village || addr.county,
-              addr.state,
-              addr.postcode,
-              addr.country,
-            ]
-              .filter(Boolean)
-              .filter((v, idx, arr) => arr.indexOf(v) === idx);
-            if (cleanParts.length >= 2) {
-              streetDisplay = cleanParts.join(", ");
-            } else if (nom?.display_name) {
-              streetDisplay = nom.display_name;
+      (pos) => resolveCoordsToAddress(pos.coords.latitude, pos.coords.longitude),
+      () => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolveCoordsToAddress(pos.coords.latitude, pos.coords.longitude),
+          (geoErr) => {
+            setLocating(false);
+            if (geoErr?.code === 1) {
+              toast.error("Location permission denied. Please allow location access in browser settings.");
+            } else {
+              toast.error("Could not detect GPS location. Please type your area manually.");
             }
-          } catch {
-            // ignore Nominatim rate-limit
-          }
-
-          const finalArea = streetDisplay || bdcParts.join(", ");
-          if (finalArea) {
-            setArea(finalArea);
-            setAreaSuggestions([]);
-            toast.success("Location detected!");
-          } else {
-            toast.error("Could not resolve street address from GPS.");
-          }
-        } catch {
-          toast.error("Failed to fetch location details.");
-        } finally {
-          setLocating(false);
-        }
+          },
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+        );
       },
-      (geoErr) => {
-        setLocating(false);
-        if (geoErr?.code === 1) {
-          toast.error("Location permission denied. Please allow location access in browser settings.");
-        } else {
-          toast.error("Could not detect GPS location. Please type your area manually.");
-        }
-      },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
     );
   };
 
