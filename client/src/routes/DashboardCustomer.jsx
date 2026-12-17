@@ -51,6 +51,8 @@ import {
   Landmark,
   ArrowUpRight,
   ArrowDownLeft,
+  Mic,
+  Square,
 } from "lucide-react";
 
 
@@ -896,8 +898,112 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
   const [campStories, setCampStories] = useState(0);
   const [campVideos, setCampVideos] = useState(0);
   const [campActive, setCampActive] = useState(true);
+  const [campWorkMode, setCampWorkMode] = useState("remote");
+  const [campRemoteDeliveryDays, setCampRemoteDeliveryDays] = useState("");
+  const [campOnsiteLocation, setCampOnsiteLocation] = useState("");
+  const [campLocationSuggestions, setCampLocationSuggestions] = useState([]);
+  const [campOnsiteDate, setCampOnsiteDate] = useState("");
+  const [campOnsiteTime, setCampOnsiteTime] = useState("");
+  const [campOnsitePostShootDays, setCampOnsitePostShootDays] = useState("");
+  const [campTravelExpense, setCampTravelExpense] = useState("");
+  const [campActiveSocialPlatform, setCampActiveSocialPlatform] = useState("instagram");
+  const [campPlatformDeliverables, setCampPlatformDeliverables] = useState({
+    instagram: { reels: 0, posts: 0, stories: 0 },
+    facebook: { reels: 0, posts: 0, stories: 0 },
+    youtube: { shorts: 0, videos: 0 },
+    google: { reviews: 0 },
+  });
+  const [campOtherDeliverable, setCampOtherDeliverable] = useState("");
+  const [isRecordingCampVoice, setIsRecordingCampVoice] = useState(false);
+  const [campVoiceSeconds, setCampVoiceSeconds] = useState(0);
+  const [recordedCampBlob, setRecordedCampBlob] = useState(null);
+  const [recordedCampUrl, setRecordedCampUrl] = useState("");
+  const campRecorderRef = useRef(null);
+  const campChunksRef = useRef([]);
+  const campTimerRef = useRef(null);
   const [campaignDialogOpen, setCampaignDialogOpen] = useState(false);
   const [savingCampaign, setSavingCampaign] = useState(false);
+
+  useEffect(() => {
+    if (campWorkMode !== "onsite" || !campOnsiteLocation || campOnsiteLocation.trim().length < 3 || campOnsiteLocation.includes("http")) {
+      setCampLocationSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(campOnsiteLocation.trim())}&limit=5`
+        );
+        const data = await res.json();
+        if (Array.isArray(data?.features) && data.features.length > 0) {
+          const mapped = data.features.map((f, i) => {
+            const p = f.properties || {};
+            const display = [p.name, p.street, p.district, p.city || p.town || p.county, p.state, p.postcode, p.country]
+              .filter(Boolean)
+              .filter((v, idx, arr) => arr.indexOf(v) === idx)
+              .join(", ");
+            return { place_id: p.osm_id || i, display_name: display };
+          }).filter((x) => x.display_name);
+          setCampLocationSuggestions(mapped);
+          return;
+        }
+      } catch {}
+      try {
+        const res2 = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(campOnsiteLocation.trim())}&countrycodes=in&limit=5`
+        );
+        const data2 = await res2.json();
+        if (Array.isArray(data2)) setCampLocationSuggestions(data2);
+      } catch {
+        setCampLocationSuggestions([]);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [campOnsiteLocation, campWorkMode]);
+
+  const startCampVoiceRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      campChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      campRecorderRef.current = recorder;
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) campChunksRef.current.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (campTimerRef.current) {
+          clearInterval(campTimerRef.current);
+          campTimerRef.current = null;
+        }
+        if (campChunksRef.current.length > 0) {
+          const blob = new Blob(campChunksRef.current, { type: "audio/webm" });
+          setRecordedCampBlob(blob);
+          setRecordedCampUrl(URL.createObjectURL(blob));
+        }
+        setIsRecordingCampVoice(false);
+      };
+      recorder.start();
+      setIsRecordingCampVoice(true);
+      setCampVoiceSeconds(0);
+      campTimerRef.current = setInterval(() => setCampVoiceSeconds((p) => p + 1), 1000);
+    } catch {
+      toast.error("Microphone permission required to record voice brief.");
+    }
+  };
+
+  const stopCampVoiceRecording = () => {
+    if (campRecorderRef.current && campRecorderRef.current.state !== "inactive") {
+      campRecorderRef.current.stop();
+    }
+  };
+
+  const clearCampVoiceRecording = () => {
+    if (recordedCampUrl) URL.revokeObjectURL(recordedCampUrl);
+    setRecordedCampBlob(null);
+    setRecordedCampUrl("");
+    setCampVoiceSeconds(0);
+  };
 
   // AI Smart Matchmaker State
   const [aiMatchesModalOpen, setAiMatchesModalOpen] = useState(false);
@@ -1236,6 +1342,23 @@ const [submittingVerification, setSubmittingVerification] =
     setCampStories(0);
     setCampVideos(0);
     setCampActive(true);
+    setCampWorkMode("remote");
+    setCampRemoteDeliveryDays("");
+    setCampOnsiteLocation("");
+    setCampLocationSuggestions([]);
+    setCampOnsiteDate("");
+    setCampOnsiteTime("");
+    setCampOnsitePostShootDays("");
+    setCampTravelExpense("");
+    setCampActiveSocialPlatform("instagram");
+    setCampPlatformDeliverables({
+      instagram: { reels: 0, posts: 0, stories: 0 },
+      facebook: { reels: 0, posts: 0, stories: 0 },
+      youtube: { shorts: 0, videos: 0 },
+      google: { reviews: 0 },
+    });
+    setCampOtherDeliverable("");
+    clearCampVoiceRecording();
     setIsCampaignModalOpen(true);
   };
 
@@ -1263,6 +1386,25 @@ const [submittingVerification, setSubmittingVerification] =
     setCampStories(camp.deliverables?.stories || 0);
     setCampVideos(camp.deliverables?.videos || 0);
     setCampActive(camp.active !== undefined ? camp.active : true);
+    setCampWorkMode("remote");
+    setCampRemoteDeliveryDays("");
+    setCampOnsiteLocation("");
+    setCampOnsiteDate("");
+    setCampOnsiteTime("");
+    setCampOnsitePostShootDays("");
+    setCampTravelExpense("");
+    setCampPlatformDeliverables({
+      instagram: {
+        reels: camp.deliverables?.reels || 0,
+        posts: camp.deliverables?.posts || 0,
+        stories: camp.deliverables?.stories || 0,
+      },
+      facebook: { reels: 0, posts: 0, stories: 0 },
+      youtube: { shorts: camp.deliverables?.videos || 0, videos: 0 },
+      google: { reviews: 0 },
+    });
+    setCampOtherDeliverable(camp.deliverables?.notes || "");
+    clearCampVoiceRecording();
     setIsCampaignModalOpen(true);
   };
 
@@ -1285,9 +1427,80 @@ const [submittingVerification, setSubmittingVerification] =
 
     setSavingCampaign(true);
     try {
+      let uploadedVoiceUrl = "";
+      if (recordedCampBlob) {
+        try {
+          const voiceFile = new File([recordedCampBlob], `campaign-voice-${Date.now()}.webm`, {
+            type: "audio/webm",
+          });
+          const fd = new FormData();
+          fd.append("file", voiceFile);
+          const uploadRes = await api.post("/connections/upload-voice", fd, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          uploadedVoiceUrl = uploadRes?.data?.url || "";
+        } catch {
+          toast.error("Failed to upload voice note.");
+          setSavingCampaign(false);
+          return;
+        }
+      }
+
+      const ig = campPlatformDeliverables.instagram;
+      const fb = campPlatformDeliverables.facebook;
+      const yt = campPlatformDeliverables.youtube;
+      const gg = campPlatformDeliverables.google;
+      const delivParts = [];
+      if (Number(ig.reels) > 0) delivParts.push(`${ig.reels} Instagram Reels`);
+      if (Number(ig.posts) > 0) delivParts.push(`${ig.posts} Instagram Post`);
+      if (Number(ig.stories) > 0) delivParts.push(`${ig.stories} Instagram Story`);
+      if (Number(fb.reels) > 0) delivParts.push(`${fb.reels} Facebook Reels`);
+      if (Number(fb.posts) > 0) delivParts.push(`${fb.posts} Facebook Post`);
+      if (Number(fb.stories) > 0) delivParts.push(`${fb.stories} Facebook Story`);
+      if (Number(yt.shorts) > 0) delivParts.push(`${yt.shorts} YouTube Shorts`);
+      if (Number(yt.videos) > 0) delivParts.push(`${yt.videos} YouTube Video`);
+      if (Number(gg.reviews) > 0) delivParts.push(`${gg.reviews} Google Review`);
+      if (campOtherDeliverable.trim()) delivParts.push(campOtherDeliverable.trim());
+
+      const formatDaysText = (val, suffix) => {
+        const v = String(val || "").trim();
+        if (!v) return "";
+        return /day/i.test(v) ? v : `${v} ${suffix}`;
+      };
+
+      const modeDetails =
+        campWorkMode === "onsite"
+          ? [
+              `Work Mode: Onsite (${campOnsiteLocation.trim() || campLocation.trim() || "Location TBD"})`,
+              campOnsiteDate || campOnsiteTime
+                ? `Onsite Date & Time: ${[campOnsiteDate, campOnsiteTime].filter(Boolean).join(" at ")}`
+                : null,
+              campTravelExpense.trim() ? `Travelling Expense: ${campTravelExpense.trim()}` : null,
+              campOnsitePostShootDays.trim()
+                ? `Delivery After Shoot: ${formatDaysText(campOnsitePostShootDays, "days after shoot")}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : [
+              `Work Mode: Remote (Creator's choice)`,
+              campRemoteDeliveryDays.trim()
+                ? `Days After Product Delivery: ${formatDaysText(campRemoteDeliveryDays, "days after delivery")}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join("\n");
+
+      const descParts = [
+        campDescription.trim(),
+        uploadedVoiceUrl ? `Voice Note: ${uploadedVoiceUrl}` : null,
+        delivParts.length > 0 ? `Deliverables: ${delivParts.join(", ")}` : null,
+        modeDetails,
+      ].filter(Boolean);
+
       const payload = {
         title: campTitle.trim(),
-        description: campDescription.trim(),
+        description: descParts.join("\n\n"),
         startDate: campStartDate ? new Date(campStartDate).getTime() : Date.now(),
         endDate: new Date(campEndDate).getTime(),
         category: campCategory.trim(),
@@ -1300,10 +1513,11 @@ const [submittingVerification, setSubmittingVerification] =
           ? campTiers.filter((t) => t.reward?.trim() || t.minFollowers > 0 || t.cashAmount > 0)
           : [],
         deliverables: {
-          reels: Number(campReels) || 0,
-          posts: Number(campPosts) || 0,
-          stories: Number(campStories) || 0,
-          videos: Number(campVideos) || 0,
+          reels: (Number(ig.reels) || 0) + (Number(fb.reels) || 0),
+          posts: (Number(ig.posts) || 0) + (Number(fb.posts) || 0),
+          stories: (Number(ig.stories) || 0) + (Number(fb.stories) || 0),
+          videos: (Number(yt.shorts) || 0) + (Number(yt.videos) || 0),
+          notes: delivParts.join(", "),
         },
         active: campActive,
       };
@@ -1897,6 +2111,18 @@ const [submittingVerification, setSubmittingVerification] =
                     );
                   })}
                 </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setActiveTab("campaigns");
+                    setSearchParams({ tab: "campaigns" });
+                    openAddCampaignModal();
+                  }}
+                  className="rounded-full h-9 px-4 gradient-sunset border-0 text-white text-xs font-semibold shadow-glow cursor-pointer"
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" /> Create Campaign
+                </Button>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -4909,15 +5135,56 @@ const [submittingVerification, setSubmittingVerification] =
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="campDescription">Campaign Description</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="campDescription">Campaign Description</Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isRecordingCampVoice) {
+                      stopCampVoiceRecording();
+                    } else {
+                      startCampVoiceRecording();
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    isRecordingCampVoice
+                      ? "bg-red-500/15 border-red-500/40 text-red-600 animate-pulse"
+                      : "bg-secondary/60 border-border text-foreground hover:bg-secondary"
+                  }`}
+                  title={isRecordingCampVoice ? "Stop recording" : "Record voice brief"}
+                >
+                  {isRecordingCampVoice ? (
+                    <>
+                      <Square className="h-2.5 w-2.5 fill-current" /> Stop ({Math.floor(campVoiceSeconds / 60)}:{String(campVoiceSeconds % 60).padStart(2, "0")})
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-3 w-3" /> Record
+                    </>
+                  )}
+                </button>
+              </div>
               <Textarea
                 id="campDescription"
                 value={campDescription}
                 onChange={(e) => setCampDescription(e.target.value)}
-                placeholder="Describe your brand goals, target audience, and expectations..."
+                placeholder="Describe your brand goals, target audience, or click Record to attach a voice brief..."
                 className="rounded-xl border-border bg-background text-xs resize-none"
                 rows={3}
               />
+              {recordedCampUrl && (
+                <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-secondary/30 px-3 py-2">
+                  <audio controls src={recordedCampUrl} className="h-8 flex-1" />
+                  <button
+                    type="button"
+                    onClick={clearCampVoiceRecording}
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    title="Remove voice recording"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -4976,6 +5243,151 @@ const [submittingVerification, setSubmittingVerification] =
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* Collaboration Mode: Remote vs Onsite + Deadline */}
+            <div className="space-y-2.5 pt-1 border-t border-border/40">
+              <Label className="text-xs font-semibold">Collaboration Mode</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCampWorkMode("remote")}
+                  className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    campWorkMode === "remote"
+                      ? "gradient-sunset text-white border-transparent"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  Remote (Creator&apos;s Choice)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCampWorkMode("onsite")}
+                  className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    campWorkMode === "onsite"
+                      ? "gradient-sunset text-white border-transparent"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  Onsite (Location Shoot)
+                </button>
+              </div>
+
+              {campWorkMode === "remote" && (
+                <div className="mt-2 space-y-1.5">
+                  <Label className="text-xs font-semibold">Deadline</Label>
+                  <div>
+                    <span className="text-[11px] font-medium text-muted-foreground block">
+                      Days After Product Delivery
+                    </span>
+                    <Input
+                      type="text"
+                      value={campRemoteDeliveryDays}
+                      onChange={(e) => setCampRemoteDeliveryDays(e.target.value)}
+                      placeholder="e.g. 5 days after delivery"
+                      className="mt-1 h-9 text-xs rounded-lg"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {campWorkMode === "onsite" && (
+                <>
+                  <div className="mt-2 space-y-2 rounded-xl border border-border/70 bg-secondary/20 p-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-medium text-foreground">Shoot Location / Map Address</span>
+                        {(fullAddress || location) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCampOnsiteLocation(fullAddress || location);
+                              setCampLocationSuggestions([]);
+                            }}
+                            className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
+                            title={fullAddress || location}
+                          >
+                            Use My Address
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <Input
+                          type="text"
+                          value={campOnsiteLocation}
+                          onChange={(e) => setCampOnsiteLocation(e.target.value)}
+                          placeholder="Type place name (e.g. Expo Center Noida)..."
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
+                        {campLocationSuggestions.length > 0 && (
+                          <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-popover shadow-lg max-h-44 overflow-y-auto p-1">
+                            {campLocationSuggestions.map((place) => (
+                              <button
+                                key={place.place_id}
+                                type="button"
+                                onClick={() => {
+                                  setCampOnsiteLocation(place.display_name);
+                                  setCampLocationSuggestions([]);
+                                }}
+                                className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-foreground hover:bg-secondary transition-colors cursor-pointer truncate"
+                                title={place.display_name}
+                              >
+                                {place.display_name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[11px] font-medium text-foreground">Onsite Shoot Date</span>
+                        <Input
+                          type="date"
+                          value={campOnsiteDate}
+                          onChange={(e) => setCampOnsiteDate(e.target.value)}
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-foreground">Onsite Shoot Time</span>
+                        <Input
+                          type="time"
+                          value={campOnsiteTime}
+                          onChange={(e) => setCampOnsiteTime(e.target.value)}
+                          className="mt-1 h-8 text-xs rounded-lg"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-medium text-foreground">Travelling Expense</span>
+                      <Input
+                        type="text"
+                        value={campTravelExpense}
+                        onChange={(e) => setCampTravelExpense(e.target.value)}
+                        placeholder="e.g. ₹1,000 travel reimbursement / Covered by Brand"
+                        className="mt-1 h-8 text-xs rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-2 space-y-1.5">
+                    <Label className="text-xs font-semibold">Deadline</Label>
+                    <div>
+                      <span className="text-[11px] font-medium text-muted-foreground block">
+                        Delivery Days After Shoot
+                      </span>
+                      <Input
+                        type="text"
+                        value={campOnsitePostShootDays}
+                        onChange={(e) => setCampOnsitePostShootDays(e.target.value)}
+                        placeholder="e.g. 3 days after shoot"
+                        className="mt-1 h-9 text-xs rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="space-y-2 pt-1 border-t border-border/40">
@@ -5157,48 +5569,127 @@ const [submittingVerification, setSubmittingVerification] =
             </div>
 
             <div className="space-y-2 pt-1 border-t border-border/40">
-              <Label className="text-xs font-semibold">Deliverables Quantity (Optional)</Label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground block">🎬 Reels</span>
-                  <Input
-                    type="number"
-                    min="0"
-                    value={campReels}
-                    onChange={(e) => setCampReels(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="rounded-xl border-border bg-background text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground block">📸 Posts</span>
-                  <Input
-                    type="number"
-                    min="0"
-                    value={campPosts}
-                    onChange={(e) => setCampPosts(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="rounded-xl border-border bg-background text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground block">📱 Stories</span>
-                  <Input
-                    type="number"
-                    min="0"
-                    value={campStories}
-                    onChange={(e) => setCampStories(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="rounded-xl border-border bg-background text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground block">🎥 Videos</span>
-                  <Input
-                    type="number"
-                    min="0"
-                    value={campVideos}
-                    onChange={(e) => setCampVideos(Math.max(0, parseInt(e.target.value) || 0))}
-                    className="rounded-xl border-border bg-background text-xs"
-                  />
-                </div>
+              <Label className="text-xs font-semibold">Select Social Platform &amp; Deliverables</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "instagram", label: "Instagram" },
+                  { id: "facebook", label: "Facebook" },
+                  { id: "youtube", label: "YouTube" },
+                  { id: "google", label: "Google Review" },
+                ].map((plat) => (
+                  <button
+                    key={plat.id}
+                    type="button"
+                    onClick={() => setCampActiveSocialPlatform(plat.id)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                      campActiveSocialPlatform === plat.id
+                        ? "gradient-sunset text-white border-transparent"
+                        : "border-border bg-card text-muted-foreground hover:bg-secondary/50"
+                    }`}
+                  >
+                    {plat.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="rounded-xl border border-border/70 bg-secondary/20 p-3 space-y-2.5">
+                {campActiveSocialPlatform === "instagram" && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { key: "reels", label: "Reels" },
+                      { key: "posts", label: "Posts" },
+                      { key: "stories", label: "Stories" },
+                    ].map((f) => (
+                      <div key={f.key}>
+                        <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={campPlatformDeliverables.instagram[f.key]}
+                          onChange={(e) =>
+                            setCampPlatformDeliverables((prev) => ({
+                              ...prev,
+                              instagram: { ...prev.instagram, [f.key]: e.target.value },
+                            }))
+                          }
+                          className="h-8 text-xs mt-0.5"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {campActiveSocialPlatform === "facebook" && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { key: "reels", label: "Reels" },
+                      { key: "posts", label: "Posts" },
+                      { key: "stories", label: "Stories" },
+                    ].map((f) => (
+                      <div key={f.key}>
+                        <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={campPlatformDeliverables.facebook[f.key]}
+                          onChange={(e) =>
+                            setCampPlatformDeliverables((prev) => ({
+                              ...prev,
+                              facebook: { ...prev.facebook, [f.key]: e.target.value },
+                            }))
+                          }
+                          className="h-8 text-xs mt-0.5"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {campActiveSocialPlatform === "youtube" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { key: "shorts", label: "Shorts" },
+                      { key: "videos", label: "Videos" },
+                    ].map((f) => (
+                      <div key={f.key}>
+                        <span className="text-[11px] text-muted-foreground">{f.label}</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={campPlatformDeliverables.youtube[f.key]}
+                          onChange={(e) =>
+                            setCampPlatformDeliverables((prev) => ({
+                              ...prev,
+                              youtube: { ...prev.youtube, [f.key]: e.target.value },
+                            }))
+                          }
+                          className="h-8 text-xs mt-0.5"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {campActiveSocialPlatform === "google" && (
+                  <div>
+                    <span className="text-[11px] text-muted-foreground">Google Reviews Count</span>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={campPlatformDeliverables.google.reviews}
+                      onChange={(e) =>
+                        setCampPlatformDeliverables((prev) => ({
+                          ...prev,
+                          google: { reviews: e.target.value },
+                        }))
+                      }
+                      className="h-8 text-xs mt-0.5"
+                    />
+                  </div>
+                )}
+                <Input
+                  value={campOtherDeliverable}
+                  onChange={(e) => setCampOtherDeliverable(e.target.value)}
+                  placeholder="Others (optional, e.g. unboxing, blog)"
+                  className="h-8 text-xs rounded-lg"
+                />
               </div>
             </div>
 
