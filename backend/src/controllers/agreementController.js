@@ -208,11 +208,11 @@ export const generateAgreement = async (req, res) => {
       try {
         const convLookup = await query(
           `SELECT id FROM conversations
-           WHERE connection_id = $4
-              OR (creator_id = $1 AND brand_id = $2 AND (($3::uuid IS NULL AND campaign_id IS NULL) OR campaign_id = $3::uuid))
-           ORDER BY (connection_id = $4) DESC, (status = 'active') DESC, updated_at DESC
+           WHERE creator_id = $1 AND brand_id = $2
+             AND (($3::uuid IS NULL AND campaign_id IS NULL) OR campaign_id = $3::uuid)
+           ORDER BY (status = 'active') DESC, updated_at DESC
            LIMIT 1`,
-          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+          [connection.creatorId, connection.brandId, connection.campaignId || null]
         );
         targetConversationId = convLookup.rows[0]?.id || null;
       } catch {}
@@ -340,14 +340,12 @@ export const generateAgreement = async (req, res) => {
           const msgRes = await query(
             `SELECT m.text FROM messages m
              JOIN conversations c ON c.id = m.conversation_id
-             WHERE (c.connection_id = $4 OR (
-               c.creator_id = $1 AND c.brand_id = $2
+             WHERE c.creator_id = $1 AND c.brand_id = $2
                AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
-             ))
                AND m.text ILIKE '%Deliverables:%'
              ORDER BY m.created_at DESC
              LIMIT 1`,
-            [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+            [connection.creatorId, connection.brandId, connection.campaignId || null]
           );
           latestOfferText = msgRes.rows[0]?.text || "";
         } catch (e) {

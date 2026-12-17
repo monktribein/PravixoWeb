@@ -342,16 +342,18 @@ export const acceptRequest = async (req, res) => {
     let conversationRow = convRes.rows[0];
     if (!conversationRow) {
       const newConvRes = await query(
-        `INSERT INTO conversations (creator_id, brand_id, campaign_id, connection_id, status)
-         VALUES ($1, $2, $3, $4, 'active')
+        `INSERT INTO conversations (creator_id, brand_id, campaign_id, status)
+         VALUES ($1, $2, $3, 'active')
          RETURNING *`,
-        [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+        [connection.creatorId, connection.brandId, connection.campaignId || null]
       );
       conversationRow = newConvRes.rows[0];
     } else {
       await query(
-        `UPDATE conversations SET status = 'active', connection_id = $2, updated_at = NOW() WHERE id = $1`,
-        [conversationRow.id, connection.id]
+        `UPDATE conversations
+         SET status = 'active', archived = false, deleted_for_creator = false, deleted_for_brand = false, updated_at = NOW()
+         WHERE id = $1`,
+        [conversationRow.id]
       );
     }
 
