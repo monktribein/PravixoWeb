@@ -136,7 +136,7 @@ const findAgreement = async (idOrAgreementId) => {
 export const generateAgreement = async (req, res) => {
   try {
     const { connectionId } = req.params;
-    const { forceRegenerate } = req.body || {};
+    const { forceRegenerate, conversationId } = req.body || {};
 
     const connection = await findConnection(connectionId);
     if (!connection) {
@@ -201,36 +201,42 @@ export const generateAgreement = async (req, res) => {
       Number(connection.brandTotal) ||
       (Number(connection.creatorAmount) ? Math.round(Number(connection.creatorAmount) / 0.8) : 0);
 
-    // Always sync with the LAST ACCEPTED offer in chat (when not yet paid)
+    // Always sync with the LAST ACCEPTED offer in the exact active chat (when not yet paid)
     let acceptedOfferText = "";
-    if (connection.paymentStatus !== "PAID") {
+    let targetConversationId = conversationId || null;
+    if (!targetConversationId) {
       try {
-        const accRes = await query(
-          `SELECT m.created_at FROM messages m
-           JOIN conversations c ON c.id = m.conversation_id
-           WHERE (c.connection_id = $4 OR (
-             c.creator_id = $1 AND c.brand_id = $2
-             AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
-           ))
-             AND m.text ILIKE 'Offer Accepted%'
-           ORDER BY m.created_at DESC
+        const convLookup = await query(
+          `SELECT id FROM conversations
+           WHERE connection_id = $4
+              OR (creator_id = $1 AND brand_id = $2 AND (($3::uuid IS NULL AND campaign_id IS NULL) OR campaign_id = $3::uuid))
+           ORDER BY (connection_id = $4) DESC, (status = 'active') DESC, updated_at DESC
            LIMIT 1`,
           [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
+        );
+        targetConversationId = convLookup.rows[0]?.id || null;
+      } catch {}
+    }
+
+    if (connection.paymentStatus !== "PAID" && targetConversationId) {
+      try {
+        const accRes = await query(
+          `SELECT created_at FROM messages
+           WHERE conversation_id = $1 AND text ILIKE 'Offer Accepted%'
+           ORDER BY created_at DESC
+           LIMIT 1`,
+          [targetConversationId]
         );
         const acceptedAt = accRes.rows[0]?.created_at || null;
 
         const msgRes = await query(
-          `SELECT m.text FROM messages m
-           JOIN conversations c ON c.id = m.conversation_id
-           WHERE (c.connection_id = $4 OR (
-             c.creator_id = $1 AND c.brand_id = $2
-             AND (($3::uuid IS NULL AND c.campaign_id IS NULL) OR c.campaign_id = $3::uuid)
-           ))
-             AND (m.text ILIKE '%Offer Price:%' OR m.text ILIKE '%Price / Type:%')
-             AND ($5::timestamptz IS NULL OR m.created_at <= $5::timestamptz)
-           ORDER BY m.created_at DESC
+          `SELECT text FROM messages
+           WHERE conversation_id = $1
+             AND (text ILIKE '%Offer Price:%' OR text ILIKE '%Price / Type:%')
+             AND ($2::timestamptz IS NULL OR created_at <= $2::timestamptz)
+           ORDER BY created_at DESC
            LIMIT 1`,
-          [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id, acceptedAt]
+          [targetConversationId, acceptedAt]
         );
         acceptedOfferText = msgRes.rows[0]?.text || "";
       } catch (e) {
@@ -279,7 +285,38 @@ export const generateAgreement = async (req, res) => {
     }
 
     let deliverablesSnapshot = [];
-    if (connection.deliverablesTracking && connection.deliverablesTracking.length > 0) {
+    // When unpaid and we have the accepted offer text from chat, parse its deliverables first
+    if (connection.paymentStatus !== "PAID" && acceptedOfferText) {
+      const delivLine = acceptedOfferText.match(/Deliverables:\s*([^\n]+)/i)?.[1] || "";
+      if (delivLine && !/to be discussed/i.test(delivLine)) {
+        delivLine.split(",").forEach((part) => {
+          const item = part.trim();
+          if (!item) return;
+          const m = item.match(/^(\d+)\s+(.+)$/);
+          if (m) {
+            const qty = Number(m[1]);
+            const label = m[2].trim().toUpperCase();
+            if (qty > 0 && label) {
+              deliverablesSnapshot.push({
+                type: label,
+                requiredQuantity: qty,
+                status: "PENDING",
+                notes: "",
+              });
+            }
+          } else {
+            deliverablesSnapshot.push({
+              type: item.toUpperCase(),
+              requiredQuantity: 1,
+              status: "PENDING",
+              notes: "",
+            });
+          }
+        });
+      }
+    }
+
+    if (deliverablesSnapshot.length === 0 && connection.deliverablesTracking && connection.deliverablesTracking.length > 0) {
       deliverablesSnapshot = connection.deliverablesTracking
         .filter((d) => d.requiredQuantity > 0)
         .map((d) => ({

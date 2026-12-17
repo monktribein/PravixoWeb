@@ -342,16 +342,17 @@ export const acceptRequest = async (req, res) => {
     let conversationRow = convRes.rows[0];
     if (!conversationRow) {
       const newConvRes = await query(
-        `INSERT INTO conversations (creator_id, brand_id, campaign_id, status)
-         VALUES ($1, $2, $3, 'active')
+        `INSERT INTO conversations (creator_id, brand_id, campaign_id, connection_id, status)
+         VALUES ($1, $2, $3, $4, 'active')
          RETURNING *`,
-        [connection.creatorId, connection.brandId, connection.campaignId || null]
+        [connection.creatorId, connection.brandId, connection.campaignId || null, connection.id]
       );
       conversationRow = newConvRes.rows[0];
     } else {
-      await query(`UPDATE conversations SET status = 'active', updated_at = NOW() WHERE id = $1`, [
-        conversationRow.id,
-      ]);
+      await query(
+        `UPDATE conversations SET status = 'active', connection_id = $2, updated_at = NOW() WHERE id = $1`,
+        [conversationRow.id, connection.id]
+      );
     }
 
     // Ensure initial pitch message is present

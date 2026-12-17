@@ -32,7 +32,7 @@ import api from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 
-export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
+export function AgreementModal({ isOpen, onClose, connectionId, conversationId, onSigned }) {
   const { profile, user } = useAuth();
   const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -52,7 +52,9 @@ export function AgreementModal({ isOpen, onClose, connectionId, onSigned }) {
     fetchingAgreementRef.current = true;
     try {
       setLoading(true);
-      const res = await api.post(`/api/agreements/collaboration/${connectionId}/generate`);
+      const res = await api.post(`/api/agreements/collaboration/${connectionId}/generate`, {
+        conversationId: conversationId || undefined,
+      });
       if (res.data?.success && res.data.data) {
         setAgreement(res.data.data);
         setSelectedVersion(res.data.data.version);

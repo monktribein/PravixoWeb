@@ -3405,6 +3405,7 @@ export default function Messages() {
           isOpen={viewAgreementOpen}
           onClose={() => setViewAgreementOpen(false)}
           connectionId={activeConversation.connection._id}
+          conversationId={activeConversation._id}
           onSigned={async (signedAgreement) => {
             if (profile?.role === "creator" && activeConversation?._id) {
               try {
