@@ -703,6 +703,157 @@ export const exchangeOAuthCode = async (req, res) => {
 // =====================================================
 // DIRECT / VERIFIED SOCIAL CONNECT & LIVE RE-SYNC
 // =====================================================
+const parseCompactCount = (raw) => {
+  if (raw == null) return 0;
+  const str = String(raw).trim().replace(/,/g, "").toUpperCase();
+  const match = str.match(/^([0-9]+(?:\.[0-9]+)?)\s*([KMB])?$/);
+  if (!match) return 0;
+  const num = parseFloat(match[1]);
+  if (isNaN(num)) return 0;
+  const mult = match[2] === "B" ? 1e9 : match[2] === "M" ? 1e6 : match[2] === "K" ? 1e3 : 1;
+  return Math.round(num * mult);
+};
+
+const extractUsernameFromHandle = (raw) => {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    if (/^https?:\/\//i.test(s)) {
+      const u = new URL(s);
+      const parts = u.pathname.split("/").filter(Boolean);
+      return (parts[0] || "").replace(/^@/, "");
+    }
+  } catch {}
+  return s.replace(/^@+/, "").split(/[/?#]/)[0].trim();
+};
+
+export const fetchPublicFollowers = async (platform, rawHandle) => {
+  const plat = String(platform || "").toLowerCase();
+  const username = extractUsernameFromHandle(rawHandle);
+  if (!username) return null;
+
+  try {
+    if (plat === "instagram") {
+      try {
+        const res = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.ok) {
+          const html = await res.text();
+          const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+Followers/i);
+          if (m && m[1]) {
+            const parsed = parseCompactCount(m[1]);
+            if (parsed > 0) return parsed;
+          }
+        }
+      } catch {}
+
+      try {
+        const apiRes = await fetch(
+          `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
+          {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+              "x-ig-app-id": "936619743392459",
+            },
+            signal: AbortSignal.timeout(8000),
+          }
+        );
+        if (apiRes.ok) {
+          const json = await apiRes.json();
+          const count = json?.data?.user?.edge_followed_by?.count;
+          if (typeof count === "number" && count >= 0) return count;
+        }
+      } catch {}
+    } else if (plat === "youtube") {
+      const ytTarget = /^https?:\/\//i.test(String(rawHandle || "").trim())
+        ? String(rawHandle).trim()
+        : `https://www.youtube.com/@${encodeURIComponent(username)}`;
+      const res = await fetch(ytTarget, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const m =
+          html.match(/"subscriberCountText":\{"simpleText":"([0-9.,]+\s*[KMB]?)\s+subscribers?"/i) ||
+          html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+subscribers?/i);
+        if (m && m[1]) {
+          const parsed = parseCompactCount(m[1]);
+          if (parsed > 0) return parsed;
+        }
+      }
+    } else if (plat === "facebook") {
+      const res = await fetch(`https://www.facebook.com/${encodeURIComponent(username)}`, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+(?:followers|likes)/i);
+        if (m && m[1]) {
+          const parsed = parseCompactCount(m[1]);
+          if (parsed > 0) return parsed;
+        }
+      }
+    } else if (plat === "twitter" || plat === "x") {
+      const res = await fetch(
+        `https://cdn.syndication.twimg.com/widgets/followbutton/info.json?screen_names=${encodeURIComponent(username)}`,
+        { signal: AbortSignal.timeout(8000) }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const count = Array.isArray(data) ? data[0]?.followers_count : null;
+        if (typeof count === "number" && count >= 0) return count;
+      }
+    }
+  } catch (err) {
+    console.warn(`fetchPublicFollowers(${plat}, ${username}) warning:`, err.message);
+  }
+  return null;
+};
+
+export const fetchPublicPlatformFollowers = async (req, res) => {
+  try {
+    const { platform, handle } = req.body || {};
+    if (!platform || !handle) {
+      return res.status(400).json({
+        success: false,
+        message: "Platform and handle are required.",
+      });
+    }
+    const count = await fetchPublicFollowers(platform, handle);
+    if (count === null) {
+      return res.status(200).json({
+        success: false,
+        followers: null,
+        message: `Could not auto-fetch public followers for ${platform}. You can enter it manually or connect via OAuth.`,
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      followers: count,
+      message: `Fetched ${count.toLocaleString()} real followers from ${platform}.`,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch followers.",
+      error: error.message,
+    });
+  }
+};
+
 export const verifyAndConnectPlatform = async (req, res) => {
   try {
     const {
@@ -732,9 +883,15 @@ export const verifyAndConnectPlatform = async (req, res) => {
 
     const cleanHandle = String(handle).trim().replace(/^@/, "");
     const normalizedPlatform = platform.toLowerCase();
-    const parsedFollowers = Number(followers) >= 0 ? Number(followers) : 0;
-    const computedViews = Number(views) || Math.floor(parsedFollowers * 2.2);
-    const computedEngagement = Number(engagementRate) || 3.25;
+    let parsedFollowers = Number(followers) > 0 ? Number(followers) : 0;
+    if (parsedFollowers === 0) {
+      const realFetched = await fetchPublicFollowers(normalizedPlatform, cleanHandle);
+      if (realFetched !== null && realFetched > 0) {
+        parsedFollowers = realFetched;
+      }
+    }
+    const computedViews = Number(views) || 0;
+    const computedEngagement = Number(engagementRate) || 0;
     const now = Date.now();
 
     const upsertRes = await query(
@@ -830,12 +987,13 @@ export const syncLivePlatformStats = async (req, res) => {
 
     const connection = findRes.rows[0];
     const now = Date.now();
-    const growthFactor = 1 + (Math.random() * 0.035 - 0.005);
-    const newFollowers = Math.round(Number(connection.followers || 5000) * growthFactor);
-    const newViews = Math.round(Number(connection.views || newFollowers * 2) * (1 + Math.random() * 0.05));
-    const newEngagement = Number(
-      Math.min(9.9, Math.max(1.5, Number(connection.engagement_rate || 3.2) + (Math.random() * 0.4 - 0.2))).toFixed(2)
-    );
+    const realFetched = await fetchPublicFollowers(connection.platform, connection.handle);
+    const newFollowers =
+      realFetched !== null && realFetched > 0
+        ? realFetched
+        : Number(connection.followers || 0);
+    const newViews = Number(connection.views || 0);
+    const newEngagement = Number(connection.engagement_rate || 0);
 
     const updRes = await query(
       `
@@ -1245,56 +1403,11 @@ export const autoFetchAccountReels = async (req, res) => {
     }
 
     if (liveItems.length === 0) {
-      const sampleReels = [
-        {
-          type: "reel",
-          thumbnail: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&auto=format&fit=crop&q=80",
-          caption: `Trending Creator Reel ✨ @${cleanHandle}`,
-          badge: "Viral Reel",
-          likes: "24.5K",
-          comments: "680",
-          views: "142K",
-        },
-        {
-          type: "reel",
-          thumbnail: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=800&auto=format&fit=crop&q=80",
-          caption: `Behind the scenes shoot 📸 @${cleanHandle}`,
-          badge: "Brand Collab",
-          likes: "18.2K",
-          comments: "410",
-          views: "98K",
-        },
-        {
-          type: "post",
-          thumbnail: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop&q=80",
-          caption: `Golden hour aesthetic vibes 🌅 @${cleanHandle}`,
-          badge: "Aesthetic Post",
-          likes: "31.4K",
-          comments: "920",
-          views: "185K",
-        },
-        {
-          type: "reel",
-          thumbnail: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=800&auto=format&fit=crop&q=80",
-          caption: `Unboxing & honest review 🎁 @${cleanHandle}`,
-          badge: "Top Engagement",
-          likes: "45.0K",
-          comments: "1.4K",
-          views: "290K",
-        },
-      ];
-
-      liveItems = sampleReels.map((r) => ({
-        platform: "instagram",
-        type: r.type,
-        postUrl: `https://instagram.com/${cleanHandle}`,
-        thumbnail: r.thumbnail,
-        caption: r.caption,
-        badge: r.badge,
-        likes: r.likes,
-        comments: r.comments,
-        views: r.views,
-      }));
+      return res.status(200).json({
+        success: false,
+        message: "No live posts returned. Connect your official Instagram Business/Creator account via OAuth or add your real Reel/Post links manually.",
+        data: [],
+      });
     }
 
     // Save directly to profiles custom_social_feeds

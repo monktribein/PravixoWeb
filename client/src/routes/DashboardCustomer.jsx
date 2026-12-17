@@ -3117,12 +3117,36 @@ const [submittingVerification, setSubmittingVerification] =
                                 </div>
 
                                 <div className="space-y-1.5">
-                                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between gap-2">
                                     <span>Followers / Audience Count</span>
-                                    {Number(currentPlat.followers) > 0 && (
-                                      <span className="text-primary font-bold lowercase">
-                                        {Number(currentPlat.followers).toLocaleString()} fans
-                                      </span>
+                                    {["instagram", "youtube", "facebook", "twitter"].includes(currentPlat.id) && (
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          if (!currentPlat.handle?.trim()) {
+                                            toast.error(`Please enter your ${currentPlat.name} handle first.`);
+                                            return;
+                                          }
+                                          const tid = toast.loading(`Fetching real ${currentPlat.name} followers...`);
+                                          try {
+                                            const res = await api.post("/social/fetch-followers", {
+                                              platform: currentPlat.id,
+                                              handle: currentPlat.handle.trim(),
+                                            });
+                                            if (res?.data?.success && typeof res?.data?.followers === "number") {
+                                              currentPlat.setFollowers(res.data.followers);
+                                              toast.success(`Fetched ${res.data.followers.toLocaleString()} real followers!`, { id: tid });
+                                            } else {
+                                              toast.error(res?.data?.message || "Could not auto-fetch followers.", { id: tid });
+                                            }
+                                          } catch {
+                                            toast.error("Failed to fetch followers", { id: tid });
+                                          }
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-0.5 text-[10px] font-bold normal-case transition-colors cursor-pointer"
+                                      >
+                                        Auto Fetch
+                                      </button>
                                     )}
                                   </Label>
                                   <Input

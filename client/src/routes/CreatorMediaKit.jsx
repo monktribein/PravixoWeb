@@ -392,7 +392,10 @@ export default function CreatorMediaKit() {
     (creator?.quoraFollowers || 0);
 
   const primaryVerifiedConnection = socialConnections.find((c) => c.verified && c.engagementRate > 0) || socialConnections[0];
-  const erRate = primaryVerifiedConnection?.engagementRate ? `${primaryVerifiedConnection.engagementRate}%` : "4.8%";
+  const erRate =
+    primaryVerifiedConnection?.engagementRate > 0
+      ? `${primaryVerifiedConnection.engagementRate}%`
+      : "—";
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -692,10 +695,10 @@ export default function CreatorMediaKit() {
       badge: f.badge || "Facebook Post",
     }));
 
-  // Combine custom user-added posts with default verified feeds
-  const liveInstagramFeeds = customInstagram.length > 0 ? customInstagram : defaultInstagramFeeds;
-  const liveYouTubeFeeds = customYouTube.length > 0 ? customYouTube : defaultYouTubeFeeds;
-  const liveFacebookFeeds = customFacebook.length > 0 ? customFacebook : defaultFacebookFeeds;
+  // Use real user-added/synced feeds only (no fake fallback feeds)
+  const liveInstagramFeeds = customInstagram;
+  const liveYouTubeFeeds = customYouTube;
+  const liveFacebookFeeds = customFacebook;
 
   // Calculate dynamic Average Views per Reel from live connected feeds or audience stats
   const calculatedAvgViews = (() => {
@@ -742,7 +745,7 @@ export default function CreatorMediaKit() {
       return `${fmt(minV)} - ${fmt(maxV)}`;
     }
 
-    return "200 - 500";
+    return "—";
   })();
 
   return (
@@ -800,10 +803,12 @@ export default function CreatorMediaKit() {
                       <MapPin className="w-3.5 h-3.5 text-rose-500" /> {creator.location}
                     </span>
                   )}
-                  <span className="flex items-center gap-1 text-amber-500 font-semibold">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {creator.rating?.toFixed(1) || "5.0"}
-                    <span className="text-muted-foreground font-normal">({creator.reviewsCount || 0} reviews)</span>
-                  </span>
+                  {(creator.reviewsCount || 0) > 0 && (
+                    <span className="flex items-center gap-1 text-amber-500 font-semibold">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {creator.rating?.toFixed(1) || "5.0"}
+                      <span className="text-muted-foreground font-normal">({creator.reviewsCount} reviews)</span>
+                    </span>
+                  )}
                   {creator.isBarterAllowed && (
                     <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs">
                       ✓ Open to Barter Collabs
@@ -868,7 +873,9 @@ export default function CreatorMediaKit() {
               {erRate}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              {primaryVerifiedConnection?.verified ? "✓ Live Audited via API" : "Industry Top 10% Tier"}
+              {primaryVerifiedConnection?.verified && primaryVerifiedConnection?.engagementRate > 0
+                ? "✓ Live Audited via API"
+                : "Based on connected account"}
             </p>
           </div>
 

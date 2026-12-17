@@ -13,6 +13,7 @@ import {
   syncLivePlatformStats,
   extractSocialMetadata,
   autoFetchAccountReels,
+  fetchPublicPlatformFollowers,
 } from "../controllers/socialController.js";
 
 const router = express.Router();
@@ -92,6 +93,12 @@ router.post(
 router.post(
   "/auto-fetch-reels",
   autoFetchAccountReels
+);
+
+// Auto Fetch Real Public Followers
+router.post(
+  "/fetch-followers",
+  fetchPublicPlatformFollowers
 );
 
 export default router;

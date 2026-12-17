@@ -1256,6 +1256,31 @@ const CAMPAIGNS_PER_PAGE = 6;
     }
   };
 
+  const handleAutoFetchFollowers = async (platform, handleVal, setFollowersFn) => {
+    if (!handleVal || !String(handleVal).trim()) {
+      toast.error(`Please enter your ${platform} handle first.`);
+      return;
+    }
+    setSyncingPlatform(platform);
+    const toastId = toast.loading(`Fetching real ${platform} followers...`);
+    try {
+      const res = await apiPost("/social/fetch-followers", {
+        platform,
+        handle: String(handleVal).trim(),
+      });
+      if (res?.success && typeof res?.followers === "number") {
+        setFollowersFn(res.followers);
+        toast.success(`Fetched ${res.followers.toLocaleString()} real followers!`, { id: toastId });
+      } else {
+        toast.error(res?.message || `Could not auto-fetch followers for ${platform}.`, { id: toastId });
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to fetch followers", { id: toastId });
+    } finally {
+      setSyncingPlatform(null);
+    }
+  };
+
   const handleLiveReSync = async (connectionId, platform) => {
     if (!connectionId) return;
     setSyncingPlatform(platform);
@@ -3242,13 +3267,26 @@ const CAMPAIGNS_PER_PAGE = 6;
                                     </div>
 
                                     <div className="space-y-1.5">
-                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between gap-2">
                                         <span>Followers / Audience Count</span>
-                                        {Number(currentPlat.followers) > 0 && (
-                                          <span className="text-primary font-bold lowercase">
-                                            {Number(currentPlat.followers).toLocaleString()} fans
-                                          </span>
-                                        )}
+                                        <div className="flex items-center gap-2">
+                                          {Number(currentPlat.followers) > 0 && (
+                                            <span className="text-primary font-bold lowercase">
+                                              {Number(currentPlat.followers).toLocaleString()} fans
+                                            </span>
+                                          )}
+                                          {["instagram", "youtube", "facebook", "twitter"].includes(currentPlat.id) && (
+                                            <button
+                                              type="button"
+                                              disabled={syncingPlatform === currentPlat.id}
+                                              onClick={() => handleAutoFetchFollowers(currentPlat.id, currentPlat.handle, currentPlat.setFollowers)}
+                                              className="inline-flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-0.5 text-[10px] font-bold normal-case transition-colors cursor-pointer disabled:opacity-50"
+                                            >
+                                              <RotateCw className={cn("h-2.5 w-2.5", syncingPlatform === currentPlat.id && "animate-spin")} />
+                                              {syncingPlatform === currentPlat.id ? "Fetching..." : "Auto Fetch"}
+                                            </button>
+                                          )}
+                                        </div>
                                       </Label>
                                       <Input
                                         type="number"

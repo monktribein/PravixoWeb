@@ -7,6 +7,35 @@ import {
   formatSocialConnection,
   formatCampaign,
 } from "../utils/formatters.js";
+import { fetchPublicFollowers } from "./socialController.js";
+
+const hydrateMissingPublicFollowers = async (profile, socialConnections = []) => {
+  if (!profile?.id) return;
+  const checks = [
+    { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers", col: "instagram_followers" },
+    { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers", col: "youtube_followers" },
+    { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers", col: "facebook_followers" },
+    { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers", col: "twitter_followers" },
+  ];
+  await Promise.all(
+    checks.map(async ({ plat, hKey, fKey, col }) => {
+      const handle = String(profile[hKey] || "").trim();
+      const current = Number(profile[fKey] || 0);
+      if (!handle || current > 0) return;
+      const fetched = await fetchPublicFollowers(plat, handle);
+      if (fetched !== null && fetched > 0) {
+        profile[fKey] = fetched;
+        await query(`UPDATE profiles SET ${col} = $1 WHERE id = $2`, [fetched, profile.id]).catch(() => {});
+        await query(
+          `UPDATE social_connections SET followers = $1, subscribers = $1, updated_at = NOW() WHERE profile_id = $2 AND platform = $3`,
+          [fetched, profile.id, plat]
+        ).catch(() => {});
+        const conn = socialConnections.find((c) => c.platform?.toLowerCase() === plat);
+        if (conn) conn.followers = fetched;
+      }
+    })
+  );
+};
 
 // Helper to check valid UUID
 const isUuid = (str) =>
@@ -208,6 +237,26 @@ export const getById = async (req, res) => {
       });
     }
 
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
+
     const cleanId = id.trim();
     let result;
     if (isUuid(cleanId)) {
@@ -297,9 +346,11 @@ export const getById = async (req, res) => {
     );
     const socialConnections = socialRes.rows.map(formatSocialConnection);
 
+    await hydrateMissingPublicFollowers(profile, socialConnections);
+
     const rating =
       reviews.length === 0
-        ? 5.0
+        ? 0
         : Math.round(
             (reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length) * 10
           ) / 10;
@@ -412,9 +463,11 @@ export const getByHandle = async (req, res) => {
     );
     const socialConnections = socialByHandleRes.rows.map(formatSocialConnection);
 
+    await hydrateMissingPublicFollowers(profile, socialConnections);
+
     const rating =
       reviews.length === 0
-        ? 5.0
+        ? 0
         : Math.round(
             (reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length) * 10
           ) / 10;
@@ -585,6 +638,26 @@ export const updateProfile = async (req, res) => {
       });
     }
 
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
+
     // Mapping from frontend camelCase to PostgreSQL snake_case
     const fieldMapping = {
       fullName: "full_name",
@@ -691,18 +764,17 @@ export const updateProfile = async (req, res) => {
             profile_id, platform, handle, followers, subscribers, views, engagement_rate,
             owner_type, sync_status, verified, updated_at
           ) VALUES (
-            $1, 'instagram', $2, $3, $3, $4, 3.8,
-            'creator', 'success', TRUE, NOW()
+            $1, 'instagram', $2, $3, $3, 0, 0,
+            $4, 'success', TRUE, NOW()
           )
           ON CONFLICT (profile_id, platform) DO UPDATE SET
             handle = EXCLUDED.handle,
             followers = EXCLUDED.followers,
             subscribers = EXCLUDED.subscribers,
-            views = EXCLUDED.views,
             sync_status = 'success',
             verified = TRUE,
             updated_at = NOW()`,
-          [updatedRow.id, igHandle, igFollowers, Math.floor(igFollowers * 2.5)]
+          [updatedRow.id, igHandle, igFollowers, updatedRow.role || "creator"]
         ).catch((err) => console.warn("Auto-sync social_connections warning:", err.message));
       }
     }
@@ -733,6 +805,26 @@ export const uploadAvatar = async (req, res) => {
         message: "Profile ID is required.",
       });
     }
+
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
 
     if (!req.file) {
       return res.status(400).json({
@@ -788,6 +880,26 @@ export const uploadCover = async (req, res) => {
       });
     }
 
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
+
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -842,6 +954,26 @@ export const deleteAvatar = async (req, res) => {
       });
     }
 
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
+
     const wherePredicate = isUuid(id.trim()) ? "id = $1" : "user_id = $1";
 
     const updateRes = await query(
@@ -885,6 +1017,26 @@ export const deleteCover = async (req, res) => {
       });
     }
 
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
+
     const wherePredicate = isUuid(id.trim()) ? "id = $1" : "user_id = $1";
 
     const updateRes = await query(
@@ -927,6 +1079,26 @@ export const uploadKycDocuments = async (req, res) => {
         message: "Profile ID is required.",
       });
     }
+
+    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
+    const autoFetchPlatforms = [
+      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
+      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
+      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
+      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
+    ];
+    await Promise.all(
+      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
+        const handleVal = req.body[hKey];
+        const followersVal = Number(req.body[fKey] || 0);
+        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
+          const fetched = await fetchPublicFollowers(plat, handleVal);
+          if (fetched !== null && fetched > 0) {
+            req.body[fKey] = fetched;
+          }
+        }
+      })
+    );
 
     const wherePredicate = isUuid(id.trim()) ? "id = $1" : "user_id = $1";
     const checkRes = await query(`SELECT id FROM profiles WHERE ${wherePredicate}`, [id.trim()]);
