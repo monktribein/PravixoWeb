@@ -69,6 +69,7 @@ import { CreatorOffersSidebarWidget } from "@/components/offers/CreatorOffersSid
 import { MultiRoleOfferForm } from "@/components/offers/CreatorOfferForm";
 import { AvatarPickerModal } from "@/components/avatar/AvatarPickerModal";
 import { getGenderAvatar, DEFAULT_BANNER_IMAGES, DEFAULT_BANNERS as DEFAULT_BANNER_FALLBACKS } from "@/utils/avatar";
+import { getActiveSocialLinks } from "@/utils/socialLinks";
 
 const QuoraIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
@@ -1118,6 +1119,13 @@ const [submittingVerification, setSubmittingVerification] =
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     if (!profile) return;
+    const hasAnySocial = [instaHandle, fbHandle, liHandle, ytHandle, quoraHandle, twHandle].some(
+      (h) => String(h || "").trim().length > 0
+    );
+    if (brandStep === 2 && !hasAnySocial) {
+      toast.error("Please add at least one social media platform handle.");
+      return;
+    }
     setSavingProfile(true);
     try {
       const res = await updateProfile({
@@ -1869,11 +1877,15 @@ const [submittingVerification, setSubmittingVerification] =
       conversations?.filter(
         (c) => c.status === "completed" || c.status === "active",
       ).length || 0;
+    const completedCount =
+      conversations?.filter((c) => c.status === "completed").length || 0;
+    const successRateVal =
+      hiredCount > 0 ? `${Math.round((completedCount / hiredCount) * 100)}%` : "—";
     return [
       { label: "Campaigns Posted", value: totalCamps.toString() },
       { label: "Creators Hired", value: hiredCount.toString() },
       { label: "Active Campaigns", value: activeCamps.toString() },
-      { label: "Success Rate", value: "98%" },
+      { label: "Success Rate", value: successRateVal },
     ];
   }, [campaigns, conversations]);
 
@@ -2073,6 +2085,46 @@ const [submittingVerification, setSubmittingVerification] =
                       )}
                     </div>
                   )}
+                  {(() => {
+                    const activeSocials = getActiveSocialLinks({
+                      instagramHandle: instaHandle || profile?.instagramHandle,
+                      facebookHandle: fbHandle || profile?.facebookHandle,
+                      linkedinHandle: liHandle || profile?.linkedinHandle,
+                      youtubeHandle: ytHandle || profile?.youtubeHandle,
+                      twitterHandle: twHandle || profile?.twitterHandle,
+                      quoraHandle: quoraHandle || profile?.quoraHandle,
+                    });
+                    if (activeSocials.length === 0) return null;
+                    const iconMap = {
+                      instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                      facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
+                      linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
+                      youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
+                      twitter: { Icon: FaTwitter, cls: "text-foreground bg-muted border-border hover:bg-muted/80" },
+                      quora: { Icon: QuoraIcon, cls: "text-rose-700 bg-rose-500/10 border-rose-500/20 hover:bg-rose-500/20" },
+                    };
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        {activeSocials.map((s) => {
+                          const meta = iconMap[s.key];
+                          if (!meta) return null;
+                          const IconComp = meta.Icon;
+                          return (
+                            <a
+                              key={s.key}
+                              href={s.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`${s.label}: ${s.handle}`}
+                              className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-transform hover:scale-110 ${meta.cls}`}
+                            >
+                              <IconComp className="h-3.5 w-3.5" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -2874,6 +2926,9 @@ const [submittingVerification, setSubmittingVerification] =
                       <div className="flex items-center gap-2">
                         <h3 className="font-display text-base font-bold text-foreground">
                           Social Presence & Handles
+                          <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                            Min. 1 Platform Required
+                          </Badge>
                         </h3>
                         <Badge variant="secondary" className="text-[10px] font-semibold bg-pink-500/10 text-pink-500 border border-pink-500/20 rounded-full px-2">
                           6 Platforms
@@ -3438,7 +3493,23 @@ const [submittingVerification, setSubmittingVerification] =
                   variant="outline"
                   size="sm"
                   disabled={brandStep === 3}
-                  onClick={() => goToBrandStep(Math.min(3, brandStep + 1))}
+                  onClick={() => {
+                    if (brandStep === 2) {
+                      const hasAnySocial = [
+                        instaHandle || profile?.instagramHandle,
+                        fbHandle || profile?.facebookHandle,
+                        liHandle || profile?.linkedinHandle,
+                        ytHandle || profile?.youtubeHandle,
+                        quoraHandle || profile?.quoraHandle,
+                        twHandle || profile?.twitterHandle,
+                      ].some((h) => String(h || "").trim().length > 0);
+                      if (!hasAnySocial) {
+                        toast.error("Please add at least one social media platform before proceeding.");
+                        return;
+                      }
+                    }
+                    goToBrandStep(Math.min(3, brandStep + 1));
+                  }}
                   className="rounded-full text-xs h-8 px-4"
                 >
                   Next →

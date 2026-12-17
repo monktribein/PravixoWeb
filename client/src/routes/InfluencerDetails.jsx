@@ -32,7 +32,15 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { getGenderAvatar, resolveAvatarUrl, DEFAULT_BANNER } from "../utils/avatar";
+import { getActiveSocialLinks } from "../utils/socialLinks";
 import { cn } from "@/lib/utils";
+import {
+  FaInstagram,
+  FaFacebook,
+  FaLinkedin,
+  FaYoutube,
+  FaTwitter,
+} from "react-icons/fa";
 
 import {
   Dialog,
@@ -222,10 +230,10 @@ export const loader = async ({ params }) => {
             Number(profile.startingPrice || 0),
 
           location:
-            profile.location || "India",
+            profile.location || "",
 
           rating:
-            profile.rating ?? 5,
+            profile.rating ? Number(profile.rating) : null,
 
           reviews:
             profile.reviewsCount ?? 0,
@@ -241,10 +249,7 @@ export const loader = async ({ params }) => {
             fallbackCover,
 
           bio:
-            profile.bio ||
-            (profile.role === "brand"
-              ? "Brand details on Pravixo."
-              : "Creator on Pravixo."),
+            profile.bio || "",
 
           portfolioImages,
 
@@ -1275,36 +1280,36 @@ export default function InfluencerDetails() {
           campaign.active === true
       );
 
-    const fallback =
-      getBrandProfileDetails(
-        inf.id,
-        inf.name
-      );
-
     const dbGallery =
       portfolioImages.length > 0
         ? portfolioImages
-        : fallback.gallery;
+        : [];
+
+    const totalCamps = Number(inf.campaignsCount ?? 0);
+    const hired = Number(inf.hiredCount ?? 0);
 
     return {
       companySize:
         inf.companySize ||
-        "50 - 200 employees",
+        "Not specified",
 
       website:
         inf.website ||
-        "https://pravixo.co",
+        "",
 
       campaignsCount:
-        inf.campaignsCount ?? 0,
+        totalCamps,
 
       hiredCount:
-        inf.hiredCount ?? 0,
+        hired,
 
       activeCampaignsCount:
         activeCamps.length,
 
-      successRate: "98%",
+      successRate:
+        totalCamps > 0 || hired > 0
+          ? `${Math.min(100, Math.round((hired / Math.max(totalCamps, hired)) * 100))}%`
+          : "—",
 
       gallery: dbGallery,
 
@@ -1334,19 +1339,19 @@ export default function InfluencerDetails() {
       preferences: {
         niches:
           inf.prefNiches ||
-          "General",
+          "Not specified",
 
         reach:
           inf.prefReach ||
-          "Any",
+          "",
 
         region:
           inf.prefRegions ||
-          "Any",
+          "",
 
         budgetRange:
           inf.prefBudget ||
-          "Any",
+          "Not specified",
       },
     };
   }, [
@@ -1432,8 +1437,21 @@ export default function InfluencerDetails() {
   // RATING
   // ===================================================
 
-  const rating = inf?.rating ?? 5;
   const reviewsCount = inf?.reviews ?? reviewsList.length;
+  const rating =
+    reviewsCount > 0
+      ? inf?.rating ||
+        (reviewsList.length > 0
+          ? Number(
+              (
+                reviewsList.reduce((acc, r) => acc + Number(r.rating || 0), 0) /
+                reviewsList.length
+              ).toFixed(1)
+            )
+          : null)
+      : inf?.rating > 0
+      ? inf.rating
+      : null;
 
   // ===================================================
   // FAVORITE
@@ -2159,15 +2177,17 @@ export default function InfluencerDetails() {
                     </span>
                   )}
 
-                  <span className="inline-flex items-center gap-1 font-bold text-[11px] sm:text-xs text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                    <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" />
-                    <span>{rating}</span>
-                    {reviewsCount > 0 && (
-                      <span className="text-muted-foreground/80 font-normal text-[10px] sm:text-[11px]">
-                        ({reviewsCount})
-                      </span>
-                    )}
-                  </span>
+                  {rating !== null && rating > 0 && (
+                    <span className="inline-flex items-center gap-1 font-bold text-[11px] sm:text-xs text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                      <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" />
+                      <span>{rating}</span>
+                      {reviewsCount > 0 && (
+                        <span className="text-muted-foreground/80 font-normal text-[10px] sm:text-[11px]">
+                          ({reviewsCount})
+                        </span>
+                      )}
+                    </span>
+                  )}
 
                   {inf.startingPrice > 0 && (
                     <span className="font-bold text-[11px] sm:text-xs text-primary bg-primary/10 border border-primary/25 px-2 py-0.5 rounded-full">
@@ -2181,6 +2201,39 @@ export default function InfluencerDetails() {
                     </span>
                   )}
                 </div>
+
+                {(() => {
+                  const activeSocials = getActiveSocialLinks(inf);
+                  if (activeSocials.length === 0) return null;
+                  const iconMap = {
+                    instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                    facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
+                    linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
+                    youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
+                    twitter: { Icon: FaTwitter, cls: "text-foreground bg-muted border-border hover:bg-muted/80" },
+                  };
+                  return (
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1">
+                      {activeSocials.map((s) => {
+                        const meta = iconMap[s.key];
+                        if (!meta) return null;
+                        const IconComp = meta.Icon;
+                        return (
+                          <a
+                            key={s.key}
+                            href={s.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`${s.label}: ${s.handle}`}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-transform hover:scale-110 ${meta.cls}`}
+                          >
+                            <IconComp className="h-4 w-4" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
 
               </div>
 
@@ -2270,8 +2323,8 @@ export default function InfluencerDetails() {
                 );
               })()}
 
-              {/* HIRE BUTTON (When logged in as brand) */}
-              {myProfile?.role === "brand" && (
+              {/* HIRE BUTTON (Only when logged in as brand viewing a creator) */}
+              {myProfile?.role === "brand" && !isBrand && inf.role !== "brand" && (
                 <Button
                   className="rounded-full gradient-sunset border-0 text-white shadow-glow px-3 sm:px-4 h-8 sm:h-9 flex items-center gap-1 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap"
                   onClick={handleHire}
@@ -2347,7 +2400,7 @@ export default function InfluencerDetails() {
                     </div>
 
                     <div className="font-display text-base font-bold mt-0.5 truncate">
-                      {brandDetails.companySize || "1 - 10 employees"}
+                      {brandDetails.companySize || "Not specified"}
                     </div>
                   </div>
 
@@ -2364,14 +2417,20 @@ export default function InfluencerDetails() {
                       Website
                     </div>
 
-                    <a
-                      href={brandDetails.website?.startsWith("http") ? brandDetails.website : `https://${brandDetails.website}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-display text-sm font-bold text-primary hover:underline block truncate"
-                    >
-                      {brandDetails.website ? brandDetails.website.replace(/^https?:\/\//, "") : "Not specified"}
-                    </a>
+                    {brandDetails.website ? (
+                      <a
+                        href={brandDetails.website?.startsWith("http") ? brandDetails.website : `https://${brandDetails.website}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-display text-sm font-bold text-primary hover:underline block truncate"
+                      >
+                        {brandDetails.website.replace(/^https?:\/\//, "")}
+                      </a>
+                    ) : (
+                      <span className="font-display text-sm font-semibold text-muted-foreground block truncate">
+                        Not specified
+                      </span>
+                    )}
                   </div>
 
                 </div>
@@ -2388,7 +2447,8 @@ export default function InfluencerDetails() {
                     </div>
 
                     <div className="font-display text-sm font-bold mt-0.5 truncate">
-                      {brandDetails.preferences?.niches || "All Niches"} ({brandDetails.preferences?.reach || "Any"})
+                      {brandDetails.preferences?.niches || "Not specified"}
+                      {brandDetails.preferences?.reach ? ` (${brandDetails.preferences.reach})` : ""}
                     </div>
                   </div>
 
@@ -2406,7 +2466,7 @@ export default function InfluencerDetails() {
                     </div>
 
                     <div className="font-display text-sm font-bold text-gradient-sunset mt-0.5 truncate">
-                      {brandDetails.preferences?.budgetRange || "Negotiable"} · {brandDetails.preferences?.region || "India"}
+                      {[brandDetails.preferences?.budgetRange, brandDetails.preferences?.region].filter(Boolean).join(" · ") || "Not specified"}
                     </div>
                   </div>
 
@@ -2469,10 +2529,7 @@ export default function InfluencerDetails() {
                 <div className="mt-3 max-h-48 overflow-y-auto">
 
                   <p className="text-muted-foreground">
-                    {inf.bio ||
-                      (isBrand
-                        ? "Brand details on Pravixo."
-                        : "Creator on Pravixo.")}
+                    {inf.bio || "No description added yet."}
                   </p>
 
                 </div>
