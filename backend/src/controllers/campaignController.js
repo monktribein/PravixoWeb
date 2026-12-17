@@ -125,11 +125,11 @@ export const createCampaign = async (req, res) => {
     );
 
     const campaign = formatCampaign(insertRes.rows[0]);
+    const now = Date.now();
 
     // Create Admin notification
     const adminsRes = await query("SELECT id FROM profiles WHERE role = 'admin' AND is_deleted = false");
     if (adminsRes.rows.length > 0) {
-      const now = Date.now();
       for (const admin of adminsRes.rows) {
         query(
           `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at)

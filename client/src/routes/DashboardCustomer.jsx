@@ -4013,7 +4013,11 @@ const [submittingVerification, setSubmittingVerification] =
                         </div>
                         <div>
                           <span className="block font-semibold text-foreground font-outfit">
-                            {camp.endDate ? new Date(camp.endDate).toLocaleDateString() : "No deadline"}
+                            {camp.endDate
+                              ? new Date(
+                                  isNaN(Number(camp.endDate)) ? camp.endDate : Number(camp.endDate)
+                                ).toLocaleDateString()
+                              : "No deadline"}
                           </span>
                           End Date
                         </div>

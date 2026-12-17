@@ -178,8 +178,8 @@ export const formatCampaign = (c) => {
     status: c.status || "PENDING_VERIFICATION",
     verificationFeedback: c.verification_feedback || "",
     active: c.active !== false,
-    startDate: c.start_date,
-    endDate: c.end_date,
+    startDate: c.start_date ? Number(c.start_date) || c.start_date : null,
+    endDate: c.end_date ? Number(c.end_date) || c.end_date : null,
     createdAt: c.created_at,
     updatedAt: c.updated_at,
   };
