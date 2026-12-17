@@ -1449,8 +1449,6 @@ export default function InfluencerDetails() {
               ).toFixed(1)
             )
           : null)
-      : inf?.rating > 0
-      ? inf.rating
       : null;
 
   // ===================================================
@@ -2132,20 +2130,20 @@ export default function InfluencerDetails() {
 
         {/* PROFILE HEADER */}
 
-        <div className="relative pb-8 border-b border-border/60 z-20">
+        <div className="relative pb-5 border-b border-border/60 z-20">
 
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
 
-            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 text-center sm:text-left">
 
               <div className="-mt-14 sm:-mt-20 relative z-30 flex-shrink-0">
                 <img src={inf.avatar}
                   alt={inf.name}
-                  className="h-28 w-28 sm:h-36 sm:w-36 rounded-full border-4 border-background object-cover shadow-elevated bg-background"
+                  className="h-28 w-28 sm:h-32 sm:w-32 rounded-full border-4 border-background object-cover shadow-elevated bg-background"
                  onError={(e) => { e.target.onerror = null; e.target.src = getGenderAvatar(inf.name, inf.gender, inf.role || "creator"); }} />
               </div>
 
-              <div className="pb-2 space-y-2">
+              <div className="pb-1 space-y-1.5">
 
                 <div className="flex items-center justify-center sm:justify-start gap-2.5">
 
@@ -2158,11 +2156,45 @@ export default function InfluencerDetails() {
 
                 </div>
 
-                <p className="text-sm font-semibold text-muted-foreground tracking-wide">
-                  {inf.handle}
-                </p>
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <p className="text-sm font-semibold text-muted-foreground tracking-wide">
+                    {inf.handle}
+                  </p>
+                  {(() => {
+                    const activeSocials = getActiveSocialLinks(inf);
+                    if (activeSocials.length === 0) return null;
+                    const iconMap = {
+                      instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                      facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
+                      linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
+                      youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
+                      twitter: { Icon: FaTwitter, cls: "text-foreground bg-muted border-border hover:bg-muted/80" },
+                    };
+                    return (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {activeSocials.map((s) => {
+                          const meta = iconMap[s.key];
+                          if (!meta) return null;
+                          const IconComp = meta.Icon;
+                          return (
+                            <a
+                              key={s.key}
+                              href={s.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`${s.label}: ${s.handle}`}
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-110 ${meta.cls}`}
+                            >
+                              <IconComp className="h-3 w-3" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
 
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground pt-1">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs text-muted-foreground">
                   <Badge
                     variant="secondary"
                     className="rounded-full px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold bg-muted/80"
@@ -2201,39 +2233,6 @@ export default function InfluencerDetails() {
                     </span>
                   )}
                 </div>
-
-                {(() => {
-                  const activeSocials = getActiveSocialLinks(inf);
-                  if (activeSocials.length === 0) return null;
-                  const iconMap = {
-                    instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
-                    facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
-                    linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
-                    youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
-                    twitter: { Icon: FaTwitter, cls: "text-foreground bg-muted border-border hover:bg-muted/80" },
-                  };
-                  return (
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1">
-                      {activeSocials.map((s) => {
-                        const meta = iconMap[s.key];
-                        if (!meta) return null;
-                        const IconComp = meta.Icon;
-                        return (
-                          <a
-                            key={s.key}
-                            href={s.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={`${s.label}: ${s.handle}`}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-transform hover:scale-110 ${meta.cls}`}
-                          >
-                            <IconComp className="h-4 w-4" />
-                          </a>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
 
               </div>
 
@@ -2382,7 +2381,7 @@ export default function InfluencerDetails() {
 
         {/* MAIN (FULL WIDTH MATCHING BANNER) */}
 
-        <div className="mt-8 space-y-6">
+        <div className="mt-5 space-y-5">
 
             {/* BRAND INFO OR CONNECTED CHANNELS */}
             {isBrand && brandDetails ? (

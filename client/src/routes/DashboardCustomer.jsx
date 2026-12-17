@@ -2052,17 +2052,59 @@ const [submittingVerification, setSubmittingVerification] =
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-0.5 pt-8 sm:pt-14 min-w-0">
-                  <h1 className="font-display text-xl font-bold sm:text-3xl lg:text-4xl flex items-center gap-1.5 sm:gap-2 truncate">
-                    {fullName || profile?.fullName || displayName}
-                    {status === "verified" && (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-500 shadow-xs" title="Verified Brand">
-                        <Check className="h-3 w-3 text-white" strokeWidth={3} />
-                      </span>
-                    )}
-                  </h1>
+                <div className="flex flex-col gap-1 pt-8 sm:pt-14 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <h1 className="font-display text-xl font-bold sm:text-3xl lg:text-4xl flex items-center gap-1.5 sm:gap-2 truncate">
+                      {fullName || profile?.fullName || displayName}
+                      {status === "verified" && (
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-500 shadow-xs" title="Verified Brand">
+                          <Check className="h-3 w-3 text-white" strokeWidth={3} />
+                        </span>
+                      )}
+                    </h1>
+                    {(() => {
+                      const activeSocials = getActiveSocialLinks({
+                        instagramHandle: instaHandle || profile?.instagramHandle,
+                        facebookHandle: fbHandle || profile?.facebookHandle,
+                        linkedinHandle: liHandle || profile?.linkedinHandle,
+                        youtubeHandle: ytHandle || profile?.youtubeHandle,
+                        twitterHandle: twHandle || profile?.twitterHandle,
+                        quoraHandle: quoraHandle || profile?.quoraHandle,
+                      });
+                      if (activeSocials.length === 0) return null;
+                      const iconMap = {
+                        instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                        facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
+                        linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
+                        youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
+                        twitter: { Icon: FaTwitter, cls: "text-foreground bg-muted border-border hover:bg-muted/80" },
+                        quora: { Icon: QuoraIcon, cls: "text-rose-700 bg-rose-500/10 border-rose-500/20 hover:bg-rose-500/20" },
+                      };
+                      return (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {activeSocials.map((s) => {
+                            const meta = iconMap[s.key];
+                            if (!meta) return null;
+                            const IconComp = meta.Icon;
+                            return (
+                              <a
+                                key={s.key}
+                                href={s.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`${s.label}: ${s.handle}`}
+                                className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-110 ${meta.cls}`}
+                              >
+                                <IconComp className="h-3 w-3" />
+                              </a>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
+                  </div>
                   {profile && (category || companySize || website) && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {category && (
                         <Badge variant="secondary" className="rounded-full text-[10px] font-medium">
                           {category}
@@ -2085,46 +2127,6 @@ const [submittingVerification, setSubmittingVerification] =
                       )}
                     </div>
                   )}
-                  {(() => {
-                    const activeSocials = getActiveSocialLinks({
-                      instagramHandle: instaHandle || profile?.instagramHandle,
-                      facebookHandle: fbHandle || profile?.facebookHandle,
-                      linkedinHandle: liHandle || profile?.linkedinHandle,
-                      youtubeHandle: ytHandle || profile?.youtubeHandle,
-                      twitterHandle: twHandle || profile?.twitterHandle,
-                      quoraHandle: quoraHandle || profile?.quoraHandle,
-                    });
-                    if (activeSocials.length === 0) return null;
-                    const iconMap = {
-                      instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
-                      facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
-                      linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
-                      youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
-                      twitter: { Icon: FaTwitter, cls: "text-foreground bg-muted border-border hover:bg-muted/80" },
-                      quora: { Icon: QuoraIcon, cls: "text-rose-700 bg-rose-500/10 border-rose-500/20 hover:bg-rose-500/20" },
-                    };
-                    return (
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                        {activeSocials.map((s) => {
-                          const meta = iconMap[s.key];
-                          if (!meta) return null;
-                          const IconComp = meta.Icon;
-                          return (
-                            <a
-                              key={s.key}
-                              href={s.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={`${s.label}: ${s.handle}`}
-                              className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-transform hover:scale-110 ${meta.cls}`}
-                            >
-                              <IconComp className="h-3.5 w-3.5" />
-                            </a>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
                 </div>
               </div>
 
