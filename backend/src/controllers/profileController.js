@@ -237,26 +237,6 @@ export const getById = async (req, res) => {
       });
     }
 
-    // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
-    const autoFetchPlatforms = [
-      { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
-      { plat: "youtube", hKey: "youtubeHandle", fKey: "youtubeFollowers" },
-      { plat: "facebook", hKey: "facebookHandle", fKey: "facebookFollowers" },
-      { plat: "twitter", hKey: "twitterHandle", fKey: "twitterFollowers" },
-    ];
-    await Promise.all(
-      autoFetchPlatforms.map(async ({ plat, hKey, fKey }) => {
-        const handleVal = req.body[hKey];
-        const followersVal = Number(req.body[fKey] || 0);
-        if (handleVal && String(handleVal).trim() && followersVal <= 0) {
-          const fetched = await fetchPublicFollowers(plat, handleVal);
-          if (fetched !== null && fetched > 0) {
-            req.body[fKey] = fetched;
-          }
-        }
-      })
-    );
-
     const cleanId = id.trim();
     let result;
     if (isUuid(cleanId)) {
