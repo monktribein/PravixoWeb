@@ -3052,12 +3052,43 @@ export default function Messages() {
                   latestText.startsWith("Offer Drafted") ||
                   (latestText.includes("Deliverables:") && latestText.includes("Offer Price:"));
 
+                const parseOfferTotal = (txt) => {
+                  if (!txt) return 0;
+                  const offerLine = txt.match(/(?:Offer Price|Price \/ Type):\s*(.+)/i)?.[1] || "";
+                  if (/barter/i.test(offerLine)) return 0;
+                  const pm = offerLine.match(/₹?([\d,]+)/);
+                  const baseAmt = pm?.[1] ? Number(pm[1].replace(/,/g, "")) || 0 : 0;
+                  const tm = txt.match(/Travelling Expense:\s*₹?([\d,]+)/i)?.[1];
+                  const travelAmt = tm ? Number(tm.replace(/,/g, "")) || 0 : 0;
+                  return baseAmt + travelAmt;
+                };
+
+                const lastDraftedMsg = [...offerMsgs].reverse().find((m) => {
+                  const t = String(m.content || m.text || "");
+                  return t.startsWith("Offer Drafted") || (t.includes("Deliverables:") && t.includes("Offer Price:"));
+                });
+                const creatorOfferTotal =
+                  parseOfferTotal(latestText) ||
+                  parseOfferTotal(String(lastDraftedMsg?.content || lastDraftedMsg?.text || "")) ||
+                  Number(conn?.brandTotal || conn?.proposedAmount || 0);
+                const creatorPravixoFee = creatorOfferTotal > 0 ? Math.round(creatorOfferTotal * 0.2) : 0;
+                const creatorNetAmount = creatorOfferTotal > 0 ? creatorOfferTotal - creatorPravixoFee : 0;
+
                 if (isPendingOffer && !isOfferSender) {
                   return (
                     <div className="mb-1.5 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-foreground">
-                        Offer received — Accept or Revise terms:
-                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[11px] font-semibold text-foreground">
+                          Offer received — Accept or Revise terms:
+                        </span>
+                        {profile?.role === "creator" && creatorOfferTotal > 0 && (
+                          <span className="text-[11px] text-muted-foreground">
+                            Offer: <strong className="text-foreground">₹{creatorOfferTotal.toLocaleString("en-IN")}</strong>{" "}
+                            <span className="text-rose-600 dark:text-rose-400 font-semibold">- 20% Pravixo (-₹{creatorPravixoFee.toLocaleString("en-IN")})</span>{" "}
+                            = <strong className="text-emerald-600 dark:text-emerald-400">Net: ₹{creatorNetAmount.toLocaleString("en-IN")}</strong>
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1.5">
                         <Button
                           type="button"
@@ -3121,9 +3152,18 @@ export default function Messages() {
                 if (isPendingOffer && isOfferSender) {
                   return (
                     <div className="mb-1.5 rounded-xl border border-border/70 bg-secondary/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-muted-foreground">
-                        Offer sent! Waiting for partner to Accept or Revise.
-                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          Offer sent! Waiting for partner to Accept or Revise.
+                        </span>
+                        {profile?.role === "creator" && creatorOfferTotal > 0 && (
+                          <span className="text-[11px] text-muted-foreground">
+                            Offer: <strong className="text-foreground">₹{creatorOfferTotal.toLocaleString("en-IN")}</strong>{" "}
+                            <span className="text-rose-600 dark:text-rose-400 font-semibold">- 20% Pravixo (-₹{creatorPravixoFee.toLocaleString("en-IN")})</span>{" "}
+                            = <strong className="text-emerald-600 dark:text-emerald-400">Net: ₹{creatorNetAmount.toLocaleString("en-IN")}</strong>
+                          </span>
+                        )}
+                      </div>
                       <Button
                         type="button"
                         size="sm"
@@ -3153,19 +3193,28 @@ export default function Messages() {
 
                   return (
                     <div className="mb-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        {isPaid
-                          ? profile?.role === "creator"
-                            ? "✓ Paid to Pravixo — You can start working"
-                            : "✓ Paid to Pravixo — Creator can start working"
-                          : !creatorTermsAccepted
-                          ? profile?.role === "creator"
-                            ? "Offer accepted! Open Agreement & accept Terms & Conditions to proceed."
-                            : "Offer accepted! Waiting for Creator to accept Agreement Terms & Conditions."
-                          : profile?.role === "brand"
-                          ? "Terms & Conditions accepted by Creator! Complete payment to start."
-                          : "Terms accepted! Waiting for Brand payment."}
-                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          {isPaid
+                            ? profile?.role === "creator"
+                              ? "✓ Paid to Pravixo — You can start working"
+                              : "✓ Paid to Pravixo — Creator can start working"
+                            : !creatorTermsAccepted
+                            ? profile?.role === "creator"
+                              ? "Offer accepted! Open Agreement & accept Terms & Conditions to proceed."
+                              : "Offer accepted! Waiting for Creator to accept Agreement Terms & Conditions."
+                            : profile?.role === "brand"
+                            ? "Terms & Conditions accepted by Creator! Complete payment to start."
+                            : "Terms accepted! Waiting for Brand payment."}
+                        </span>
+                        {profile?.role === "creator" && creatorOfferTotal > 0 && (
+                          <span className="text-[11px] text-muted-foreground">
+                            Offer: <strong className="text-foreground">₹{creatorOfferTotal.toLocaleString("en-IN")}</strong>{" "}
+                            <span className="text-rose-600 dark:text-rose-400 font-semibold">- 20% Pravixo (-₹{creatorPravixoFee.toLocaleString("en-IN")})</span>{" "}
+                            = <strong className="text-emerald-700 dark:text-emerald-400">Net Payout: ₹{creatorNetAmount.toLocaleString("en-IN")}</strong>
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1.5">
                         {profile?.role === "brand" && !isPaid && creatorTermsAccepted && (
                           <Button

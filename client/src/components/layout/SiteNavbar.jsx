@@ -213,28 +213,45 @@ export function SiteNavbar() {
             </span>
           </Link>
 
-          {/* Desktop Links */}
-          <nav className="hidden items-center gap-0.5 xl:gap-1 md:flex shrink-0">
+          {/* Desktop Links — Frosted Pill Navbar with Sliding Active Pill & Gradient Border CTA */}
+          <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 rounded-full border border-border/70 bg-card/75 backdrop-blur-xl px-1.5 py-1 shrink-0">
             {links.map((l) => {
               const active = pathname === l.to;
+              const isRolePill = l.label === "Creator" || l.label === "Brand";
+
+              if (isRolePill) {
+                return (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    className="ml-0.5 inline-flex rounded-full p-[1.5px] bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 transition-transform duration-200 hover:scale-[1.03] active:scale-95 shrink-0"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-card/95 px-3 lg:px-3.5 py-1 text-xs lg:text-[13px] font-semibold text-foreground whitespace-nowrap">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse shrink-0" />
+                      <span>{l.label}</span>
+                    </span>
+                  </Link>
+                );
+              }
+
               return (
                 <Link
                   key={l.to}
                   to={l.to}
-                  className={`rounded-full px-2 lg:px-2.5 xl:px-3.5 py-1 lg:py-1.5 text-xs lg:text-[13px] xl:text-sm font-medium transition-colors shrink-0 whitespace-nowrap ${
+                  className={`relative rounded-full px-2.5 lg:px-3 xl:px-3.5 py-1 text-xs lg:text-[13px] font-medium transition-colors shrink-0 whitespace-nowrap ${
                     active
-                      ? "bg-secondary text-foreground font-semibold"
+                      ? "text-foreground font-semibold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {l.label === "Creator" || l.label === "Brand" ? (
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse shrink-0" />
-                      <span>{l.label}</span>
-                    </span>
-                  ) : (
-                    l.label
+                  {active && (
+                    <motion.span
+                      layoutId="navbar-active-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-foreground/[0.08] dark:bg-white/[0.14] -z-10"
+                    />
                   )}
+                  <span className="relative z-10">{l.label}</span>
                 </Link>
               );
             })}
@@ -296,7 +313,7 @@ export function SiteNavbar() {
                 <button
                   type="button"
                   onClick={() => setIsUserDropdownOpen((prev) => !prev)}
-                  className="flex h-8 lg:h-9 items-center gap-1.5 lg:gap-2 rounded-full border border-border bg-card pl-1 pr-2 xl:pr-3 transition-all hover:bg-secondary hover:border-border/80 cursor-pointer shadow-xs focus:outline-none"
+                  className="flex h-8 lg:h-9 items-center gap-1.5 lg:gap-2 rounded-full border border-border bg-card pl-1 pr-2 xl:pr-3 transition-all hover:bg-secondary hover:border-border/80 cursor-pointer focus:outline-none"
                   aria-expanded={isUserDropdownOpen}
                 >
                   <div className="flex items-center gap-1.5">
@@ -327,7 +344,7 @@ export function SiteNavbar() {
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.94, y: -6 }}
                       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute right-0 top-12 z-50 w-64 rounded-3xl border border-border/80 bg-popover/95 backdrop-blur-xl p-2.5 shadow-2xl origin-top-right"
+                      className="absolute right-0 top-12 z-50 w-64 rounded-3xl border border-border/80 bg-popover/95 backdrop-blur-xl p-2.5 origin-top-right"
                     >
                       <div className="px-3 py-2 border-b border-border/50 mb-1.5 flex items-center gap-2.5">
                       <img
@@ -469,7 +486,7 @@ export function SiteNavbar() {
                 <Link to="/register" className="hidden sm:block">
                   <Button
                     size="sm"
-                    className="rounded-full gradient-sunset border-0 text-white shadow-glow hover:opacity-95"
+                    className="rounded-full gradient-sunset border-0 text-white hover:opacity-95"
                   >
                     Get started
                   </Button>
@@ -490,7 +507,7 @@ export function SiteNavbar() {
 
         {/* Push Notification Permission Banner - Exactly flush directly under navbar */}
         {showPushBanner && user && (profile?.role === "creator" || pathname.startsWith("/dashboard/creator")) && (
-          <div className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-2 px-4 shadow-md border-t border-blue-500/20">
+          <div className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-2 px-4 border-t border-blue-500/20">
             <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
                 <span className="bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold">🔔 NEW</span>
@@ -525,7 +542,7 @@ export function SiteNavbar() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="border-t border-border/80 md:hidden bg-popover/95 backdrop-blur-xl overflow-hidden shadow-2xl"
+              className="border-t border-border/80 md:hidden bg-popover/95 backdrop-blur-xl overflow-hidden "
             >
               <div className="mx-auto max-w-7xl p-3.5 space-y-2">
                 {/* User Profile Header Card if logged in */}
@@ -744,9 +761,9 @@ export function SiteNavbar() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-elevated"
+              className="relative w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center "
             >
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full gradient-sunset text-white shadow-glow">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full gradient-sunset text-white ">
                 <LogOut className="h-5 w-5" />
               </div>
               <h3 className="font-display text-lg font-bold text-foreground">
@@ -766,7 +783,7 @@ export function SiteNavbar() {
                 </Button>
                 <Button
                   type="button"
-                  className="min-w-24 rounded-full gradient-sunset border-0 text-white shadow-glow hover:opacity-95 cursor-pointer"
+                  className="min-w-24 rounded-full gradient-sunset border-0 text-white hover:opacity-95 cursor-pointer"
                   onClick={confirmSignOut}
                 >
                   Yes

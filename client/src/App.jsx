@@ -20,6 +20,7 @@ import Connections from "./routes/Connections";
 import Contact from "./routes/Contact";
 import Faq from "./routes/FAQ";
 import Help from "./routes/Help";
+import HowItWorks from "./routes/HowItWorks";
 import InfluencerDetails from "./routes/InfluencerDetails";
 import PortfolioPage from "./routes/PortfolioPage";
 import Login from "./routes/Login";
@@ -108,6 +109,7 @@ function Layout() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/faq" element={<Faq />} />
               <Route path="/help" element={<Help />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
 
               <Route
                 path="/influencer/:id"

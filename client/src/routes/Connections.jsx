@@ -839,6 +839,28 @@ export default function Connections() {
                                 </div>
                               )}
                             </div>
+
+                            {profile?.role === "creator" && price && !isBarter && (() => {
+                              const numMatch = price.match(/₹?([\d,]+)/);
+                              const baseAmt = numMatch?.[1] ? Number(numMatch[1].replace(/,/g, "")) || 0 : 0;
+                              const travelMatch = travel?.match(/₹?([\d,]+)/);
+                              const travelAmt = travelMatch?.[1] ? Number(travelMatch[1].replace(/,/g, "")) || 0 : 0;
+                              const totalOffer = baseAmt + travelAmt;
+                              if (totalOffer <= 0) return null;
+                              const fee20 = Math.round(totalOffer * 0.2);
+                              const netAmt = totalOffer - fee20;
+                              return (
+                                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                                    <span>Offer: <strong className="text-foreground">₹{totalOffer.toLocaleString("en-IN")}</strong></span>
+                                    <span className="text-rose-600 dark:text-rose-400 font-semibold">- 20% Pravixo Fee (-₹{fee20.toLocaleString("en-IN")})</span>
+                                  </div>
+                                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                    Net You Receive: ₹{netAmt.toLocaleString("en-IN")}
+                                  </span>
+                                </div>
+                              );
+                            })()}
                           </div>
                         )}
                       </>
