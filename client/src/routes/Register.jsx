@@ -29,7 +29,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { authApi } from "@/services/authServices";
 import { getGenderAvatar } from "@/utils/avatar";
 import { AvatarPickerModal } from "@/components/avatar/AvatarPickerModal";
-import logoImg from "@/assets/log.png";
+import { PravixoLogo } from "@/components/common/PravixoLogo";
 
 // =====================================================
 // TERMS
@@ -465,11 +465,7 @@ export default function Register() {
     return (
       <div className="relative grid min-h-[calc(100vh-64px)] place-items-center px-4 py-12">
         <div className="w-full max-w-lg rounded-[12px] border border-border bg-card p-8 text-center space-y-5">
-          <img
-            src={logoImg}
-            alt="Pravixo"
-            className="mx-auto h-12 w-auto object-contain dark:bg-white/95 dark:p-1.5 dark:rounded-[10px]"
-          />
+          <PravixoLogo className="mx-auto h-10 w-auto" />
           <div>
             <h2 className="font-display text-2xl font-semibold text-foreground">
               Welcome to Pravixo!

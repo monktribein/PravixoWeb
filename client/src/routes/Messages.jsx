@@ -66,7 +66,7 @@ import { getGenderAvatar } from "../utils/avatar";
 import { useAuth } from "@/components/auth/AuthProvider";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
-import logoImg from "@/assets/log.png";
+import logoImg from "@/assets/pravixo-mark.svg";
 
 const resolveImageUrl = (url) => {
   if (!url || url === "undefined" || url === "null") return null;

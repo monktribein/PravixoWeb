@@ -69,8 +69,11 @@ import {
 } from "@/components/ui/Dialog";
 
 import heroBanner from "@/assets/hero-banner.jpg";
-import pravixoFlow from "@/assets/pravixo-flow.jpeg";
-import logoImg from "@/assets/log.png";
+import { PravixoMark } from "@/components/common/PravixoLogo";
+import { HeroEditorialArt } from "@/components/common/HeroEditorialArt";
+import { PravixoFlowBanner } from "@/components/common/PravixoFlowBanner";
+import laptopImg from "@/assets/bauhaus/laptop.png";
+import cameraImg from "@/assets/bauhaus/camera.png";
 
 
 const CATEGORY_METADATA = {
@@ -999,222 +1002,227 @@ export default function Home() {
         </div>
       )}
 
-      {/* HERO — CLEAN EDITORIAL SPLIT + BENTO SHOWCASE (PRAVIXO COLORS, ZERO SHADOW) */}
-      <section className="relative overflow-hidden pt-8 pb-12 sm:pt-12 sm:pb-14">
+      {/* HERO — BAUHAUS EDITORIAL HERO (MATCHING PRAVIXO BRAND REFERENCE) */}
+      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {(() => {
-            const realCreators = featuredCreators.filter((c) => c.hasRealAvatar);
-            const heroSpotlight = realCreators.find((c) => c.id !== profile?._id) || realCreators[0];
-            const avatarStack = (realCreators.length > 0 ? realCreators : featuredCreators).slice(0, 3);
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
+            {/* LEFT COLUMN: EDITORIAL HEADLINE + SEARCH + CTAS */}
+            <div className="lg:col-span-6 flex flex-col items-start gap-4 pb-2 lg:pb-12">
+              
+              <motion.h1
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="font-display font-bold tracking-tight select-none text-[clamp(2.25rem,4.2vw,3.65rem)] leading-[1.03] text-[#111111] dark:text-[#FDFDFD]"
+              >
+                Find the right{" "}
+                <span className="font-editorial-italic text-[1.14em] text-[#BC1224] font-normal pr-1">
+                  influencers
+                </span>
+                <br />
+                for your Brand in Minutes.
+              </motion.h1>
 
-            return (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                {/* LEFT COLUMN: CLEAN EDITORIAL HEADLINE + SEARCH + CTAS */}
-                <div className="lg:col-span-6 flex flex-col items-start gap-5">
-                
+              <div className="h-1 w-12 bg-[#BC1224]" />
 
-                  <motion.h1
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                    className="font-display font-semibold tracking-tight select-none text-[clamp(2.35rem,4.4vw,3.85rem)] leading-[1.06] text-foreground"
-                  >
-                    Find the right{" "}
-                    <span className="font-editorial-italic text-[1.15em] text-gradient-sunset font-normal pr-1">
-                      influencers
-                    </span>
-                    <br />
-                    for your Brand in Minutes.
-                  </motion.h1>
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.08 }}
+                className="font-editorial-italic max-w-md text-lg sm:text-xl text-[#2C2C2C] dark:text-white/80 leading-snug"
+              >
+                A creative space for meaningful collaborations — direct escrow-protected deals for brands & creators.
+              </motion.p>
 
-                  <motion.p
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.08 }}
-                    className="max-w-lg text-sm sm:text-base text-muted-foreground leading-relaxed"
-                  >
-                    Connect directly with verified creators and vetted brands across every niche for barter collaborations and escrow-protected campaigns.
-                  </motion.p>
+              {/* Search Bar */}
+              <motion.form
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.14 }}
+                onSubmit={handleSearch}
+                className="flex w-full max-w-lg items-center gap-2 rounded-full border border-[#111111]/15 dark:border-border bg-white dark:bg-card p-1.5 pl-4 focus-within:border-[#BC1224] transition-colors mt-1"
+              >
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search creators by niche, location, or 'barter'..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground font-medium min-w-0"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] border-0 px-5 py-2 text-white text-xs font-bold shrink-0 cursor-pointer"
+                >
+                  Search <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Button>
+              </motion.form>
 
-                  {/* Search Bar */}
-                  <motion.form
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.14 }}
-                    onSubmit={handleSearch}
-                    className="flex w-full max-w-xl items-center gap-2 rounded-full border border-border bg-card p-1.5 pl-4 focus-within:border-primary transition-colors"
-                  >
-                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <input
-                      type="text"
-                      placeholder="Search creators by niche, location, handle, or 'barter'..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground font-medium min-w-0"
-                    />
-                    <Button
-                      type="submit"
-                      size="sm"
-                      className="rounded-full gradient-sunset border-0 px-5 py-2 text-white text-xs font-bold shrink-0 cursor-pointer"
-                    >
-                      Search <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                    </Button>
-                  </motion.form>
+              {/* Dual Role CTAs + Protection Links */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.2 }}
+                className="flex flex-wrap items-center gap-2.5 pt-1"
+              >
+                {!user && (
+                  <>
+                    <Link to="/register?role=brand">
+                      <Button size="sm" className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] border-0 text-white text-xs font-bold h-9 px-5 cursor-pointer">
+                        I'm a brand <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                    <Link to="/register?role=creator">
+                      <Button size="sm" variant="outline" className="rounded-full border-[#111111]/20 dark:border-border bg-white/80 dark:bg-card text-foreground text-xs font-bold h-9 px-5 cursor-pointer">
+                        I'm an influencer
+                      </Button>
+                    </Link>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate("/protection-info", { state: { type: "creator" } })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/80 dark:bg-card px-3.5 py-1.5 text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#111111] transition-colors cursor-pointer"
+                >
+                  <Wallet className="h-3.5 w-3.5 text-[#E89609]" />
+                  <span>How do I get paid?</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/protection-info", { state: { type: "brand" } })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/80 dark:bg-card px-3.5 py-1.5 text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#111111] transition-colors cursor-pointer"
+                >
+                  <Shield className="h-3.5 w-3.5 text-[#BC1224]" />
+                  <span>Money protection</span>
+                </button>
+              </motion.div>
+            </div>
 
-                  {/* Dual Role CTAs + Protection Links */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.2 }}
-                    className="flex flex-wrap items-center gap-2.5 pt-1"
-                  >
-                    {!user && (
-                      <>
-                        <Link to="/register?role=brand">
-                          <Button size="sm" className="rounded-full gradient-sunset border-0 text-white text-xs font-bold h-9 px-5 cursor-pointer">
-                            I'm a brand <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                        <Link to="/register?role=creator">
-                          <Button size="sm" variant="outline" className="rounded-full border-border bg-card text-foreground text-xs font-bold h-9 px-5 cursor-pointer">
-                            I'm an influencer
-                          </Button>
-                        </Link>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => navigate("/protection-info", { state: { type: "creator" } })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    >
-                      <Wallet className="h-3.5 w-3.5 text-amber-500" />
-                      <span>How do I get paid?</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate("/protection-info", { state: { type: "brand" } })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    >
-                      <Shield className="h-3.5 w-3.5 text-primary" />
-                      <span>Money protection</span>
-                    </button>
-                  </motion.div>
+            {/* RIGHT COLUMN: BAUHAUS EDITORIAL ILLUSTRATION */}
+            <div className="lg:col-span-6 flex items-end justify-end">
+              <HeroEditorialArt className="w-full max-w-[360px] sm:max-w-[500px] lg:max-w-[600px] ml-auto h-auto" />
+            </div>
+          </div>
+
+          {/* BOTTOM HERO EDITORIAL STRIP: WHAT YOU CAN DO + HOW IT WORKS TIMELINE */}
+          <div className="border-t border-[#111111]/15 dark:border-white/15 py-5 sm:py-7 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
+            {/* For Brands */}
+            <div
+              onClick={() => navigate("/browse?role=creator")}
+              className="lg:col-span-4 flex items-center justify-between gap-3 lg:pr-6 lg:border-r lg:border-[#111111]/15 dark:lg:border-white/15 cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="shrink-0">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2C2C2C] dark:text-white/60 block mb-0.5">
+                    What You Can Do
+                  </span>
+                  <img
+                    src={laptopImg}
+                    alt="For Brands"
+                    className="w-20 h-16 sm:w-24 sm:h-20 object-contain mix-blend-multiply dark:mix-blend-normal group-hover:scale-105 transition-transform"
+                  />
                 </div>
-
-                {/* RIGHT COLUMN: COMPACT BENTO SHOWCASE (REAL PHOTO + METRICS + NICHE PILLS) */}
-                <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Top Wide Feature Card: Real Photo Creator or Studio Banner */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.14 }}
-                    whileHover={{ y: -3 }}
-                    onClick={() =>
-                      heroSpotlight
-                        ? handleProfileCardClick(heroSpotlight.id, heroSpotlight.role)
-                        : navigate("/browse?role=creator")
-                    }
-                    className="sm:col-span-2 relative h-56 sm:h-60 rounded-[12px] overflow-hidden border border-border bg-muted cursor-pointer group"
-                  >
-                    <img
-                      src={heroSpotlight?.avatar || heroBanner}
-                      alt={heroSpotlight?.name || "Pravixo Creators"}
-                      className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                    <div className="absolute bottom-4 left-4 right-4 text-white flex items-end justify-between gap-3">
-                      <div className="min-w-0">
-                        <span className="inline-block rounded-full bg-white/20 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider mb-1">
-                          {heroSpotlight ? "Creator Spotlight" : "Pravixo Talent"}
-                        </span>
-                        <p className="font-display text-base sm:text-lg font-bold truncate">
-                          {heroSpotlight?.name || "Verified Indian Creators"}
-                        </p>
-                        <p className="text-xs text-white/80 truncate">
-                          {heroSpotlight?.category || "Fashion, Lifestyle & Tech"} {heroSpotlight?.location ? `· ${heroSpotlight.location}` : ""}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-full gradient-sunset px-3.5 py-1.5 text-xs font-bold text-white shrink-0">
-                        {heroSpotlight ? "View Profile" : "Browse"} <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                  </motion.div>
-
-                  {/* Bottom Left Card: 24h Escrow + Creator Stack */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.2 }}
-                    whileHover={{ y: -3 }}
-                    onClick={() => navigate("/how-it-works?role=creator")}
-                    className="rounded-[12px] border border-border bg-card p-5 flex flex-col justify-between cursor-pointer hover:border-primary/40 transition-colors"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-2xl font-bold text-foreground">24h</span>
-                      <span className="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-[10px] font-bold">
-                        Escrow Lock
-                      </span>
-                    </div>
-                    <p className="text-xs font-semibold text-foreground mt-2">
-                      Fast & Protected Payouts
-                    </p>
-                    <div className="mt-3 flex items-center gap-2">
-                      <div className="flex -space-x-2">
-                        {avatarStack.map((av) => (
-                          <img
-                            key={av.id}
-                            src={av.avatar}
-                            alt={av.name}
-                            className="h-7 w-7 rounded-full object-cover border-2 border-background"
-                          />
-                        ))}
-                      </div>
-                      <span className="text-[11px] text-muted-foreground font-medium">
-                        Verified talent
-                      </span>
-                    </div>
-                  </motion.div>
-
-                  {/* Bottom Right Card: Dark Contrast Niche Pills */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.24 }}
-                    className="rounded-[12px] border border-border bg-foreground text-background dark:bg-card dark:text-foreground p-5 flex flex-col justify-between"
-                  >
-                    <div>
-                      <span className="font-display text-2xl font-bold">
-                        {liveCreators.length > 0 ? `${liveCreators.length}+` : "100%"}
-                      </span>
-                      <p className="text-[11px] opacity-80 mt-0.5">
-                        Creators across top niches
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-3">
-                      {[
-                        { label: "Fashion", cls: "bg-pink-400 text-zinc-900 -rotate-2" },
-                        { label: "Tech", cls: "bg-violet-400 text-zinc-900 rotate-2" },
-                        { label: "Food & Dining", cls: "bg-amber-300 text-zinc-900 -rotate-1" },
-                        { label: "Beauty", cls: "bg-rose-300 text-zinc-900 rotate-1" },
-                      ].map((pill) => (
-                        <button
-                          key={pill.label}
-                          type="button"
-                          onClick={() => navigate(`/browse?category=${encodeURIComponent(pill.label)}`)}
-                          className={cn(
-                            "px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer hover:scale-105 transition-transform",
-                            pill.cls
-                          )}
-                        >
-                          {pill.label}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
+                <div className="min-w-0">
+                  <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
+                    For Brands
+                  </h3>
+                  <div className="h-0.5 w-6 bg-[#BC1224] my-1" />
+                  <p className="text-xs text-[#2C2C2C] dark:text-white/75 leading-snug">
+                    Find the right creators, launch campaigns, and bring ideas to life.
+                  </p>
                 </div>
               </div>
-            );
-          })()}
+              <ArrowRight className="h-4 w-4 text-[#111111]/60 dark:text-white/60 lg:hidden shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+
+            {/* For Creators */}
+            <div
+              onClick={() => navigate("/how-it-works?role=creator")}
+              className="lg:col-span-4 flex items-center justify-between gap-3 pt-4 border-t border-[#111111]/12 dark:border-white/12 lg:pt-0 lg:border-t-0 lg:pr-6 lg:border-r lg:border-[#111111]/15 dark:lg:border-white/15 cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <img
+                  src={cameraImg}
+                  alt="For Creators"
+                  className="w-20 h-16 sm:w-24 sm:h-20 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal group-hover:scale-105 transition-transform"
+                />
+                <div className="min-w-0">
+                  <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
+                    For Creators
+                  </h3>
+                  <div className="h-0.5 w-6 bg-[#BC1224] my-1" />
+                  <p className="text-xs text-[#2C2C2C] dark:text-white/75 leading-snug">
+                    Showcase your work, explore opportunities, and collaborate with leading brands.
+                  </p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#111111]/60 dark:text-white/60 lg:hidden shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+
+            {/* How It Works Mini Timeline */}
+            <div className="lg:col-span-4 pt-4 border-t border-[#111111]/12 dark:border-white/12 lg:pt-0 lg:border-t-0">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#111111] dark:text-white block">
+                How It Works
+              </span>
+              <div className="h-[2.5px] w-7 bg-[#BC1224] mt-1 mb-3.5" />
+              <div className="flex items-start justify-between">
+                {["Discover", "Connect", "Negotiate", "Create", "Review", "Approve\nComplete"].map((step, idx, arr) => (
+                  <div key={step} className="contents">
+                    <div className="relative z-10 flex flex-col items-center text-center gap-1.5 shrink-0">
+                      <span className="h-3 w-3 rounded-full bg-[#111111] dark:bg-[#E89609]" />
+                      <span className="text-[7.5px] sm:text-[8.5px] font-bold uppercase tracking-tight text-[#111111] dark:text-white/85 whitespace-pre-line leading-tight">
+                        {step}
+                      </span>
+                    </div>
+                    {idx < arr.length - 1 && (
+                      <div className="relative flex-1 flex items-center justify-center mt-[5px] -mx-1">
+                        <div className="h-[1.5px] w-full bg-[#111111] dark:bg-white/50" />
+                        <svg
+                          viewBox="0 0 8 8"
+                          className="absolute h-2.5 w-2.5 fill-[#111111] dark:fill-[#E89609]"
+                          aria-hidden="true"
+                        >
+                          <path d="M1 0.5L7 4L1 7.5L2.6 4Z" />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM HERO STRIP: READY TO COLLABORATE? (FULL-WIDTH CORNER WAVES) */}
+        <div className="relative w-full border-t border-[#111111]/15 dark:border-white/15 py-6 sm:py-7 overflow-hidden">
+          <div className="pointer-events-none hidden sm:block absolute -left-10 -bottom-10 h-28 w-44 rounded-tr-full bg-[#BC1224]" />
+          <div className="pointer-events-none hidden sm:block absolute -right-10 -bottom-10 h-28 w-44 rounded-tl-full bg-[#E89609]" />
+
+          <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+            <span className="font-editorial-italic text-2xl sm:text-3xl text-[#111111] dark:text-white">
+              Ready to collaborate?
+            </span>
+            <div className="flex items-center gap-3">
+              <Link to={!user ? "/register?role=brand" : "/browse?role=creator"}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full border-[#111111]/55 dark:border-white/30 bg-transparent text-[#111111] dark:text-white text-xs font-semibold h-9 px-6 hover:bg-black/5 cursor-pointer"
+                >
+                  I&apos;m a Brand
+                </Button>
+              </Link>
+              <Link to={!user ? "/register?role=creator" : "/browse?role=brand"}>
+                <Button
+                  size="sm"
+                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] border-0 text-white text-xs font-semibold h-9 px-6 cursor-pointer"
+                >
+                  I&apos;m a Creator
+                </Button>
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1297,11 +1305,11 @@ export default function Home() {
                     >
                       <Link
                         to={`/browse?category=${encodeURIComponent(c.name)}`}
-                        className="group flex items-center justify-between gap-2.5 p-3.5 rounded-[10px] bg-muted/40 hover:bg-card border border-transparent hover:border-border/80 transition-all "
+                        className="group flex items-center justify-between gap-2.5 p-3.5 rounded-[10px] bg-[#F6ECE3]/80 dark:bg-[#1A1A1A] hover:bg-[#F6ECE3] dark:hover:bg-[#222222] border border-[#E6DACD] dark:border-border/80 hover:border-primary/60 transition-all"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className={cn("inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 transition-transform duration-300 group-hover:scale-110", accent.tile)}>
-                            <IconComp className="h-4 w-4" strokeWidth={1.9} />
+                          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 bg-white dark:bg-[#2A2A2A] border border-[#E6DACD] dark:border-border text-[#111111] dark:text-[#FDFDFD] transition-transform duration-300 group-hover:scale-110">
+                            <IconComp className="h-4 w-4" strokeWidth={2} />
                           </span>
                           <div className="min-w-0">
                             <p className="font-display text-sm font-bold text-foreground truncate">
@@ -1532,17 +1540,17 @@ export default function Home() {
               type="button"
               onClick={() => brandsApi?.scrollPrev()}
               aria-label="Previous brands"
-              className="hidden sm:flex absolute left-0 top-1.5 bottom-1.5 z-20 w-10 items-center justify-center rounded-l-[10px] bg-black/45 hover:bg-black/75 text-white opacity-0 group-hover/rail:opacity-100 transition-opacity cursor-pointer"
+              className="hidden sm:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => brandsApi?.scrollNext()}
               aria-label="Next brands"
-              className="hidden sm:flex absolute right-0 top-1.5 bottom-1.5 z-20 w-10 items-center justify-center rounded-r-[10px] bg-black/45 hover:bg-black/75 text-white opacity-0 group-hover/rail:opacity-100 transition-opacity cursor-pointer"
+              className="hidden sm:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-4 w-4" />
             </button>
 
             <Carousel
@@ -1659,17 +1667,17 @@ export default function Home() {
               type="button"
               onClick={() => creatorsApi?.scrollPrev()}
               aria-label="Previous creators"
-              className="hidden sm:flex absolute left-0 top-1.5 bottom-1.5 z-20 w-10 items-center justify-center rounded-l-[10px] bg-black/45 hover:bg-black/75 text-white opacity-0 group-hover/rail:opacity-100 transition-opacity cursor-pointer"
+              className="hidden sm:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => creatorsApi?.scrollNext()}
               aria-label="Next creators"
-              className="hidden sm:flex absolute right-0 top-1.5 bottom-1.5 z-20 w-10 items-center justify-center rounded-r-[10px] bg-black/45 hover:bg-black/75 text-white opacity-0 group-hover/rail:opacity-100 transition-opacity cursor-pointer"
+              className="hidden sm:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-4 w-4" />
             </button>
 
             <Carousel
@@ -1763,16 +1771,27 @@ export default function Home() {
       {/* =========================
           PRAVIXO FLOW — INTERACTIVE ROLE SWITCHER (MIRAO HOW IT WORKS)
       ========================= */}
-      <motion.section
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 pt-8 border-t border-border/60"
-      >
+      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#171717] py-14 sm:py-16 border-y border-[#E89609]/25">
+        {/* Decorative Bauhaus shapes attached directly to website sides */}
+        <div className="pointer-events-none hidden md:block">
+          <div className="absolute -left-10 top-1/2 -translate-y-8 h-28 w-20 rounded-r-full bg-[#BC1224]" />
+          <div className="absolute left-0 top-1/2 translate-y-16 h-14 w-10 bg-[#E89609]" />
+          <div className="absolute -right-10 top-1/2 -translate-y-10 h-28 w-20 rounded-l-full bg-[#111111] dark:bg-white/15" />
+          <div className="absolute right-0 top-1/2 translate-y-14 h-14 w-10 bg-[#E89609]" />
+          <div className="absolute -left-8 -bottom-10 h-24 w-32 rounded-tr-full bg-[#111111] dark:bg-white/10" />
+          <div className="absolute left-20 bottom-4 h-7 w-7 rounded-full bg-[#BC1224]" />
+          <div className="absolute -right-8 -bottom-10 h-24 w-32 rounded-tl-full bg-[#E89609]" />
+        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+        >
         <div className="text-center max-w-2xl mx-auto mb-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary mb-3">
-            <Sparkles className="h-3 w-3" /> How It Works
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary mb-3">
+            <PravixoMark className="h-3.5 w-auto" /> How It Works
           </span>
           <h2 className="font-display text-3xl font-semibold sm:text-4xl text-foreground">
             How Pravixo{" "}
@@ -1782,7 +1801,7 @@ export default function Home() {
             Secure. Transparent. Trusted — tailored workflows for both creators and brands.
           </p>
 
-          <div className="mt-5 inline-flex items-center p-1 rounded-full bg-muted/60 border border-border">
+          <div className="mt-5 inline-flex items-center p-1 rounded-full bg-card border border-border">
             <button
               type="button"
               onClick={() => setHowItWorksTab("creator")}
@@ -1839,9 +1858,9 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.06 }}
                 whileHover={{ y: -4 }}
-                className="rounded-[10px] border border-border/70 bg-card p-5 "
+                className="rounded-[10px] border border-[#E89609]/25 bg-card p-5"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] gradient-sunset text-white font-display text-xs font-bold mb-3">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#E89609] text-[#111111] font-display text-xs font-bold mb-3">
                   {step.num}
                 </span>
                 <h3 className="font-display text-sm sm:text-base font-bold text-foreground">
@@ -1855,17 +1874,7 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
 
-        <motion.div
-          whileHover={{ scale: 1.01 }}
-          transition={{ duration: 0.35 }}
-          className="overflow-hidden rounded-[12px] border border-border bg-card "
-        >
-          <img
-            src={pravixoFlow}
-            alt="Pravixo Flow"
-            className="w-full object-cover"
-          />
-        </motion.div>
+        <PravixoFlowBanner />
         <div className="mt-5 text-center">
           <Link
             to={`/how-it-works?role=${howItWorksTab}`}
@@ -1875,33 +1884,36 @@ export default function Home() {
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-      </motion.section>
+        </motion.div>
+      </section>
 
       {/* =========================
-          SUNSET BENEFITS SHOWCASE (MIRAO VIBRANT SECTION IN PRAVIXO COLORS)
+          BENEFITS SHOWCASE — FULL-WIDTH SOLID EDITORIAL BAND (NO CARDS, NO GRADIENT)
       ========================= */}
-      <motion.section
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.55 }}
-        className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8"
-      >
-        <div className="rounded-[12px] gradient-sunset p-8 sm:p-12 text-white relative overflow-hidden">
-          <div className="relative z-10 text-center max-w-2xl mx-auto mb-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider mb-3">
-              <ShieldCheck className="h-3.5 w-3.5" /> Built for Real Collaborations
-            </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-extrabold">
-              Why Creators & Brands Choose Pravixo
-            </h2>
-            <div className="mt-5 inline-flex items-center p-1 rounded-full bg-black/20 backdrop-blur-md">
+      <section className="w-full bg-[#0F0F0F] text-[#FDFDFD] py-16 sm:py-20">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55 }}
+          className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-white/15">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#E89609] mb-3">
+                <ShieldCheck className="h-3.5 w-3.5" /> Built for Real Collaborations
+              </span>
+              <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#FDFDFD]">
+                Why Creators & Brands Choose Pravixo
+              </h2>
+            </div>
+            <div className="inline-flex items-center p-1 rounded-full bg-white/10 border border-white/15 shrink-0 self-start md:self-auto">
               <button
                 type="button"
                 onClick={() => setBenefitsTab("creator")}
                 className={cn(
                   "px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer",
-                  benefitsTab === "creator" ? "bg-white text-zinc-900" : "text-white/80 hover:text-white"
+                  benefitsTab === "creator" ? "bg-[#BC1224] text-[#FDFDFD]" : "text-white/75 hover:text-white"
                 )}
               >
                 Creator Benefits
@@ -1911,7 +1923,7 @@ export default function Home() {
                 onClick={() => setBenefitsTab("brand")}
                 className={cn(
                   "px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer",
-                  benefitsTab === "brand" ? "bg-white text-zinc-900" : "text-white/80 hover:text-white"
+                  benefitsTab === "brand" ? "bg-[#BC1224] text-[#FDFDFD]" : "text-white/75 hover:text-white"
                 )}
               >
                 Brand Benefits
@@ -1926,7 +1938,7 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
-              className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+              className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0 lg:divide-x lg:divide-white/15"
             >
               {(benefitsTab === "creator"
                 ? [
@@ -1947,17 +1959,22 @@ export default function Home() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.05 }}
-                  whileHover={{ y: -4 }}
-                  className="rounded-[10px] bg-white/12 backdrop-blur-md border border-white/20 p-5"
+                  className={cn(
+                    "pt-4 sm:pt-0 border-t border-white/15 sm:border-t-0",
+                    idx === 0 ? "lg:pr-8" : idx === 3 ? "lg:pl-8" : "lg:px-8"
+                  )}
                 >
-                  <h3 className="font-display text-sm font-bold text-white">{b.title}</h3>
-                  <p className="mt-1.5 text-xs text-white/80 leading-relaxed">{b.desc}</p>
+                  <span className="text-[11px] font-bold tracking-widest text-[#E89609] tabular-nums">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-2 font-display text-base font-bold text-[#FDFDFD]">{b.title}</h3>
+                  <p className="mt-2 text-xs sm:text-sm text-white/70 leading-relaxed">{b.desc}</p>
                 </motion.div>
               ))}
             </motion.div>
           </AnimatePresence>
-        </div>
-      </motion.section>
+        </motion.div>
+      </section>
 
       {/* =========================
           FAQ — CLEAN EDITORIAL GALLERY TICA STYLE
@@ -2066,74 +2083,64 @@ export default function Home() {
       </section>
 
       {/* =========================
-          CTA
+          CTA — FULL-WIDTH SOLID CRIMSON BAND
       ========================= */}
-      <motion.section
-        initial={{ opacity: 0, scale: 0.96, y: 24 }}
-        whileInView={{ opacity: 1, scale: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8"
-      >
-        <div className="relative overflow-hidden rounded-[12px] gradient-sunset p-10 text-center text-white sm:p-16">
-          <div
-            className="absolute inset-0 opacity-30 mix-blend-overlay"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 20% 20%, white, transparent 40%), radial-gradient(circle at 80% 60%, white, transparent 40%)",
-            }}
-          />
+      <section className="w-full bg-[#BC1224] text-[#FDFDFD] py-16 sm:py-20">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8"
+        >
+          <h2 className="font-display text-3xl font-bold sm:text-5xl">
+            Ready to launch your next campaign?
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-white/85">
+            Join thousands of brands and creators using Pravixo to grow together.
+          </p>
 
-          <div className="relative">
-            <h2 className="font-display text-3xl font-bold sm:text-5xl">
-              Ready to launch your next campaign?
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-white/80">
-              Join thousands of brands and creators using Pravixo to grow together.
-            </p>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              {!user ? (
-                <Link to="/register">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="rounded-full border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-                  >
-                    Start free
-                  </Button>
-                </Link>
-              ) : (
-                <Link
-                  to={
-                    profile?.role === "creator"
-                      ? "/dashboard/influencer"
-                      : "/dashboard/customer"
-                  }
-                >
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="rounded-full border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-                  >
-                    Go to Dashboard
-                  </Button>
-                </Link>
-              )}
-
-              <Link to="/browse">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {!user ? (
+              <Link to="/register">
                 <Button
                   size="lg"
                   variant="outline"
-                  className="rounded-full border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                  className="rounded-full border-white/40 bg-white text-[#111111] font-semibold hover:bg-white/90 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
-                  Explore creators
+                  Start free
                 </Button>
               </Link>
-            </div>
+            ) : (
+              <Link
+                to={
+                  profile?.role === "creator"
+                    ? "/dashboard/influencer"
+                    : "/dashboard/customer"
+                }
+              >
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full border-white/40 bg-white text-[#111111] font-semibold hover:bg-white/90 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  Go to Dashboard
+                </Button>
+              </Link>
+            )}
+
+            <Link to="/browse">
+              <Button
+                size="lg"
+                variant="outline"
+                className="rounded-full border-white/40 bg-transparent text-white hover:bg-white/15 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                Explore creators
+              </Button>
+            </Link>
           </div>
-        </div>
-      </motion.section>
+        </motion.div>
+      </section>
 
 
 

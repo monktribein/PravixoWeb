@@ -26,7 +26,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import logoImg from "@/assets/log.png";
+import { PravixoLogo } from "@/components/common/PravixoLogo";
 import { NotificationBell } from "./NotificationBell";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -195,22 +195,15 @@ export function SiteNavbar() {
   return (
     <>
       <header
-        className={`fixed top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 z-50 w-full border-b border-[#111111]/12 dark:border-white/10 bg-[#F6ECE3]/95 dark:bg-[#141414]/95 backdrop-blur-xl transition-transform duration-300 ease-in-out ${
           isNavVisible ? "translate-y-0" : "-translate-y-full"
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-4 lg:px-6 xl:px-8">
           
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 shrink-0 mr-1.5 lg:mr-3 xl:mr-4">
-            <img
-              src={logoImg}
-              alt="Pravixo"
-              className="h-8 w-auto object-contain dark:bg-white/90 dark:p-0.5 dark:rounded-md"
-            />
-            <span className="font-display text-base lg:text-lg font-bold tracking-tight text-foreground dark:text-white">
-              Pravixo
-            </span>
+          <Link to="/" className="flex items-center shrink-0 mr-1.5 lg:mr-3 xl:mr-4">
+            <PravixoLogo className="h-7 lg:h-8 w-auto" />
           </Link>
 
           {/* Desktop Links — Frosted Pill Navbar with Sliding Active Pill & Gradient Border CTA */}
@@ -224,7 +217,7 @@ export function SiteNavbar() {
                   <Link
                     key={l.to}
                     to={l.to}
-                    className="ml-0.5 inline-flex rounded-full p-[1.5px] bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 transition-transform duration-200 hover:scale-[1.03] active:scale-95 shrink-0"
+                    className="ml-0.5 inline-flex rounded-full p-[1.5px] bg-[#BC1224] transition-transform duration-200 hover:scale-[1.03] active:scale-95 shrink-0"
                   >
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-card/95 px-3 lg:px-3.5 py-1 text-xs lg:text-[13px] font-semibold text-foreground whitespace-nowrap">
                       <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse shrink-0" />
