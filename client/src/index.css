@@ -164,25 +164,24 @@
 
   --border: oklch(1 0 0 / 0.1);
   --input: oklch(1 0 0 / 0.12);
-  --ring: oklch(0.75 0.2 45);
+  --ring: #BC1224;
 
   --gradient-sunset: linear-gradient(
-    135deg,
-    oklch(0.72 0.2 45) 0%,
-    oklch(0.62 0.24 350) 50%,
-    oklch(0.55 0.22 290) 100%
+    0deg,
+    #7A2010 0%,
+    #7A2010 100%
   );
 
   --gradient-warm: linear-gradient(
-    135deg,
-    oklch(0.78 0.17 70) 0%,
-    oklch(0.7 0.2 45) 100%
+    0deg,
+    #E89609 0%,
+    #E89609 100%
   );
 
   --gradient-pink: linear-gradient(
-    135deg,
-    oklch(0.65 0.24 350) 0%,
-    oklch(0.55 0.22 290) 100%
+    0deg,
+    #7A2010 0%,
+    #7A2010 100%
   );
 
   --gradient-glass: linear-gradient(
@@ -191,8 +190,8 @@
     oklch(1 0 0 / 0.02)
   );
 
-  --shadow-glow: 0 20px 60px -20px oklch(0.7 0.2 45 / 0.5);
-  --shadow-pink: 0 20px 60px -20px oklch(0.62 0.24 350 / 0.5);
+  --shadow-glow: none;
+  --shadow-pink: none;
   --shadow-soft: 0 4px 24px -4px oklch(0 0 0 / 0.4);
   --shadow-elevated: 0 24px 48px -16px oklch(0 0 0 / 0.6);
 

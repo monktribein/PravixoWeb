@@ -27,6 +27,7 @@ import {
   processProjectPayoutWithReferral,
   reversePayoutAndReferralCommission,
 } from "../services/referralService.js";
+import { sendProfileStatusEmail } from "../services/emailService.js";
 
 // =====================================================
 // AGGREGATE STATS
@@ -246,6 +247,13 @@ export const deleteProfile = async (req, res) => {
     const { reason, permanent } = req.body || {};
     const isPermanent = permanent === true || permanent === "true" || req.query?.permanent === "true";
 
+    const existingRes = await query(
+      `SELECT id, full_name, email, role FROM profiles WHERE id::text = $1`,
+      [id]
+    );
+    const targetProfile = existingRes.rows[0];
+    const frontendOrigin = req.headers?.origin || null;
+
     if (isPermanent) {
       const convRes = await query(
         `SELECT id FROM conversations WHERE creator_id::text = $1 OR brand_id::text = $1 OR admin_id::text = $1`,
@@ -272,6 +280,17 @@ export const deleteProfile = async (req, res) => {
       await query(`DELETE FROM notifications WHERE recipient_id::text = $1 OR sender_id::text = $1`, [id]).catch(() => {});
       await query(`DELETE FROM profiles WHERE id::text = $1`, [id]);
 
+      if (targetProfile?.email) {
+        sendProfileStatusEmail({
+          email: targetProfile.email,
+          fullName: targetProfile.full_name,
+          role: targetProfile.role,
+          action: "deleted",
+          reason: reason || "Violation of platform terms.",
+          frontendOrigin,
+        }).catch((err) => console.error("Delete profile email error:", err.message));
+      }
+
       return res.status(200).json({
         success: true,
         permanent: true,
@@ -293,6 +312,17 @@ export const deleteProfile = async (req, res) => {
        VALUES ($1, $2, 'account_deleted', $3, NOW())`,
       [id, senderId, `Your account has been deleted. Reason: ${reason || "Violation of platform terms."}`]
     ).catch(() => {});
+
+    if (targetProfile?.email) {
+      sendProfileStatusEmail({
+        email: targetProfile.email,
+        fullName: targetProfile.full_name,
+        role: targetProfile.role,
+        action: "deleted",
+        reason: reason || "Violation of platform terms.",
+        frontendOrigin,
+      }).catch((err) => console.error("Soft delete profile email error:", err.message));
+    }
 
     return res.status(200).json({
       success: true,
@@ -407,6 +437,17 @@ export const updateVerificationStatus = async (req, res) => {
           body: rejText,
           url: userDashboardUrl,
         }).catch((err) => console.error("Verification reject push error:", err.message));
+
+        if (profile.email) {
+          sendProfileStatusEmail({
+            email: profile.email,
+            fullName: profile.fullName,
+            role: profile.role,
+            action: "rejected",
+            reason: rejectReason || "Does not meet guidelines.",
+            frontendOrigin: req.headers?.origin || null,
+          }).catch((err) => console.error("Verification reject email error:", err.message));
+        }
       } else if (status === "verified") {
         const appText = `Congratulations! Your ${profile.role === "creator" ? "Creator" : "Brand"} profile has been verified. 🎉`;
         await query(
@@ -420,6 +461,16 @@ export const updateVerificationStatus = async (req, res) => {
           body: appText,
           url: userDashboardUrl,
         }).catch((err) => console.error("Verification approve push error:", err.message));
+
+        if (profile.email) {
+          sendProfileStatusEmail({
+            email: profile.email,
+            fullName: profile.fullName,
+            role: profile.role,
+            action: "approved",
+            frontendOrigin: req.headers?.origin || null,
+          }).catch((err) => console.error("Verification approve email error:", err.message));
+        }
 
         if (profile.role === "creator") {
           try {

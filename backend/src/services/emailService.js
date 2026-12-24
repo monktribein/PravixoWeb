@@ -240,3 +240,113 @@ export const notifyCreatorsAboutNewCampaign = async ({ campaign, brand, frontend
     console.error("[EmailService] notifyCreatorsAboutNewCampaign error:", error);
   }
 };
+
+/**
+ * Send follow-up email when a Creator or Brand profile is approved, rejected, or deleted
+ */
+export const sendProfileStatusEmail = async ({
+  email,
+  fullName,
+  role = "creator",
+  action, // "approved" | "rejected" | "deleted"
+  reason = "",
+  frontendOrigin = null,
+}) => {
+  try {
+    if (!email || !["approved", "rejected", "deleted"].includes(action)) return;
+
+    const frontendUrl = (frontendOrigin || process.env.FRONTEND_URL || "https://pravixo.com").replace(/\/$/, "");
+    const roleLabel = role === "brand" ? "Brand" : "Creator";
+    const displayName = fullName || roleLabel;
+    const dashboardPath = role === "brand" ? "/dashboard/customer" : "/dashboard/influencer";
+
+    const config = {
+      approved: {
+        subject: `Your Pravixo ${roleLabel} profile has been approved!`,
+        badge: "Profile Approved",
+        accent: "#16A34A",
+        heading: `Welcome aboard, ${displayName}!`,
+        message:
+          role === "brand"
+            ? "Great news! Your Brand profile has been verified and approved by our team. You can now discover verified creators, launch campaigns, and start collaborating with escrow protection."
+            : "Great news! Your Creator profile has been verified and approved by our team. Brands can now discover your profile, send collaboration offers, and book you directly.",
+        ctaLabel: "Open Your Dashboard →",
+        ctaUrl: `${frontendUrl}${dashboardPath}`,
+      },
+      rejected: {
+        subject: `Action needed: Your Pravixo ${roleLabel} verification update`,
+        badge: "Verification Update",
+        accent: "#E89609",
+        heading: `Verification update for ${displayName}`,
+        message:
+          "Your profile verification request was not approved at this time. Please review the reason below, update your profile details, and resubmit for review.",
+        ctaLabel: "Update & Resubmit →",
+        ctaUrl: `${frontendUrl}${dashboardPath}`,
+      },
+      deleted: {
+        subject: `Your Pravixo ${roleLabel} account has been deleted`,
+        badge: "Account Notice",
+        accent: "#BC1224",
+        heading: `Account removal notice`,
+        message:
+          `Your Pravixo ${roleLabel} profile has been deleted by an administrator. If you believe this was a mistake or need further assistance, please reach out to our support team.`,
+        ctaLabel: "Contact Support →",
+        ctaUrl: `${frontendUrl}/contact`,
+      },
+    }[action];
+
+    const reasonHtml = reason
+      ? `<div style="background:#FFFFFF;border:1px solid #E5DDD3;border-left:4px solid ${config.accent};border-radius:8px;padding:14px 16px;margin:18px 0;">
+           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#666666;margin-bottom:4px;">Reason / Note</div>
+           <div style="font-size:14px;color:#111111;line-height:1.5;">${String(reason).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+         </div>`
+      : "";
+
+    const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${config.subject}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F6ECE3;font-family:'Work Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111111;">
+  <div style="max-width:580px;margin:28px auto;background:#FDFDFD;border:1px solid #E5DDD3;border-radius:12px;overflow:hidden;">
+    <div style="background:#111111;padding:24px 28px;border-bottom:4px solid #BC1224;">
+      <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#FDFDFD;">PRAVIXO</div>
+      <div style="display:inline-block;margin-top:8px;background:${config.accent};color:#FDFDFD;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;padding:4px 10px;border-radius:999px;">
+        ${config.badge}
+      </div>
+    </div>
+    <div style="padding:28px;">
+      <h1 style="margin:0 0 12px 0;font-size:22px;font-weight:700;color:#111111;">${config.heading}</h1>
+      <p style="margin:0 0 16px 0;font-size:14px;line-height:1.65;color:#2C2C2C;">
+        ${config.message}
+      </p>
+      ${reasonHtml}
+      <div style="margin:24px 0 8px 0;">
+        <a href="${config.ctaUrl}" target="_blank" style="display:inline-block;background:#BC1224;color:#FDFDFD;text-decoration:none;font-size:14px;font-weight:700;padding:12px 24px;border-radius:999px;">
+          ${config.ctaLabel}
+        </a>
+      </div>
+    </div>
+    <div style="background:#F6ECE3;padding:16px 28px;border-top:1px solid #E5DDD3;font-size:12px;color:#555555;">
+      This is an automated follow-up email from Pravixo regarding your ${roleLabel.toLowerCase()} profile.
+    </div>
+  </div>
+</body>
+</html>`.trim();
+
+    const text = `${config.heading}\n\n${config.message}${reason ? `\n\nReason: ${reason}` : ""}\n\n${config.ctaUrl}`;
+
+    return await sendEmail({
+      to: email,
+      subject: config.subject,
+      html,
+      text,
+      origin: frontendOrigin,
+    });
+  } catch (error) {
+    console.error(`[EmailService] sendProfileStatusEmail (${action}) error:`, error.message);
+  }
+};

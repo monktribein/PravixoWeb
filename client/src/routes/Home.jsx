@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -46,7 +46,7 @@ import {
   CarouselItem,
 } from "@/components/ui/Carousel";
 import { Marquee } from "@/components/ui/Marquee";
-import { motion, AnimatePresence, useScroll, useSpring } from "motion/react";
+import { motion, AnimatePresence, useScroll, useSpring, useTransform } from "motion/react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -74,6 +74,7 @@ import { HeroEditorialArt } from "@/components/common/HeroEditorialArt";
 import { PravixoFlowBanner } from "@/components/common/PravixoFlowBanner";
 import laptopImg from "@/assets/bauhaus/laptop.png";
 import cameraImg from "@/assets/bauhaus/camera.png";
+import spotlightImg from "@/assets/bauhaus/spotlight.png";
 
 
 const CATEGORY_METADATA = {
@@ -570,7 +571,7 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
               Creator Payout
             </span>
             <div className="flex items-center gap-1.5">
-              <span className="font-display text-sm sm:text-base font-black text-gradient-sunset">
+              <span className="font-display text-sm sm:text-base font-black text-[#E89609]">
                 {minBudget > 0
                   ? maxBudget > minBudget
                     ? `₹${minBudget.toLocaleString()} - ₹${maxBudget.toLocaleString()}`
@@ -664,6 +665,7 @@ export default function Home() {
     damping: 28,
     restDelta: 0.001,
   });
+  const heroLineScale = useTransform(scaleX, [0, 0.06], [0.11, 1]);
 
   const [liveCreators, setLiveCreators] = useState([]);
   const [liveBrands, setLiveBrands] = useState([]);
@@ -673,7 +675,7 @@ export default function Home() {
   const [creatorsApi, setCreatorsApi] = useState(null);
   const [brandsApi, setBrandsApi] = useState(null);
   const [campaignsApi, setCampaignsApi] = useState(null);
-  const [categoriesApi, setCategoriesApi] = useState(null);
+  const categoriesScrollRef = useRef(null);
 
   const [creatorsHovered, setCreatorsHovered] = useState(false);
   const [brandsHovered, setBrandsHovered] = useState(false);
@@ -889,14 +891,33 @@ export default function Home() {
     profile?.suspendedUntil &&
     new Date(profile.suspendedUntil) > new Date();
 
-  // Autoplay for categories
+  // Continuous gentle auto-scroll for categories
   useEffect(() => {
-    if (!categoriesApi || categoriesHovered) return;
-    const interval = setInterval(() => {
-      categoriesApi.scrollNext();
-    }, 4500);
-    return () => clearInterval(interval);
-  }, [categoriesApi, categoriesHovered]);
+    const el = categoriesScrollRef.current;
+    if (!el || categoriesHovered) return;
+
+    let rafId;
+    let carry = 0;
+
+    const step = () => {
+      if (el && !categoriesHovered) {
+        carry += 0.55;
+        if (carry >= 1) {
+          const px = Math.floor(carry);
+          carry -= px;
+          el.scrollLeft += px;
+          const half = el.scrollWidth / 2;
+          if (half > 0 && el.scrollLeft >= half) {
+            el.scrollLeft -= half;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [categoriesHovered]);
 
   // Autoplay for creators
   useEffect(() => {
@@ -924,20 +945,6 @@ export default function Home() {
     }, 4500);
     return () => clearInterval(interval);
   }, [campaignsApi, campaignsHovered]);
-
-  // Categories snaps & select listener
-  useEffect(() => {
-    if (!categoriesApi) return;
-    const updateCategories = () => {
-      setCategoriesSnaps(categoriesApi.scrollSnapList?.() || []);
-      setCategoriesIndex(categoriesApi.selectedScrollSnap?.() || 0);
-    };
-    updateCategories();
-    categoriesApi.on?.("select", updateCategories);
-    return () => {
-      categoriesApi.off?.("select", updateCategories);
-    };
-  }, [categoriesApi]);
 
   // Campaigns snaps & select listener
   useEffect(() => {
@@ -1004,8 +1011,23 @@ export default function Home() {
 
       {/* HERO — BAUHAUS EDITORIAL HERO (MATCHING PRAVIXO BRAND REFERENCE) */}
       <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
+        {/* Top Hero Block with flush-right spotlight matching reference */}
+        <div className="relative w-full">
+          {/* Flush-right spotlight on desktop */}
+          <div className="pointer-events-none hidden lg:block absolute right-0 bottom-0 z-10">
+            <motion.img
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.15 }}
+              src={spotlightImg}
+              alt=""
+              style={{ clipPath: "inset(0 14% 0 4%)" }}
+              className="relative w-[330px] xl:w-[370px] translate-x-10 object-contain mix-blend-multiply dark:mix-blend-normal"
+            />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
             {/* LEFT COLUMN: EDITORIAL HEADLINE + SEARCH + CTAS */}
             <div className="lg:col-span-6 flex flex-col items-start gap-4 pb-2 lg:pb-12">
               
@@ -1016,14 +1038,17 @@ export default function Home() {
                 className="font-display font-bold tracking-tight select-none text-[clamp(2.25rem,4.2vw,3.65rem)] leading-[1.03] text-[#111111] dark:text-[#FDFDFD]"
               >
                 Find the right{" "}
-                <span className="font-editorial-italic text-[1.14em] text-[#BC1224] font-normal pr-1">
+                <span className="font-editorial-italic text-[1.14em] text-[#BC1224] dark:text-[#E89609] font-normal pr-1">
                   influencers
                 </span>
                 <br />
                 for your Brand in Minutes.
               </motion.h1>
 
-              <div className="h-1 w-12 bg-[#BC1224]" />
+              <motion.div
+                style={{ scaleX: heroLineScale }}
+                className="h-1 w-full max-w-md bg-[#BC1224] origin-left"
+              />
 
               <motion.p
                 initial={{ opacity: 0, y: 12 }}
@@ -1053,7 +1078,7 @@ export default function Home() {
                 <Button
                   type="submit"
                   size="sm"
-                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] border-0 px-5 py-2 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] dark:bg-[#7A2010] dark:hover:bg-[#5E170B] border-0 px-5 py-2 text-white text-xs font-bold shrink-0 cursor-pointer"
                 >
                   Search <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                 </Button>
@@ -1064,17 +1089,17 @@ export default function Home() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.2 }}
-                className="flex flex-wrap items-center gap-2.5 pt-1"
+                className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1"
               >
                 {!user && (
                   <>
-                    <Link to="/register?role=brand">
-                      <Button size="sm" className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] border-0 text-white text-xs font-bold h-9 px-5 cursor-pointer">
-                        I'm a brand <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                    <Link to="/register?role=brand" className="shrink-0">
+                      <Button size="sm" className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] dark:bg-[#7A2010] dark:hover:bg-[#5E170B] border-0 text-white text-[11px] font-bold h-8 px-3.5 whitespace-nowrap cursor-pointer">
+                        I'm a brand <ArrowRight className="ml-1 h-3 w-3" />
                       </Button>
                     </Link>
-                    <Link to="/register?role=creator">
-                      <Button size="sm" variant="outline" className="rounded-full border-[#111111]/20 dark:border-border bg-white/80 dark:bg-card text-foreground text-xs font-bold h-9 px-5 cursor-pointer">
+                    <Link to="/register?role=creator" className="shrink-0">
+                      <Button size="sm" variant="outline" className="rounded-full border-[#111111]/20 dark:border-border bg-white/80 dark:bg-card text-foreground text-[11px] font-bold h-8 px-3.5 whitespace-nowrap cursor-pointer">
                         I'm an influencer
                       </Button>
                     </Link>
@@ -1083,17 +1108,17 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => navigate("/protection-info", { state: { type: "creator" } })}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/80 dark:bg-card px-3.5 py-1.5 text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#111111] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#111111]/15 dark:border-border bg-white/80 dark:bg-card px-3 h-8 text-[11px] font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#111111] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
-                  <Wallet className="h-3.5 w-3.5 text-[#E89609]" />
+                  <Wallet className="h-3 w-3 text-[#E89609]" />
                   <span>How do I get paid?</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate("/protection-info", { state: { type: "brand" } })}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/80 dark:bg-card px-3.5 py-1.5 text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#111111] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#111111]/15 dark:border-border bg-white/80 dark:bg-card px-3 h-8 text-[11px] font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#111111] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
-                  <Shield className="h-3.5 w-3.5 text-[#BC1224]" />
+                  <Shield className="h-3 w-3 text-[#BC1224]" />
                   <span>Money protection</span>
                 </button>
               </motion.div>
@@ -1101,10 +1126,13 @@ export default function Home() {
 
             {/* RIGHT COLUMN: BAUHAUS EDITORIAL ILLUSTRATION */}
             <div className="lg:col-span-6 flex items-end justify-end">
-              <HeroEditorialArt className="w-full max-w-[360px] sm:max-w-[500px] lg:max-w-[600px] ml-auto h-auto" />
+              <HeroEditorialArt hideSpotlight className="w-full max-w-[360px] sm:max-w-[500px] lg:max-w-[580px] ml-auto h-auto" />
             </div>
           </div>
+          </div>
+        </div>
 
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* BOTTOM HERO EDITORIAL STRIP: WHAT YOU CAN DO + HOW IT WORKS TIMELINE */}
           <div className="border-t border-[#111111]/15 dark:border-white/15 py-5 sm:py-7 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
             {/* For Brands */}
@@ -1112,7 +1140,7 @@ export default function Home() {
               onClick={() => navigate("/browse?role=creator")}
               className="lg:col-span-4 flex items-center justify-between gap-3 lg:pr-6 lg:border-r lg:border-[#111111]/15 dark:lg:border-white/15 cursor-pointer group"
             >
-              <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <div className="shrink-0">
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2C2C2C] dark:text-white/60 block mb-0.5">
                     What You Can Do
@@ -1120,7 +1148,7 @@ export default function Home() {
                   <img
                     src={laptopImg}
                     alt="For Brands"
-                    className="w-20 h-16 sm:w-24 sm:h-20 object-contain mix-blend-multiply dark:mix-blend-normal group-hover:scale-105 transition-transform"
+                    className="w-32 h-28 sm:w-40 sm:h-32 lg:w-48 lg:h-36 object-contain scale-[1.18] mix-blend-multiply dark:mix-blend-normal group-hover:scale-[1.24] transition-transform"
                   />
                 </div>
                 <div className="min-w-0">
@@ -1141,11 +1169,11 @@ export default function Home() {
               onClick={() => navigate("/how-it-works?role=creator")}
               className="lg:col-span-4 flex items-center justify-between gap-3 pt-4 border-t border-[#111111]/12 dark:border-white/12 lg:pt-0 lg:border-t-0 lg:pr-6 lg:border-r lg:border-[#111111]/15 dark:lg:border-white/15 cursor-pointer group"
             >
-              <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <img
                   src={cameraImg}
                   alt="For Creators"
-                  className="w-20 h-16 sm:w-24 sm:h-20 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal group-hover:scale-105 transition-transform"
+                  className="w-32 h-28 sm:w-40 sm:h-32 lg:w-48 lg:h-36 shrink-0 object-contain scale-[1.18] mix-blend-multiply dark:mix-blend-normal group-hover:scale-[1.24] transition-transform"
                 />
                 <div className="min-w-0">
                   <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
@@ -1216,7 +1244,7 @@ export default function Home() {
               <Link to={!user ? "/register?role=creator" : "/browse?role=brand"}>
                 <Button
                   size="sm"
-                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] border-0 text-white text-xs font-semibold h-9 px-6 cursor-pointer"
+                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] dark:bg-[#7A2010] dark:hover:bg-[#5E170B] border-0 text-white text-xs font-semibold h-9 px-6 cursor-pointer"
                 >
                   I&apos;m a Creator
                 </Button>
@@ -1234,7 +1262,7 @@ export default function Home() {
         onMouseEnter={() => setCategoriesHovered(true)}
         onMouseLeave={() => setCategoriesHovered(false)}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 border-t border-border/60">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -1245,33 +1273,13 @@ export default function Home() {
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                 Find creators by{" "}
-                <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">category</span>
+                <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">category</span>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Verified creators grouped by niche—pick a lane to explore.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => categoriesApi?.scrollPrev()}
-                aria-label="Previous categories"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary/50 hover:text-primary transition-colors cursor-pointer "
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-              </motion.button>
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => categoriesApi?.scrollNext()}
-                aria-label="Next categories"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary/50 hover:text-primary transition-colors cursor-pointer "
-              >
-                <ArrowRight className="h-3.5 w-3.5" />
-              </motion.button>
               <Link
                 to="/categories"
                 className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-muted/50 hover:-translate-y-0.5 transition-all whitespace-nowrap"
@@ -1282,15 +1290,50 @@ export default function Home() {
             </div>
           </motion.div>
 
-          <Carousel
-            setApi={setCategoriesApi}
-            opts={{ align: "start", loop: true, dragFree: true }}
-            className="w-full"
-          >
-            <CarouselContent className="-ml-3.5 py-1">
-              {categories.map((c, i) => {
+          <div className="relative">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.92 }}
+              onClick={() => {
+                const el = categoriesScrollRef.current;
+                if (!el) return;
+                if (el.scrollLeft <= 10) {
+                  el.scrollLeft += el.scrollWidth / 2;
+                }
+                el.scrollBy({ left: -280, behavior: "smooth" });
+              }}
+              aria-label="Previous categories"
+              className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#1E1E1E] border border-[#E6DACD] dark:border-white/15 text-[#111111] dark:text-white shadow-md hover:border-primary/50 hover:text-primary transition-colors cursor-pointer absolute -left-5 top-1/2 -translate-y-1/2 z-20"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.92 }}
+              onClick={() => {
+                const el = categoriesScrollRef.current;
+                if (!el) return;
+                const half = el.scrollWidth / 2;
+                if (half > 0 && el.scrollLeft >= half - 10) {
+                  el.scrollLeft -= half;
+                }
+                el.scrollBy({ left: 280, behavior: "smooth" });
+              }}
+              aria-label="Next categories"
+              className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#1E1E1E] border border-[#E6DACD] dark:border-white/15 text-[#111111] dark:text-white shadow-md hover:border-primary/50 hover:text-primary transition-colors cursor-pointer absolute -right-5 top-1/2 -translate-y-1/2 z-20"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </motion.button>
+
+            <div
+              ref={categoriesScrollRef}
+              className="flex gap-3.5 overflow-x-auto py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {[...categories, ...categories].map((c, i) => {
                 const meta = CATEGORY_METADATA[c.name] || {};
-                const accent = ACCENTS[i % ACCENTS.length];
                 const IconComp = meta.icon || getCategoryIcon(c.name);
                 const creatorCount = (liveCreators || []).filter((p) => {
                   if (isTestOrDummyProfile(p)) return false;
@@ -1298,38 +1341,38 @@ export default function Home() {
                 }).length;
 
                 return (
-                  <CarouselItem key={c.name} className="pl-3.5 basis-[78%] sm:basis-1/3 lg:basis-1/5">
-                    <motion.div
-                      whileHover={{ y: -4 }}
-                      transition={{ type: "spring", stiffness: 320, damping: 22 }}
+                  <motion.div
+                    key={`${c.name}-${i}`}
+                    whileHover={{ y: -4 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 22 }}
+                    className="shrink-0 w-[72%] sm:w-[31%] lg:w-[19%]"
+                  >
+                    <Link
+                      to={`/browse?category=${encodeURIComponent(c.name)}`}
+                      className="group flex items-center justify-between gap-2.5 p-3.5 rounded-[10px] bg-[#F6ECE3]/80 dark:bg-[#1A1A1A] hover:bg-[#F6ECE3] dark:hover:bg-[#222222] border border-[#E6DACD] dark:border-border/80 hover:border-primary/60 transition-all"
                     >
-                      <Link
-                        to={`/browse?category=${encodeURIComponent(c.name)}`}
-                        className="group flex items-center justify-between gap-2.5 p-3.5 rounded-[10px] bg-[#F6ECE3]/80 dark:bg-[#1A1A1A] hover:bg-[#F6ECE3] dark:hover:bg-[#222222] border border-[#E6DACD] dark:border-border/80 hover:border-primary/60 transition-all"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 bg-white dark:bg-[#2A2A2A] border border-[#E6DACD] dark:border-border text-[#111111] dark:text-[#FDFDFD] transition-transform duration-300 group-hover:scale-110">
-                            <IconComp className="h-4 w-4" strokeWidth={2} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-display text-sm font-bold text-foreground truncate">
-                              {c.name}
-                            </p>
-                            <p className={cn("text-[11px] font-medium truncate", creatorCount > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
-                              {creatorCount > 0
-                                ? `${creatorCount} ${creatorCount === 1 ? "creator" : "creators"}`
-                                : "Coming soon"}
-                            </p>
-                          </div>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 bg-white dark:bg-[#2A2A2A] border border-[#E6DACD] dark:border-border text-[#111111] dark:text-[#FDFDFD] transition-transform duration-300 group-hover:scale-110">
+                          <IconComp className="h-4 w-4" strokeWidth={2} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-display text-sm font-bold text-foreground truncate">
+                            {c.name}
+                          </p>
+                          <p className={cn("text-[11px] font-medium truncate", creatorCount > 0 ? "text-foreground/75" : "text-muted-foreground")}>
+                            {creatorCount > 0
+                              ? `${creatorCount} ${creatorCount === 1 ? "creator" : "creators"}`
+                              : "Coming soon"}
+                          </p>
                         </div>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-                      </Link>
-                    </motion.div>
-                  </CarouselItem>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
+                  </motion.div>
                 );
               })}
-            </CarouselContent>
-          </Carousel>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1346,7 +1389,7 @@ export default function Home() {
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                 Recent & New{" "}
-                <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">Campaigns</span>
+                <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">Campaigns</span>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Active paid deals and barter collaboration briefs posted by verified brands.
@@ -1463,7 +1506,7 @@ export default function Home() {
                                 {camp.location || "Pan India"} · {camp.category || "Campaign"}
                               </p>
                             </div>
-                            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
+                            <span className="text-[11px] font-bold text-[#E89609]">
                               {isBarter ? "Barter + Paid" : "Paid Campaign"}
                             </span>
                           </div>
@@ -1477,7 +1520,7 @@ export default function Home() {
                             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                               Creator Payout
                             </p>
-                            <p className="font-display text-lg sm:text-xl font-extrabold text-gradient-sunset tabular-nums">
+                            <p className="font-display text-lg sm:text-xl font-extrabold text-[#E89609] tabular-nums">
                               {camp.minBudgetPerCreator > 0 && camp.maxBudgetPerCreator > 0
                                 ? `₹${Number(camp.minBudgetPerCreator).toLocaleString("en-IN")} – ₹${Number(camp.maxBudgetPerCreator).toLocaleString("en-IN")}`
                                 : camp.budget || `₹${Number(camp.totalBudget || 0).toLocaleString("en-IN")}`}
@@ -1520,7 +1563,7 @@ export default function Home() {
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                 Featured{" "}
-                <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">brands</span>
+                <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">brands</span>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Vetted brands actively hiring creators this week.
@@ -1555,7 +1598,7 @@ export default function Home() {
 
             <Carousel
               setApi={setBrandsApi}
-              opts={{ align: "start", loop: true, dragFree: true }}
+              opts={{ align: "start", loop: true, slidesToScroll: "auto", dragFree: false }}
               className="w-full"
             >
               <CarouselContent className="-ml-3 py-2">
@@ -1616,7 +1659,7 @@ export default function Home() {
                         {brand.startingPrice > 0 ? `From ₹${Number(brand.startingPrice).toLocaleString("en-IN")}` : "Open Budget"}
                       </span>
                       {brand.isBarterAllowed ? (
-                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
+                        <span className="text-[11px] font-bold text-[#E89609]">
                           Barter
                         </span>
                       ) : (
@@ -1647,7 +1690,7 @@ export default function Home() {
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                 Featured{" "}
-                <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">creators</span>
+                <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">creators</span>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Hand-picked verified talent ready for brand collaborations.
@@ -1682,7 +1725,7 @@ export default function Home() {
 
             <Carousel
               setApi={setCreatorsApi}
-              opts={{ align: "start", loop: true, dragFree: true }}
+              opts={{ align: "start", loop: true, slidesToScroll: "auto", dragFree: false }}
               className="w-full"
             >
               <CarouselContent className="-ml-3 py-2">
@@ -1749,7 +1792,7 @@ export default function Home() {
                           </span>
                         )}
                         {inf.isBarterAllowed ? (
-                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
+                          <span className="text-[11px] font-bold text-[#E89609]">
                             Barter
                           </span>
                         ) : (
@@ -1795,7 +1838,7 @@ export default function Home() {
           </span>
           <h2 className="font-display text-3xl font-semibold sm:text-4xl text-foreground">
             How Pravixo{" "}
-            <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">Works</span>
+            <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">Works</span>
           </h2>
           <p className="mt-2 text-sm sm:text-base text-muted-foreground">
             Secure. Transparent. Trusted — tailored workflows for both creators and brands.
@@ -1988,7 +2031,7 @@ export default function Home() {
               </span>
               <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-foreground">
                 Questions,{" "}
-                <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">answered.</span>
+                <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">answered.</span>
               </h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Everything you need to know about escrow protection, creator payouts, barter deals, and campaign approvals.
@@ -2105,8 +2148,7 @@ export default function Home() {
               <Link to="/register">
                 <Button
                   size="lg"
-                  variant="outline"
-                  className="rounded-full border-white/40 bg-white text-[#111111] font-semibold hover:bg-white/90 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                  className="rounded-full border border-white bg-white text-[#111111] font-semibold hover:bg-[#F6ECE3] hover:text-[#111111] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   Start free
                 </Button>
@@ -2121,8 +2163,7 @@ export default function Home() {
               >
                 <Button
                   size="lg"
-                  variant="outline"
-                  className="rounded-full border-white/40 bg-white text-[#111111] font-semibold hover:bg-white/90 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                  className="rounded-full border border-white bg-white text-[#111111] font-semibold hover:bg-[#F6ECE3] hover:text-[#111111] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   Go to Dashboard
                 </Button>
@@ -2133,7 +2174,7 @@ export default function Home() {
               <Button
                 size="lg"
                 variant="outline"
-                className="rounded-full border-white/40 bg-transparent text-white hover:bg-white/15 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                className="rounded-full border-white/70 bg-transparent text-white font-semibold hover:bg-white hover:text-[#111111] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
               >
                 Explore creators
               </Button>
@@ -2202,7 +2243,7 @@ export default function Home() {
                   <span className="text-[11px] font-medium text-muted-foreground block">
                     Creator Payout
                   </span>
-                  <span className="text-base font-black text-gradient-sunset mt-0.5 block">
+                  <span className="text-base font-black text-[#E89609] mt-0.5 block">
                     {Number(selectedCampaignDetail.creatorMinBudget || selectedCampaignDetail.budgetPerCreator || 0) > 0
                       ? `₹${Number(selectedCampaignDetail.creatorMinBudget || selectedCampaignDetail.budgetPerCreator).toLocaleString()}`
                       : selectedCampaignDetail.isBarterAllowed

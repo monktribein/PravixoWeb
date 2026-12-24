@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   FaInstagram,
   FaYoutube,
@@ -23,7 +24,7 @@ export function SiteFooter() {
           <img
             src={spotlightImg}
             alt=""
-            style={{ clipPath: "inset(0 11% 0 8%)" }}
+            style={{ clipPath: "polygon(30% 0%, 88% 0%, 88% 100%, 4% 100%)" }}
             className="w-full h-auto object-contain -scale-x-100 mix-blend-multiply dark:mix-blend-normal"
           />
         </div>
@@ -32,7 +33,13 @@ export function SiteFooter() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
           {/* Brand Column (with Bauhaus spotlight offset on desktop) */}
-          <div className="max-w-xs shrink-0 md:pl-44 lg:pl-52">
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: false, amount: 0.15 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-xs shrink-0 md:pl-44 lg:pl-52"
+          >
             <Link to="/" className="inline-flex items-center group">
               <PravixoLogo className="h-8 w-auto transition-transform duration-300 group-hover:scale-105" />
             </Link>
@@ -41,7 +48,11 @@ export function SiteFooter() {
               Connecting brands and creators for meaningful collaborations.
             </p>
 
-            <div className="my-4 h-[3px] w-10 bg-[#BC1224]" />
+            <motion.div
+              animate={{ scaleX: [0.45, 1.3, 0.45] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+              className="my-4 h-[3px] w-10 origin-left bg-[#BC1224]"
+            />
 
             <div className="flex items-center gap-2.5">
               <a
@@ -84,16 +95,25 @@ export function SiteFooter() {
                 <FaLinkedin className="h-4 w-4" />
               </a>
             </div>
-          </div>
+          </motion.div>
 
           {/* Nav Links columns separated by crisp vertical divider */}
           <div className="grid flex-1 grid-cols-2 gap-8 sm:grid-cols-4 md:gap-8 lg:gap-10 lg:border-l lg:border-[#111111]/25 dark:lg:border-white/15 lg:pl-10 text-left">
             {/* Platform */}
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.15 }}
+              transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+            >
               <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
                 Platform
               </h3>
-              <div className="mt-2 mb-4 h-[2.5px] w-7 bg-[#BC1224]" />
+              <motion.div
+                animate={{ scaleX: [0.45, 1.35, 0.45] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="mt-2 mb-4 h-[2.5px] w-7 origin-left bg-[#BC1224]"
+              />
 
               <div className="flex flex-col gap-2.5">
                 <Link
@@ -121,14 +141,23 @@ export function SiteFooter() {
                   Referrals
                 </Link>
               </div>
-            </div>
+            </motion.div>
 
             {/* Discover */}
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.15 }}
+              transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            >
               <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
                 Discover
               </h3>
-              <div className="mt-2 mb-4 h-[2.5px] w-7 bg-[#BC1224]" />
+              <motion.div
+                animate={{ scaleX: [0.45, 1.35, 0.45] }}
+                transition={{ duration: 2.2, delay: 0.25, repeat: Infinity, ease: "easeInOut" }}
+                className="mt-2 mb-4 h-[2.5px] w-7 origin-left bg-[#BC1224]"
+              />
 
               <div className="flex flex-col gap-2.5">
                 <Link
@@ -156,14 +185,23 @@ export function SiteFooter() {
                   Collaborations
                 </Link>
               </div>
-            </div>
+            </motion.div>
 
             {/* Company */}
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.15 }}
+              transition={{ duration: 0.55, delay: 0.19, ease: [0.22, 1, 0.36, 1] }}
+            >
               <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
                 Company
               </h3>
-              <div className="mt-2 mb-4 h-[2.5px] w-7 bg-[#BC1224]" />
+              <motion.div
+                animate={{ scaleX: [0.45, 1.35, 0.45] }}
+                transition={{ duration: 2.2, delay: 0.5, repeat: Infinity, ease: "easeInOut" }}
+                className="mt-2 mb-4 h-[2.5px] w-7 origin-left bg-[#BC1224]"
+              />
 
               <div className="flex flex-col gap-2.5">
                 <Link
@@ -191,14 +229,23 @@ export function SiteFooter() {
                   Contact
                 </Link>
               </div>
-            </div>
+            </motion.div>
 
             {/* Support */}
-            <div>
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.15 }}
+              transition={{ duration: 0.55, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            >
               <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
                 Support
               </h3>
-              <div className="mt-2 mb-4 h-[2.5px] w-7 bg-[#BC1224]" />
+              <motion.div
+                animate={{ scaleX: [0.45, 1.35, 0.45] }}
+                transition={{ duration: 2.2, delay: 0.75, repeat: Infinity, ease: "easeInOut" }}
+                className="mt-2 mb-4 h-[2.5px] w-7 origin-left bg-[#BC1224]"
+              />
 
               <div className="flex flex-col gap-2.5">
                 <Link
@@ -232,7 +279,7 @@ export function SiteFooter() {
                   Protection Info
                 </Link>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
 
