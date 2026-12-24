@@ -1022,7 +1022,7 @@ export default function Home() {
               src={spotlightImg}
               alt=""
               style={{ clipPath: "inset(0 14% 0 4%)" }}
-              className="relative w-[330px] xl:w-[370px] translate-x-10 object-contain mix-blend-multiply dark:mix-blend-normal"
+              className="relative w-[270px] 2xl:w-[340px] translate-x-10 object-contain mix-blend-multiply dark:mix-blend-normal"
             />
           </div>
 
