@@ -1021,8 +1021,8 @@ export default function Home() {
               transition={{ duration: 0.55, delay: 0.15 }}
               src={spotlightImg}
               alt=""
-              style={{ clipPath: "inset(0 14% 0 4%)" }}
-              className="relative w-[270px] 2xl:w-[340px] translate-x-10 object-contain mix-blend-multiply dark:mix-blend-normal"
+              style={{ clipPath: "polygon(30% 0%, 88% 0%, 88% 100%, 4% 100%)" }}
+              className="relative w-[260px] 2xl:w-[320px] translate-x-10 object-contain mix-blend-multiply dark:mix-blend-normal"
             />
           </div>
 

@@ -5,7 +5,7 @@ import spotlightImg from "@/assets/bauhaus/spotlight.png";
 export function HeroEditorialArt({ className = "w-full h-auto", hideSpotlight = false }) {
   return (
     <div
-      className={`relative w-full h-[300px] sm:h-[400px] lg:h-[450px] xl:h-[470px] select-none overflow-hidden ${className}`}
+      className={`relative w-full h-[320px] sm:h-[420px] lg:h-[470px] xl:h-[500px] select-none overflow-hidden ${className}`}
       aria-hidden="true"
     >
       {/* Woman with megaphone & Bauhaus beam */}
@@ -15,7 +15,7 @@ export function HeroEditorialArt({ className = "w-full h-auto", hideSpotlight = 
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         src={womanMegaphoneImg}
         alt=""
-        className="pointer-events-none absolute bottom-0 left-0 sm:left-[2%] lg:left-0 xl:-left-8 w-[280px] sm:w-[400px] lg:w-[450px] xl:w-[460px] max-w-none object-contain z-10"
+        className="pointer-events-none absolute bottom-0 left-0 sm:left-[2%] lg:-left-2 xl:-left-10 w-[300px] sm:w-[430px] lg:w-[490px] xl:w-[515px] max-w-none object-contain z-10"
       />
 
       {/* Mobile/tablet fallback spotlight (hidden on xl+ where outer right-edge spotlight renders flush to screen) */}
