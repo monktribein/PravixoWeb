@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import api from "../../lib/api";
 import Button from "../ui/Button"
 import { toast } from "sonner";
@@ -209,7 +209,7 @@ export function SubscriptionTab({ role, profile }) {
           email: profile.email || "",
         },
         theme: {
-          color: "#EC4899",
+          color: "#BC1224",
         },
         modal: {
           ondismiss: () => {

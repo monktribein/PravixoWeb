@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+﻿import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../components/auth/AuthProvider";
 import { Badge } from "../components/ui/Badge";
@@ -148,7 +148,7 @@ export default function Connections() {
             contact: profile?.phone || "",
           },
           theme: {
-            color: "#EC4899",
+            color: "#BC1224",
           },
           modal: {
             ondismiss: () => {

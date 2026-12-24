@@ -27,6 +27,7 @@ import { Badge } from "../ui/Badge";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { PravixoLogo } from "@/components/common/PravixoLogo";
+import pLogoImg from "@/assets/pravixo-p-logo.png";
 import { NotificationBell } from "./NotificationBell";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -47,6 +48,40 @@ export function SiteNavbar() {
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [announcement, setAnnouncement] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const fetchAnnouncement = async () => {
+      try {
+        const res = await api.get(`/announcement?t=${Date.now()}`);
+        if (active && res.data?.success) {
+          setAnnouncement(res.data.data || null);
+        }
+      } catch {
+        // non-blocking
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        fetchAnnouncement();
+      }
+    };
+    fetchAnnouncement();
+    window.addEventListener("focus", fetchAnnouncement);
+    document.addEventListener("visibilitychange", handleVisibility);
+    const interval = setInterval(fetchAnnouncement, 10000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", fetchAnnouncement);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const hasAnnouncement = Boolean(
+    announcement?.enabled === true && announcement?.message?.trim()
+  );
   const { user, profile, signOut, loading } = useAuth();
 
   const [open, setOpen] = useState(false);
@@ -194,8 +229,72 @@ export function SiteNavbar() {
 
   return (
     <>
+      {/* Live Site-Wide Top Announcement Bar (controlled from Admin) */}
+      {hasAnnouncement && (
+        <div className="fixed top-0 left-0 right-0 z-[55] h-9 bg-[#BC1224] dark:bg-[#1C1C1C] dark:border-b dark:border-[#E89609]/35 text-white flex items-center overflow-hidden">
+          <div className="shrink-0 z-10 h-full flex items-center bg-[#9B0E1D] dark:bg-[#E89609] px-3 sm:px-4">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white dark:text-[#111111]">
+              <Megaphone className="h-3.5 w-3.5" />
+              <span>{announcement.title || "Announcement"}</span>
+            </span>
+          </div>
+
+          <div className="relative flex-1 overflow-hidden">
+            <motion.div
+              animate={{ x: ["0%", "-50%"] }}
+              transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
+              className="flex w-max items-center gap-10 whitespace-nowrap pr-10"
+            >
+              {[0, 1, 2, 3].map((idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-3 text-xs sm:text-[13px] font-medium text-white dark:text-[#FDFDFD]"
+                >
+                  <span>{announcement.message}</span>
+                  {announcement.linkUrl && (
+                    <Link
+                      to={announcement.linkUrl}
+                      className="inline-flex items-center rounded-full bg-white/20 dark:bg-[#E89609]/20 px-2.5 py-0.5 text-[11px] font-bold text-white dark:text-[#E89609] hover:bg-white/30 transition-colors"
+                    >
+                      {announcement.linkText || "View"} →
+                    </Link>
+                  )}
+                  <span className="opacity-45">•</span>
+                </span>
+              ))}
+            </motion.div>
+          </div>
+        </div>
+      )}
+
+      {/* Permanent floating P badge visible while scrolling when navbar slides away */}
+      <AnimatePresence>
+        {!isNavVisible && (
+          <motion.div
+            initial={{ opacity: 0, y: -16, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -16, scale: 0.9 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className={`fixed ${hasAnnouncement ? "top-11" : "top-3"} left-3 sm:left-5 z-[60]`}
+          >
+            <Link
+              to="/"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              aria-label="Pravixo Home"
+              className="block hover:scale-105 active:scale-95 transition-transform"
+            >
+              <img
+                src={pLogoImg}
+                alt="Pravixo"
+                className="h-9 w-auto object-contain"
+              />
+            </Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <header
-        className={`fixed top-0 z-50 w-full border-b border-[#111111]/12 dark:border-white/10 bg-[#F6ECE3]/95 dark:bg-[#141414]/95 backdrop-blur-xl transition-transform duration-300 ease-in-out ${
+        className={`fixed ${hasAnnouncement ? "top-9" : "top-0"} z-50 w-full border-b border-[#111111]/12 dark:border-white/10 bg-[#F6ECE3]/95 dark:bg-[#141414]/95 backdrop-blur-xl transition-transform duration-300 ease-in-out ${
           isNavVisible ? "translate-y-0" : "-translate-y-full"
         }`}
       >
@@ -367,7 +466,7 @@ export function SiteNavbar() {
                         }}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                       >
-                        <LayoutDashboard className="h-4 w-4 text-primary" />
+                        <LayoutDashboard className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>Overview Dashboard</span>
                       </Link>
 
@@ -377,7 +476,7 @@ export function SiteNavbar() {
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors font-semibold"
                         >
-                          <Briefcase className="h-4 w-4 text-purple-500" />
+                          <Briefcase className="h-4 w-4 text-[#111111] dark:text-white" />
                           <span>My Work & Deliverables</span>
                         </Link>
                       ) : (
@@ -386,7 +485,7 @@ export function SiteNavbar() {
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors font-semibold"
                         >
-                          <Briefcase className="h-4 w-4 text-purple-500" />
+                          <Briefcase className="h-4 w-4 text-[#111111] dark:text-white" />
                           <span>Campaign Work & Deliverables</span>
                         </Link>
                       )}
@@ -396,7 +495,7 @@ export function SiteNavbar() {
                         onClick={() => setIsUserDropdownOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                       >
-                        <Star className="h-4 w-4 text-amber-500" />
+                        <Star className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>{profile?.role === "brand" ? "Add-on Services & Packages" : "Packages & Plan"}</span>
                       </Link>
 
@@ -405,7 +504,7 @@ export function SiteNavbar() {
                         onClick={() => setIsUserDropdownOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                       >
-                        <Sparkles className="h-4 w-4 text-pink-500" />
+                        <Sparkles className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>Special Offers & Deals</span>
                       </Link>
 
@@ -414,7 +513,7 @@ export function SiteNavbar() {
                         onClick={() => setIsUserDropdownOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors font-medium"
                       >
-                        <Wallet className="h-4 w-4 text-emerald-500" />
+                        <Wallet className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>My Wallet</span>
                       </Link>
 
@@ -424,7 +523,7 @@ export function SiteNavbar() {
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                         >
-                          <Megaphone className="h-4 w-4 text-blue-500" />
+                          <Megaphone className="h-4 w-4 text-[#111111] dark:text-white" />
                           <span>Find Campaigns</span>
                         </Link>
                       ) : (
@@ -433,7 +532,7 @@ export function SiteNavbar() {
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                         >
-                          <Megaphone className="h-4 w-4 text-blue-500" />
+                          <Megaphone className="h-4 w-4 text-[#111111] dark:text-white" />
                           <span>Campaigns & Escrow</span>
                         </Link>
                       )}
@@ -446,7 +545,7 @@ export function SiteNavbar() {
                           onClick={() => setIsUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                         >
-                          <Sparkles className="h-4 w-4 text-purple-500" />
+                          <Sparkles className="h-4 w-4 text-[#111111] dark:text-white" />
                           <span>Public Media Kit</span>
                         </Link>
                       )}
@@ -598,7 +697,7 @@ export function SiteNavbar() {
                       }}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                     >
-                      <LayoutDashboard className="h-4 w-4 text-primary" />
+                      <LayoutDashboard className="h-4 w-4 text-[#111111] dark:text-white" />
                       <span>Overview Dashboard</span>
                     </Link>
 
@@ -608,7 +707,7 @@ export function SiteNavbar() {
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors font-semibold"
                       >
-                        <Briefcase className="h-4 w-4 text-purple-500" />
+                        <Briefcase className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>My Work & Deliverables</span>
                       </Link>
                     ) : (
@@ -617,7 +716,7 @@ export function SiteNavbar() {
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors font-semibold"
                       >
-                        <Briefcase className="h-4 w-4 text-purple-500" />
+                        <Briefcase className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>Campaign Work & Deliverables</span>
                       </Link>
                     )}
@@ -627,7 +726,7 @@ export function SiteNavbar() {
                       onClick={() => setOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                     >
-                      <Star className="h-4 w-4 text-amber-500" />
+                      <Star className="h-4 w-4 text-[#111111] dark:text-white" />
                       <span>{profile?.role === "brand" ? "Add-on Services & Packages" : "Packages & Plan"}</span>
                     </Link>
 
@@ -636,7 +735,7 @@ export function SiteNavbar() {
                       onClick={() => setOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                     >
-                      <Sparkles className="h-4 w-4 text-pink-500" />
+                      <Sparkles className="h-4 w-4 text-[#111111] dark:text-white" />
                       <span>Special Offers & Deals</span>
                     </Link>
 
@@ -645,7 +744,7 @@ export function SiteNavbar() {
                       onClick={() => setOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                     >
-                      <Wallet className="h-4 w-4 text-emerald-500" />
+                      <Wallet className="h-4 w-4 text-[#111111] dark:text-white" />
                       <span>My Wallet</span>
                     </Link>
 
@@ -655,7 +754,7 @@ export function SiteNavbar() {
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                       >
-                        <Megaphone className="h-4 w-4 text-blue-500" />
+                        <Megaphone className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>Find Campaigns</span>
                       </Link>
                     ) : (
@@ -664,7 +763,7 @@ export function SiteNavbar() {
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                       >
-                        <Megaphone className="h-4 w-4 text-blue-500" />
+                        <Megaphone className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>Campaigns & Escrow</span>
                       </Link>
                     )}
@@ -677,7 +776,7 @@ export function SiteNavbar() {
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-foreground hover:bg-secondary/80 transition-colors"
                       >
-                        <Sparkles className="h-4 w-4 text-purple-500" />
+                        <Sparkles className="h-4 w-4 text-[#111111] dark:text-white" />
                         <span>Public Media Kit</span>
                       </Link>
                     )}

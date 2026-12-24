@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+﻿import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
@@ -1071,14 +1071,14 @@ export default function CreatorMediaKit() {
                     }
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between p-3 rounded-2xl bg-secondary/30 border border-border hover:border-pink-500/50 hover:bg-secondary/50 transition-all group"
+                    className="flex items-center justify-between p-3 rounded-2xl bg-secondary/30 border border-border hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:bg-secondary/50 transition-all group"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-pink-500/10 text-pink-500 group-hover:scale-110 transition-transform">
+                      <div className="p-2 rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] group-hover:scale-110 transition-transform">
                         <FaInstagram className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-bold text-sm text-foreground flex items-center gap-1.5 group-hover:text-pink-500 transition-colors">
+                        <div className="font-bold text-sm text-foreground flex items-center gap-1.5 group-hover:text-[#BC1224] dark:text-[#E89609] transition-colors">
                           @{instaHandleClean}
                           <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
@@ -1311,7 +1311,7 @@ export default function CreatorMediaKit() {
               </div>
               <h2 className="text-xl sm:text-2xl font-bold font-display text-foreground mt-1 flex items-center gap-2">
                 {activeSocialFeedTab === "instagram" ? (
-                  <FaInstagram className="w-6 h-6 text-pink-500" />
+                  <FaInstagram className="w-6 h-6 text-[#BC1224] dark:text-[#E89609]" />
                 ) : activeSocialFeedTab === "youtube" ? (
                   <FaYoutube className="w-6 h-6 text-red-500" />
                 ) : (

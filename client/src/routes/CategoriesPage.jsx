@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -29,10 +29,10 @@ const CATEGORY_METADATA = {
   "Fashion": {
     icon: Shirt,
     gradient: "from-pink-500/20 via-rose-500/10 to-transparent",
-    borderGlow: "hover:border-pink-500/50 hover:shadow-pink-500/15",
-    iconBg: "bg-gradient-to-tr from-pink-500 to-rose-600 text-white shadow-pink-500/25",
+    borderGlow: "hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-pink-500/15",
+    iconBg: "bg-[#BC1224] dark:bg-[#E89609] text-white shadow-pink-500/25",
     badge: "Trending",
-    tagColor: "text-pink-500 bg-pink-500/10 border-pink-500/20",
+    tagColor: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30",
     desc: "Apparel, runway, streetwear & styling"
   },
   "Beauty": {
@@ -119,10 +119,10 @@ const CATEGORY_METADATA = {
   "Entertainment": {
     icon: Clapperboard,
     gradient: "from-fuchsia-500/20 via-pink-500/10 to-transparent",
-    borderGlow: "hover:border-fuchsia-500/50 hover:shadow-fuchsia-500/15",
+    borderGlow: "hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-fuchsia-500/15",
     iconBg: "bg-gradient-to-tr from-fuchsia-500 to-pink-600 text-white shadow-fuchsia-500/25",
     badge: "Viral",
-    tagColor: "text-fuchsia-500 bg-fuchsia-500/10 border-fuchsia-500/20",
+    tagColor: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30",
     desc: "Comedy sketches, podcasts & cinema"
   },
   "Health": {
@@ -174,9 +174,9 @@ const CATEGORY_METADATA = {
 
 const ACCENTS = [
   {
-    ring: "hover:border-pink-500/50 hover:shadow-pink-500/10",
-    bar: "bg-gradient-to-r from-pink-500 to-rose-500",
-    tile: "bg-pink-500/10 text-pink-500",
+    ring: "hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-pink-500/10",
+    bar: "bg-[#BC1224] dark:bg-[#E89609]",
+    tile: "bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]",
   },
   {
     ring: "hover:border-purple-500/50 hover:shadow-purple-500/10",

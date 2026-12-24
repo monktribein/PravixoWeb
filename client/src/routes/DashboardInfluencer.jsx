@@ -2210,7 +2210,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                   <button
                     type="button"
                     onClick={() => setIsAvatarPickerOpen(true)}
-                    className="hover:scale-110 transition-transform p-1 text-white hover:text-pink-300"
+                    className="hover:scale-110 transition-transform p-1 text-white hover:text-[#E89609]"
                     title="Choose from Avatar Library"
                   >
                     <Sparkles className="h-4 w-4" />
@@ -2249,7 +2249,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                 });
                 if (activeSocials.length === 0) return null;
                 const iconMap = {
-                  instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                  instagram: { Icon: FaInstagram, cls: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30 hover:bg-[#BC1224]/10 dark:bg-[#E89609]/15" },
                   facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
                   linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
                   youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
@@ -2530,9 +2530,9 @@ const CAMPAIGNS_PER_PAGE = 6;
                         <button
                           type="button"
                           onClick={() => setIsAvatarPickerOpen(true)}
-                          className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-2 text-xs font-semibold hover:border-pink-500/40 hover:text-pink-500 hover:bg-secondary transition-colors whitespace-nowrap h-9"
+                          className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-2 text-xs font-semibold hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:text-[#BC1224] dark:text-[#E89609] hover:bg-secondary transition-colors whitespace-nowrap h-9"
                         >
-                          <Sparkles className="h-3.5 w-3.5 text-pink-500" />
+                          <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
                           <span>Avatar</span>
                         </button>
                         <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-2 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-9">
@@ -2628,7 +2628,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                   onClick={() => setGender(item.value)}
                                   className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                                     gender === item.value
-                                      ? "border-pink-500 bg-pink-500/10 text-pink-500 ring-1 ring-pink-500 font-bold"
+                                      ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
                                       : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
                                   }`}
                                 >
@@ -2856,12 +2856,12 @@ const CAMPAIGNS_PER_PAGE = 6;
                           <div>
                             <div className="flex items-center justify-between">
                               <Label>Starting price (₹)</Label>
-                              <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-pink-500 select-none">
+                              <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-[#BC1224] dark:text-[#E89609] select-none">
                                 <input
                                   type="checkbox"
                                   checked={isBarterAllowed}
                                   onChange={(e) => setIsBarterAllowed(e.target.checked)}
-                                  className="rounded border-border text-pink-500 accent-pink-500 focus:ring-pink-500 h-3.5 w-3.5"
+                                  className="rounded border-border text-[#BC1224] dark:text-[#E89609] accent-[#BC1224] dark:accent-[#E89609] focus:ring-[#BC1224] dark:focus:ring-[#E89609] h-3.5 w-3.5"
                                 />
                                 <span>Barter Allowed</span>
                               </label>
@@ -2930,7 +2930,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                           Click to {openKycSection ? "collapse" : "view and upload Aadhaar or PAN card"}
                         </p>
                       </div>
-                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openKycSection && "rotate-90 text-pink-500")} />
+                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openKycSection && "rotate-90 text-[#BC1224] dark:text-[#E89609]")} />
                     </button>
 
                     {openKycSection && (
@@ -2993,7 +2993,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                   {/* 3. SOCIAL PRESENCE ACCORDION */}
                   {profileStep === 2 && (
                   <>
-                  <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-pink-500/30">
+                  <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <button
                       type="button"
                       onClick={() => setOpenSocialSection(!openSocialSection)}
@@ -3010,7 +3010,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 Verified ✓
                               </Badge>
                             )}
-                            <Badge variant="secondary" className="text-[10px] font-semibold bg-pink-500/10 text-pink-500 border border-pink-500/20 rounded-full px-2">
+                            <Badge variant="secondary" className="text-[10px] font-semibold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30 rounded-full px-2">
                               {[instaHandle, ytHandle, liHandle, fbHandle, xHandle, snapHandle, pinHandle, quoraHandle].filter(Boolean).length}/8 Connected
                             </Badge>
                           </div>
@@ -3020,11 +3020,11 @@ const CAMPAIGNS_PER_PAGE = 6;
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-pink-500 hidden sm:inline-block">
+                        <span className="text-xs font-semibold text-[#BC1224] dark:text-[#E89609] hidden sm:inline-block">
                           {openSocialSection ? "Collapse" : "Manage"}
                         </span>
                         <div className="h-8 w-8 rounded-full bg-secondary/60 flex items-center justify-center">
-                          <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform duration-300", openSocialSection && "rotate-90 text-pink-500")} />
+                          <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform duration-300", openSocialSection && "rotate-90 text-[#BC1224] dark:text-[#E89609]")} />
                         </div>
                       </div>
                     </button>
@@ -3048,8 +3048,8 @@ const CAMPAIGNS_PER_PAGE = 6;
                               name: "Instagram",
                               icon: FaInstagram,
                               gradient: "from-pink-500/15 via-purple-500/10 to-transparent",
-                              badgeColor: "text-pink-500 bg-pink-500/10 border-pink-500/20",
-                              iconColor: "text-pink-500",
+                              badgeColor: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30",
+                              iconColor: "text-[#BC1224] dark:text-[#E89609]",
                               handle: instaHandle,
                               setHandle: setInstaHandle,
                               placeholder: "@username",
@@ -3455,7 +3455,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                   </div>
 
                   {/* LIVE SOCIAL CONTENT & REELS MANAGER SECTION (FOR MEDIA KIT) */}
-                  <div className="mt-6 rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md transition-all shadow-sm mb-5 hover:border-pink-500/30">
+                  <div className="mt-6 rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md transition-all shadow-sm mb-5 hover:border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <button
                       type="button"
                       onClick={() => setOpenLiveFeedSection(!openLiveFeedSection)}
@@ -3465,7 +3465,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                         <h3 className="font-display text-base font-bold flex items-center gap-2">
                           Live Social Feeds & Viral Reels Showcase
                           {customSocialFeeds?.length > 0 && (
-                            <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                            <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                               {customSocialFeeds.length} active {customSocialFeeds.length > 1 ? "reels/posts" : "reel/post"}
                             </Badge>
                           )}
@@ -3481,7 +3481,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                       <div className="p-4 pt-2 border-t border-border/40 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3 bg-secondary/30 p-3 rounded-2xl border border-border/60">
                           <div className="text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">💡 1-Click Sync:</span> Click <strong className="text-pink-500 font-semibold">"Auto Fetch Reels"</strong> to automatically pull and load your latest Instagram reels directly into your Media Kit!
+                            <span className="font-semibold text-foreground">💡 1-Click Sync:</span> Click <strong className="text-[#BC1224] dark:text-[#E89609] font-semibold">"Auto Fetch Reels"</strong> to automatically pull and load your latest Instagram reels directly into your Media Kit!
                           </div>
                           <div className="flex items-center gap-2">
                             <Button
@@ -3506,7 +3506,7 @@ const CAMPAIGNS_PER_PAGE = 6;
 
                         {customSocialFeeds.length === 0 ? (
                           <div className="text-center py-8 border border-dashed border-border/80 rounded-2xl bg-muted/10 p-6">
-                            <div className="mx-auto w-10 h-10 rounded-full bg-pink-500/10 flex items-center justify-center text-pink-500 mb-2">
+                            <div className="mx-auto w-10 h-10 rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 flex items-center justify-center text-[#BC1224] dark:text-[#E89609] mb-2">
                               <Film className="h-5 w-5" />
                             </div>
                             <h4 className="font-semibold text-sm">No custom reels/posts added yet</h4>
@@ -3527,7 +3527,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                             {customSocialFeeds.map((feed, idx) => (
                               <div
                                 key={idx}
-                                className="rounded-2xl border border-border bg-background p-3 flex flex-col justify-between space-y-2 relative group hover:border-pink-500/40 transition-all shadow-xs"
+                                className="rounded-2xl border border-border bg-background p-3 flex flex-col justify-between space-y-2 relative group hover:border-[#BC1224]/30 dark:border-[#E89609]/30 transition-all shadow-xs"
                               >
                                 <div className="flex items-center gap-3">
                                   <div className="w-14 h-18 rounded-xl overflow-hidden bg-slate-900 shrink-0 relative aspect-[9/12]">
@@ -3545,7 +3545,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                     </span>
                                   </div>
                                   <div className="min-w-0 flex-1 space-y-1 text-xs">
-                                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                                       {feed.badge || "Featured"}
                                     </span>
                                     <p className="font-semibold text-foreground truncate text-xs">
@@ -3621,7 +3621,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                         <h3 className="font-display text-base font-bold flex items-center gap-2">
                           Creative Portfolio & Feed
                           {portfolioImages?.length > 0 && (
-                            <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                            <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                               {portfolioImages.length} {portfolioImages.length > 1 ? "deliverables" : "deliverable"}
                             </Badge>
                           )}
@@ -3672,7 +3672,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                   : "text-muted-foreground hover:text-foreground"
                               )}
                             >
-                              <Film className="h-3.5 w-3.5 text-pink-500" /> Reels ({portfolioImages?.filter(i => i.type === "reel").length || 0})
+                              <Film className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" /> Reels ({portfolioImages?.filter(i => i.type === "reel").length || 0})
                             </button>
                             <button
                               type="button"
@@ -3725,7 +3725,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                               type="button"
                               size="sm"
                               onClick={() => setShowAddPortfolioModal(true)}
-                              className="rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 text-white font-semibold text-xs shadow-sm hover:opacity-95 cursor-pointer"
+                              className="rounded-full bg-[#BC1224] dark:bg-[#E89609] text-white font-semibold text-xs shadow-sm hover:opacity-95 cursor-pointer"
                             >
                               <Plus className="h-3.5 w-3.5 mr-1" /> Add Deliverable
                             </Button>
@@ -3743,7 +3743,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                           if (filtered.length === 0) {
                             return (
                               <div className="text-center py-12 border border-dashed border-border/80 rounded-2xl bg-muted/10 p-6">
-                                <div className="mx-auto w-12 h-12 rounded-full bg-pink-500/10 flex items-center justify-center text-pink-500 mb-3">
+                                <div className="mx-auto w-12 h-12 rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 flex items-center justify-center text-[#BC1224] dark:text-[#E89609] mb-3">
                                   <Camera className="h-6 w-6" />
                                 </div>
                                 <h4 className="font-semibold text-sm">No {portfolioTab === "all" ? "deliverables" : portfolioTab + "s"} added yet</h4>
@@ -3776,7 +3776,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 key={item._id || idx}
                                 onClick={() => setSelectedPortfolioPost(item)}
                                 className={cn(
-                                  "group relative aspect-square rounded-2xl overflow-hidden border border-border/80 bg-neutral-900 cursor-pointer shadow-sm transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:border-pink-500/40 shrink-0",
+                                  "group relative aspect-square rounded-2xl overflow-hidden border border-border/80 bg-neutral-900 cursor-pointer shadow-sm transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:border-[#BC1224]/30 dark:border-[#E89609]/30 shrink-0",
                                   customWidth || "w-full"
                                 )}
                               >
@@ -3804,7 +3804,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 {/* Type Pill Badge (Top Left) */}
                                 <div className="absolute top-2 left-2 z-10">
                                   {isReel ? (
-                                    <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-pink-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-pink-500/30 shadow-xs">
+                                    <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-[#E89609] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30 shadow-xs">
                                       <Film className="h-2.5 w-2.5" /> Reel
                                     </span>
                                   ) : isStory ? (
@@ -8066,7 +8066,7 @@ const CAMPAIGNS_PER_PAGE = 6;
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-display text-lg">
-              <span className="p-1.5 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white">
+              <span className="p-1.5 rounded-lg bg-[#BC1224] dark:bg-[#E89609] text-white">
                 <Camera className="h-4 w-4" />
               </span>
               Add to Creator Portfolio
@@ -8085,7 +8085,7 @@ const CAMPAIGNS_PER_PAGE = 6;
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: "post", label: "Post (1:1)", icon: Camera, color: "text-blue-500" },
-                  { id: "reel", label: "Reel / Video", icon: Film, color: "text-pink-500" },
+                  { id: "reel", label: "Reel / Video", icon: Film, color: "text-[#BC1224] dark:text-[#E89609]" },
                   { id: "story", label: "Story", icon: Sparkles, color: "text-amber-500" },
                 ].map((fmt) => {
                   const Icon = fmt.icon;
@@ -8098,7 +8098,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                       className={cn(
                         "flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-semibold transition-all",
                         isSelected
-                          ? "border-pink-500 bg-pink-500/10 text-foreground ring-1 ring-pink-500/50"
+                          ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-foreground ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40"
                           : "border-border bg-card hover:bg-secondary/50 text-muted-foreground"
                       )}
                     >
@@ -8275,7 +8275,7 @@ const CAMPAIGNS_PER_PAGE = 6;
               {/* Format Badge Overlay */}
               <div className="absolute top-3 left-3 z-10">
                 {selectedPortfolioPost.type === "reel" ? (
-                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border border-pink-500/30">
+                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <Film className="h-3 w-3" /> Reel
                   </span>
                 ) : selectedPortfolioPost.type === "story" ? (
@@ -8323,7 +8323,7 @@ const CAMPAIGNS_PER_PAGE = 6;
               <div className="flex-1 p-3 sm:p-4 overflow-y-auto max-h-[220px] md:max-h-[360px] space-y-3 text-xs">
                 {/* Brand Collab Partnership Tag */}
                 {selectedPortfolioPost.brandTag && (
-                  <div className="p-2 rounded-xl bg-pink-500/10 border border-pink-500/20 text-pink-500 font-semibold flex items-center gap-2 text-xs">
+                  <div className="p-2 rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 border border-[#BC1224]/30 dark:border-[#E89609]/30 text-[#BC1224] dark:text-[#E89609] font-semibold flex items-center gap-2 text-xs">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Paid partnership with <span className="underline">{selectedPortfolioPost.brandTag.startsWith("@") ? selectedPortfolioPost.brandTag : `@${selectedPortfolioPost.brandTag}`}</span></span>
                   </div>
@@ -8488,7 +8488,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                     }}
                     className="h-7 text-xs rounded-full"
                   >
-                    <Sparkles className="h-3 w-3 mr-1 text-pink-500" /> Change Avatar
+                    <Sparkles className="h-3 w-3 mr-1 text-[#BC1224] dark:text-[#E89609]" /> Change Avatar
                   </Button>
                 )}
                 {mediaPreviewModal.type === "cover" && (
@@ -8620,7 +8620,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                     {newSocialFeedForm.caption || "Featured Reel / Post"}
                   </p>
                   <div className="flex items-center gap-3 text-[11px] font-mono text-muted-foreground pt-0.5">
-                    <span className="flex items-center gap-1 text-pink-500 font-semibold">
+                    <span className="flex items-center gap-1 text-[#BC1224] dark:text-[#E89609] font-semibold">
                       ❤️ {newSocialFeedForm.likes || "25K"}
                     </span>
                     <span className="flex items-center gap-1 text-blue-400">

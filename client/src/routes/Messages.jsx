@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+﻿import { useEffect, useState, useRef, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
   MessageSquare,
@@ -977,7 +977,7 @@ export default function Messages() {
           contact: profile.phone || "",
         },
         theme: {
-          color: "#EC4899",
+          color: "#BC1224",
         },
         modal: {
           ondismiss: () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+﻿import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   useParams,
   useNavigate,
@@ -1939,7 +1939,7 @@ export default function InfluencerDetails() {
       href: inf.instagramHandle
         ? `https://instagram.com/${inf.instagramHandle.replace("@", "")}`
         : "",
-      iconClass: "text-pink-600",
+      iconClass: "text-[#BC1224] dark:text-[#E89609]",
       hoverClass: "hover:border-pink-200 hover:bg-pink-50/30",
       ...getPlatformVerifiedInfo("instagram"),
     },
@@ -2164,7 +2164,7 @@ export default function InfluencerDetails() {
                     const activeSocials = getActiveSocialLinks(inf);
                     if (activeSocials.length === 0) return null;
                     const iconMap = {
-                      instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                      instagram: { Icon: FaInstagram, cls: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30 hover:bg-[#BC1224]/10 dark:bg-[#E89609]/15" },
                       facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
                       linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
                       youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
@@ -2436,7 +2436,7 @@ export default function InfluencerDetails() {
 
                 <div className="flex h-24 items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
 
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-pink-500/10 text-pink-500 shrink-0">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] shrink-0">
                     <Sparkles className="h-6 w-6" />
                   </div>
 
@@ -2535,14 +2535,14 @@ export default function InfluencerDetails() {
               <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-border/40">
                   <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-md bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-xs">
+                    <span className="p-1 rounded-md bg-[#BC1224] dark:bg-[#E89609] text-white shadow-xs">
                       <Camera className="h-4 w-4" />
                     </span>
                     <h2 className="font-display text-lg sm:text-xl font-semibold">
                       {isBrand ? "Brand Gallery" : "Creative Portfolio & Feed"}
                     </h2>
                     {portfolio?.length > 0 && (
-                      <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                      <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                         {portfolio.length}
                       </Badge>
                     )}
@@ -2597,7 +2597,7 @@ export default function InfluencerDetails() {
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <Film className="h-3 w-3 text-pink-500" /> Reels
+                    <Film className="h-3 w-3 text-[#BC1224] dark:text-[#E89609]" /> Reels
                   </button>
                   <button
                     type="button"
@@ -2671,7 +2671,7 @@ export default function InfluencerDetails() {
                             {/* Type Pill Badge (Top Left) */}
                             <div className="absolute top-2 left-2 z-10">
                               {isReel ? (
-                                <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-pink-500/30">
+                                <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                                   <Film className="h-2.5 w-2.5" /> Reel
                                 </span>
                               ) : isStory ? (
@@ -3820,7 +3820,7 @@ export default function InfluencerDetails() {
               {/* Format Badge Overlay */}
               <div className="absolute top-3 left-3 z-10">
                 {selectedPortfolioPost.type === "reel" ? (
-                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border border-pink-500/30">
+                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <Film className="h-3 w-3" /> Reel
                   </span>
                 ) : selectedPortfolioPost.type === "story" ? (
@@ -3863,7 +3863,7 @@ export default function InfluencerDetails() {
               <div className="flex-1 p-3 sm:p-4 overflow-y-auto max-h-[220px] md:max-h-[360px] space-y-3 text-xs">
                 {/* Brand Collab Partnership Tag */}
                 {selectedPortfolioPost.brandTag && (
-                  <div className="p-2 rounded-xl bg-pink-500/10 border border-pink-500/20 text-pink-500 font-semibold flex items-center gap-2 text-xs">
+                  <div className="p-2 rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 border border-[#BC1224]/30 dark:border-[#E89609]/30 text-[#BC1224] dark:text-[#E89609] font-semibold flex items-center gap-2 text-xs">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Paid partnership with <span className="underline">{selectedPortfolioPost.brandTag.startsWith("@") ? selectedPortfolioPost.brandTag : `@${selectedPortfolioPost.brandTag}`}</span></span>
                   </div>
@@ -4011,7 +4011,7 @@ export default function InfluencerDetails() {
           <DialogHeader className="pb-2 border-b border-border/60">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-sm">
+                <span className="p-2 rounded-xl bg-[#BC1224] dark:bg-[#E89609] text-white shadow-sm">
                   <Camera className="h-5 w-5" />
                 </span>
                 <div>
@@ -4060,7 +4060,7 @@ export default function InfluencerDetails() {
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <Film className="h-3.5 w-3.5 text-pink-500" /> Reels ({(portfolio || []).filter(p => p.type === "reel").length})
+                  <Film className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" /> Reels ({(portfolio || []).filter(p => p.type === "reel").length})
                 </button>
                 <button
                   type="button"
@@ -4134,7 +4134,7 @@ export default function InfluencerDetails() {
 
                         <div className="absolute top-2 left-2 z-10">
                           {isReel ? (
-                            <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-pink-500/30">
+                            <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                               <Film className="h-2.5 w-2.5" /> Reel
                             </span>
                           ) : isStory ? (

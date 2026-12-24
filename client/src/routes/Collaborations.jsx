@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+﻿import React, { useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import { useAuth } from "../components/auth/AuthProvider";
@@ -639,7 +639,7 @@ export default function CollaborationsPage() {
                             </span>
                           )}
                           {Number(deliverables.stories || 0) > 0 && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-pink-500/10 text-pink-600 text-[10px] font-bold">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] text-[10px] font-bold">
                               📱 {deliverables.stories} Stor{deliverables.stories > 1 ? "ies" : "y"}
                             </span>
                           )}
@@ -788,7 +788,7 @@ export default function CollaborationsPage() {
                     </Badge>
                   )}
                   {Number(selectedCollabForSubmissions.campaign.deliverables.stories || 0) > 0 && (
-                    <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-600">
+                    <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]">
                       📱 {selectedCollabForSubmissions.campaign.deliverables.stories} Story(ies)
                     </Badge>
                   )}

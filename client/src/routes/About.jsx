@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Sparkles,
@@ -52,7 +52,7 @@ export function About() {
         "Real-time social sync, verified authentic followers, zero fake bots, and audited engagement benchmarks.",
       icon: UserCheck,
       badge: "Real Audiences",
-      color: "from-pink-500/20 to-rose-500/20 text-pink-400 border-pink-500/30",
+      color: "from-pink-500/20 to-rose-500/20 text-[#E89609] border-[#BC1224]/30 dark:border-[#E89609]/30",
     },
     {
       title: "AI-Powered Smart Match",
@@ -198,7 +198,7 @@ export function About() {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary shadow-xs backdrop-blur-md"
           >
-            <Sparkles className="h-3.5 w-3.5 text-pink-500" />
+            <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
             <span>The Modern Creator & Brand Ecosystem</span>
           </motion.div>
 
@@ -320,7 +320,7 @@ export function About() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Story Card */}
             <div className="relative rounded-3xl border border-border/80 bg-gradient-to-b from-card/80 via-card/50 to-card/90 p-7 sm:p-9 backdrop-blur-xl space-y-4 shadow-sm hover:border-primary/40 transition-colors">
-              <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-pink-500 to-rose-500 text-white flex items-center justify-center shadow-md">
+              <div className="h-11 w-11 rounded-2xl bg-[#BC1224] dark:bg-[#E89609] text-white flex items-center justify-center shadow-md">
                 <Flame className="h-6 w-6" />
               </div>
               <h3 className="font-display text-2xl font-bold text-foreground">
@@ -395,7 +395,7 @@ export function About() {
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-pink-500">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
                         {step.title}
                       </span>
                       <h4 className="font-display text-sm sm:text-base font-bold text-foreground mt-0.5">
@@ -570,7 +570,7 @@ export function About() {
         {/* ======================================================== */}
         <div className="relative rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/80 to-accent/15 p-8 sm:p-14 text-center space-y-6 max-w-4xl mx-auto backdrop-blur-2xl shadow-2xl overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-pink-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 blur-3xl" />
 
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/20 text-primary px-3 py-1 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="h-3.5 w-3.5" /> Start Today

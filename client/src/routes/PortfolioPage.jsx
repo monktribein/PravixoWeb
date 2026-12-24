@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -319,7 +319,7 @@ export default function PortfolioPage() {
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Film className="h-3.5 w-3.5 text-pink-500" /> Reels ({(portfolio || []).filter(p => p.type === "reel").length})
+            <Film className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" /> Reels ({(portfolio || []).filter(p => p.type === "reel").length})
           </button>
           <button
             type="button"
@@ -389,7 +389,7 @@ export default function PortfolioPage() {
                 {/* Type Badge */}
                 <div className="absolute top-3 left-3 z-10">
                   {isReel ? (
-                    <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-pink-500/30">
+                    <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                       <Film className="h-3 w-3" /> Reel
                     </span>
                   ) : isStory ? (
@@ -480,7 +480,7 @@ export default function PortfolioPage() {
               {/* Format Badge Overlay */}
               <div className="absolute top-3 left-3 z-10">
                 {selectedPortfolioPost.type === "reel" ? (
-                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border border-pink-500/30">
+                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <Film className="h-3 w-3" /> Reel
                   </span>
                 ) : selectedPortfolioPost.type === "story" ? (
@@ -521,7 +521,7 @@ export default function PortfolioPage() {
               {/* Caption & Comments List */}
               <div className="flex-1 p-3 sm:p-4 overflow-y-auto max-h-[220px] md:max-h-[360px] space-y-3 text-xs">
                 {selectedPortfolioPost.brandTag && (
-                  <div className="p-2 rounded-xl bg-pink-500/10 border border-pink-500/20 text-pink-500 font-semibold flex items-center gap-2 text-xs">
+                  <div className="p-2 rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 border border-[#BC1224]/30 dark:border-[#E89609]/30 text-[#BC1224] dark:text-[#E89609] font-semibold flex items-center gap-2 text-xs">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Paid partnership with <span className="underline">{selectedPortfolioPost.brandTag.startsWith("@") ? selectedPortfolioPost.brandTag : `@${selectedPortfolioPost.brandTag}`}</span></span>
                   </div>

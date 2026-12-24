@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -153,14 +153,7 @@ export default function HowItWorks() {
       {/* HEADER */}
       <section className="pt-12 pb-10 border-b border-border/60">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 text-center">
-          <motion.span
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary mb-4"
-          >
-            <Sparkles className="h-3.5 w-3.5" /> Interactive Role Guide
-          </motion.span>
-
+       
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -383,14 +376,14 @@ export default function HowItWorks() {
               </div>
 
               <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-pink-500/10 text-pink-600">
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]">
                   <Gift className="h-5 w-5" />
                 </div>
                 <h3 className="font-display text-lg font-bold">Barter Collaborations</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Receive free brand products directly at your shipping address (added securely in the Agreement). Brand pays the ₹499 Pravixo fee — you pay ₹0.
                 </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-pink-600">
+                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-[#BC1224] dark:text-[#E89609]">
                   Keep 100% of gifted products
                 </div>
               </div>

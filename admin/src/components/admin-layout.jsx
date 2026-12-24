@@ -22,10 +22,23 @@ import {
   Gift,
   HelpCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "./theme-provider";
 import { Button } from "./ui/button";
 import { Toaster } from "./ui/sonner";
+import { toast } from "sonner";
+import api from "../lib/axios";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "./ui/dialog";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ThemeProvider } from "./theme-provider";
 import { AdminGuard } from "./admin-guard";
@@ -260,7 +273,7 @@ function NotificationBell() {
   );
 }
 
-function SidebarContent({ onItemClick }) {
+function SidebarContent({ onItemClick, onOpenAnnouncement, announcementEnabled }) {
   const [verificationOpen, setVerificationOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -277,9 +290,11 @@ function SidebarContent({ onItemClick }) {
     <div className="flex h-full flex-col">
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 py-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-sunset shadow-glow">
-          <Sparkles className="h-5 w-5 text-white" />
-        </div>
+        <img
+          src="/pravixo-fevi.png"
+          alt="Pravixo"
+          className="h-10 w-10 rounded-xl object-contain shadow-sm"
+        />
         <div>
           <span className="font-display text-lg font-bold tracking-tight">Pravixo</span>
           <div className="flex items-center gap-1.5">
@@ -289,6 +304,32 @@ function SidebarContent({ onItemClick }) {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Prominent Announcement Button */}
+      <div className="px-3 pb-3">
+        <button
+          type="button"
+          onClick={() => {
+            if (onItemClick) onItemClick();
+            onOpenAnnouncement?.();
+          }}
+          className="flex w-full items-center justify-between rounded-xl border border-primary/30 bg-primary/10 px-3 py-2.5 text-sm font-semibold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2.5">
+            <Megaphone className="h-4 w-4" />
+            <span>Announcement</span>
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+              announcementEnabled
+                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {announcementEnabled ? "ON" : "OFF"}
+          </span>
+        </button>
       </div>
 
       <Separator />
@@ -408,13 +449,107 @@ function SidebarContent({ onItemClick }) {
 
 function AdminShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [announcementLoading, setAnnouncementLoading] = useState(false);
+  const [announcementSaving, setAnnouncementSaving] = useState(false);
+  const [savedEnabled, setSavedEnabled] = useState(false);
+  const [announcementForm, setAnnouncementForm] = useState({
+    enabled: false,
+    title: "Announcement",
+    message: "",
+    linkUrl: "",
+    linkText: "",
+  });
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setAnnouncementLoading(true);
+        const res = await api.get(`/announcement?t=${Date.now()}`);
+        if (active && res.data?.success && res.data?.data) {
+          const isEnabled = Boolean(res.data.data.enabled);
+          setSavedEnabled(isEnabled);
+          setAnnouncementForm({
+            enabled: isEnabled,
+            title: res.data.data.title || "Announcement",
+            message: res.data.data.message || "",
+            linkUrl: res.data.data.linkUrl || "",
+            linkText: res.data.data.linkText || "",
+          });
+        }
+      } catch {
+        // ignore initial load error
+      } finally {
+        if (active) setAnnouncementLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleAnnouncement = async () => {
+    const nextEnabled = !announcementForm.enabled;
+    if (nextEnabled && !announcementForm.message.trim()) {
+      setAnnouncementForm((prev) => ({ ...prev, enabled: true }));
+      return;
+    }
+    const nextForm = { ...announcementForm, enabled: nextEnabled };
+    setAnnouncementForm(nextForm);
+    try {
+      setAnnouncementSaving(true);
+      const res = await api.put("/announcement", nextForm);
+      if (res.data?.success) {
+        setSavedEnabled(nextEnabled);
+        toast.success(
+          nextEnabled
+            ? "Announcement is now LIVE on the site!"
+            : "Announcement turned OFF on the site."
+        );
+      }
+    } catch (err) {
+      setAnnouncementForm((prev) => ({ ...prev, enabled: !nextEnabled }));
+      toast.error(err?.response?.data?.message || "Failed to update announcement");
+    } finally {
+      setAnnouncementSaving(false);
+    }
+  };
+
+  const handleSaveAnnouncement = async (e) => {
+    e.preventDefault();
+    if (announcementForm.enabled && !announcementForm.message.trim()) {
+      toast.error("Please enter announcement details before turning it ON.");
+      return;
+    }
+    try {
+      setAnnouncementSaving(true);
+      const res = await api.put("/announcement", announcementForm);
+      if (res.data?.success) {
+        setSavedEnabled(Boolean(announcementForm.enabled));
+        toast.success(
+          announcementForm.enabled
+            ? "Announcement is now LIVE on the site!"
+            : "Announcement turned OFF."
+        );
+        setAnnouncementOpen(false);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to save announcement");
+    } finally {
+      setAnnouncementSaving(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen w-full overflow-x-hidden bg-background">
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
         <div className="sticky top-0 h-screen overflow-y-auto">
-          <SidebarContent />
+          <SidebarContent
+            onOpenAnnouncement={() => setAnnouncementOpen(true)}
+            announcementEnabled={savedEnabled}
+          />
         </div>
       </aside>
 
@@ -430,7 +565,11 @@ function AdminShell() {
           mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
-        <SidebarContent onItemClick={() => setMobileOpen(false)} />
+        <SidebarContent
+          onItemClick={() => setMobileOpen(false)}
+          onOpenAnnouncement={() => setAnnouncementOpen(true)}
+          announcementEnabled={savedEnabled}
+        />
       </aside>
 
       {/* Main content */}
@@ -451,18 +590,154 @@ function AdminShell() {
               )}
             </Button>
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg gradient-sunset shadow-glow">
-                <Sparkles className="h-3.5 w-3.5 text-white" />
-              </div>
+              <img
+                src="/pravixo-fevi.png"
+                alt="Pravixo"
+                className="h-7 w-7 rounded-lg object-contain"
+              />
               <span className="font-display text-sm font-bold">Pravixo Admin</span>
             </div>
           </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setAnnouncementOpen(true)}
+            className="gap-1.5 rounded-full border-primary/30 text-xs font-semibold text-primary"
+          >
+            <Megaphone className="h-3.5 w-3.5" />
+            <span>Announcement</span>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                savedEnabled ? "bg-emerald-500" : "bg-muted-foreground/40"
+              }`}
+            />
+          </Button>
         </header>
 
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </main>
       </div>
+
+      {/* Site-wide Top Announcement Editor Modal */}
+      <Dialog open={announcementOpen} onOpenChange={setAnnouncementOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Megaphone className="h-5 w-5 text-primary" />
+              Site Top Announcement
+            </DialogTitle>
+            <DialogDescription>
+              Turn on to display a scrolling announcement banner across the top of the Pravixo website.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveAnnouncement} className="space-y-4">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Show Announcement on Site</p>
+                <p className="text-xs text-muted-foreground">
+                  {announcementForm.enabled
+                    ? "Currently visible at the top of the website"
+                    : "Currently hidden from visitors"}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={announcementSaving}
+                onClick={handleToggleAnnouncement}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                  announcementForm.enabled ? "bg-primary" : "bg-muted-foreground/30"
+                }`}
+                aria-label="Toggle announcement"
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    announcementForm.enabled ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ann-title">Badge Label</Label>
+              <Input
+                id="ann-title"
+                placeholder="Announcement"
+                value={announcementForm.title}
+                onChange={(e) =>
+                  setAnnouncementForm((prev) => ({ ...prev, title: e.target.value }))
+                }
+                disabled={announcementLoading}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ann-message">Announcement Details *</Label>
+              <Textarea
+                id="ann-message"
+                rows={3}
+                placeholder="e.g. Zero platform fee for early creators this week! Launch your campaign today."
+                value={announcementForm.message}
+                onChange={(e) =>
+                  setAnnouncementForm((prev) => ({ ...prev, message: e.target.value }))
+                }
+                disabled={announcementLoading}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="ann-link-url">Optional Link URL</Label>
+                <Input
+                  id="ann-link-url"
+                  placeholder="/browse or /offers"
+                  value={announcementForm.linkUrl}
+                  onChange={(e) =>
+                    setAnnouncementForm((prev) => ({ ...prev, linkUrl: e.target.value }))
+                  }
+                  disabled={announcementLoading}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ann-link-text">Optional Link Label</Label>
+                <Input
+                  id="ann-link-text"
+                  placeholder="Explore now"
+                  value={announcementForm.linkText}
+                  onChange={(e) =>
+                    setAnnouncementForm((prev) => ({ ...prev, linkText: e.target.value }))
+                  }
+                  disabled={announcementLoading}
+                />
+              </div>
+            </div>
+
+            {announcementForm.message.trim() && (
+              <div className="rounded-lg bg-[#BC1224] dark:bg-[#1C1C1C] dark:border dark:border-[#E89609]/40 px-3 py-2 text-xs text-white flex items-center gap-2 overflow-hidden">
+                <span className="shrink-0 rounded-full bg-white/20 dark:bg-[#E89609] dark:text-[#111111] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  {announcementForm.title || "Announcement"}
+                </span>
+                <span className="truncate font-medium">{announcementForm.message}</span>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAnnouncementOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={announcementSaving}>
+                {announcementSaving ? "Saving..." : "Save Announcement"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

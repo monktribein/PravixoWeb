@@ -577,7 +577,7 @@ export function DashboardCustomer() {
           contact: profile.phone || "",
         },
         theme: {
-          color: "#EC4899",
+          color: "#BC1224",
         },
         modal: {
           ondismiss: () => {
@@ -776,7 +776,7 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
           contact: userProfile?.phone || "",
         },
         theme: {
-          color: "#EC4899",
+          color: "#BC1224",
         },
         modal: {
           ondismiss: () => {
@@ -2033,7 +2033,7 @@ const [submittingVerification, setSubmittingVerification] =
                       <button
                         type="button"
                         onClick={() => setIsAvatarPickerOpen(true)}
-                        className="hover:scale-110 transition-transform p-1 text-white hover:text-pink-300"
+                        className="hover:scale-110 transition-transform p-1 text-white hover:text-[#E89609]"
                         title="Choose Avatar Preset"
                       >
                         <Sparkles className="h-4 w-4" />
@@ -2073,7 +2073,7 @@ const [submittingVerification, setSubmittingVerification] =
                       });
                       if (activeSocials.length === 0) return null;
                       const iconMap = {
-                        instagram: { Icon: FaInstagram, cls: "text-pink-600 bg-pink-500/10 border-pink-500/20 hover:bg-pink-500/20" },
+                        instagram: { Icon: FaInstagram, cls: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30 hover:bg-[#BC1224]/10 dark:bg-[#E89609]/15" },
                         facebook: { Icon: FaFacebook, cls: "text-blue-600 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20" },
                         linkedin: { Icon: FaLinkedin, cls: "text-sky-700 bg-sky-500/10 border-sky-500/20 hover:bg-sky-500/20" },
                         youtube: { Icon: FaYoutube, cls: "text-red-600 bg-red-500/10 border-red-500/20 hover:bg-red-500/20" },
@@ -2445,10 +2445,10 @@ const [submittingVerification, setSubmittingVerification] =
             {/* Compact stats moved inline next to three-dots menu */}
 
             {/* BRAND PROFILE FORM & STEPPER */}
-            <div className="card-3d rounded-3xl border border-pink-500/15 bg-card/95 p-5 sm:p-7 shadow-sm">
+            <div className="card-3d rounded-3xl border border-[#BC1224]/30 dark:border-[#E89609]/30 bg-card/95 p-5 sm:p-7 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-border/50">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <Building2 className="h-4.5 w-4.5" />
                   </span>
                   <div>
@@ -2488,9 +2488,9 @@ const [submittingVerification, setSubmittingVerification] =
                     <button
                       type="button"
                       onClick={() => setIsAvatarPickerOpen(true)}
-                      className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-1.5 text-xs font-semibold hover:border-pink-500/40 hover:text-pink-500 hover:bg-secondary transition-colors whitespace-nowrap h-8 sm:h-9"
+                      className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-1.5 text-xs font-semibold hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:text-[#BC1224] dark:text-[#E89609] hover:bg-secondary transition-colors whitespace-nowrap h-8 sm:h-9"
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-pink-500" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
                       <span>Avatar</span>
                     </button>
                     <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-1.5 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-8 sm:h-9">
@@ -2790,12 +2790,12 @@ const [submittingVerification, setSubmittingVerification] =
                         <div>
                           <div className="flex items-center justify-between">
                             <Label htmlFor="brandStartingPrice">Starting Campaign Budget / Price (₹)</Label>
-                            <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-pink-500 select-none">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-[#BC1224] dark:text-[#E89609] select-none">
                               <input
                                 type="checkbox"
                                 checked={isBarterAllowed}
                                 onChange={(e) => setIsBarterAllowed(e.target.checked)}
-                                className="rounded border-border text-pink-500 accent-pink-500 focus:ring-pink-500 h-3.5 w-3.5"
+                                className="rounded border-border text-[#BC1224] dark:text-[#E89609] accent-[#BC1224] dark:accent-[#E89609] focus:ring-[#BC1224] dark:focus:ring-[#E89609] h-3.5 w-3.5"
                               />
                               <span>Barter Allowed</span>
                             </label>
@@ -2867,7 +2867,7 @@ const [submittingVerification, setSubmittingVerification] =
                       GST Number and Official Certificate for verified brand badge
                     </p>
                   </div>
-                  <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openKycSection && "rotate-90 text-pink-500")} />
+                  <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openKycSection && "rotate-90 text-[#BC1224] dark:text-[#E89609]")} />
                 </button>
 
                 {openKycSection && (
@@ -2917,7 +2917,7 @@ const [submittingVerification, setSubmittingVerification] =
 
               {/* 3. SOCIAL PRESENCE ACCORDION */}
               {brandStep === 2 && (
-              <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-pink-500/30">
+              <div className="rounded-3xl border border-border/80 overflow-hidden bg-card/70 backdrop-blur-md shadow-sm transition-all mb-5 hover:border-[#BC1224]/30 dark:border-[#E89609]/30">
                 <button
                   type="button"
                   onClick={() => setOpenSocialSection(!openSocialSection)}
@@ -2928,11 +2928,11 @@ const [submittingVerification, setSubmittingVerification] =
                       <div className="flex items-center gap-2">
                         <h3 className="font-display text-base font-bold text-foreground">
                           Social Presence & Handles
-                          <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                          <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                             Min. 1 Platform Required
                           </Badge>
                         </h3>
-                        <Badge variant="secondary" className="text-[10px] font-semibold bg-pink-500/10 text-pink-500 border border-pink-500/20 rounded-full px-2">
+                        <Badge variant="secondary" className="text-[10px] font-semibold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30 rounded-full px-2">
                           6 Platforms
                         </Badge>
                       </div>
@@ -2942,11 +2942,11 @@ const [submittingVerification, setSubmittingVerification] =
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-pink-500 hidden sm:inline-block">
+                    <span className="text-xs font-semibold text-[#BC1224] dark:text-[#E89609] hidden sm:inline-block">
                       {openSocialSection ? "Collapse" : "Manage"}
                     </span>
                     <div className="h-8 w-8 rounded-full bg-secondary/60 flex items-center justify-center">
-                      <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform duration-300", openSocialSection && "rotate-90 text-pink-500")} />
+                      <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform duration-300", openSocialSection && "rotate-90 text-[#BC1224] dark:text-[#E89609]")} />
                     </div>
                   </div>
                 </button>
@@ -2961,8 +2961,8 @@ const [submittingVerification, setSubmittingVerification] =
                           name: "Instagram",
                           icon: FaInstagram,
                           gradient: "from-pink-500/15 via-purple-500/10 to-transparent",
-                          badgeColor: "text-pink-500 bg-pink-500/10 border-pink-500/20",
-                          iconColor: "text-pink-500",
+                          badgeColor: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30",
+                          iconColor: "text-[#BC1224] dark:text-[#E89609]",
                           handle: instaHandle,
                           setHandle: setInstaHandle,
                           placeholder: "@brandname",
@@ -3195,7 +3195,7 @@ const [submittingVerification, setSubmittingVerification] =
                     <h3 className="font-display text-base font-bold flex items-center gap-2">
                       Brand Creative Showcase & Feed
                       {portfolioImages?.length > 0 && (
-                        <Badge variant="secondary" className="text-[10px] font-bold bg-pink-500/10 text-pink-500 border border-pink-500/20">
+                        <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
                           {portfolioImages.length} {portfolioImages.length > 1 ? "media items" : "media item"}
                         </Badge>
                       )}
@@ -3246,7 +3246,7 @@ const [submittingVerification, setSubmittingVerification] =
                               : "text-muted-foreground hover:text-foreground"
                           )}
                         >
-                          <Film className="h-3.5 w-3.5 text-pink-500" /> Reels ({portfolioImages?.filter(i => i.type === "reel").length || 0})
+                          <Film className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" /> Reels ({portfolioImages?.filter(i => i.type === "reel").length || 0})
                         </button>
                         <button
                           type="button"
@@ -3299,7 +3299,7 @@ const [submittingVerification, setSubmittingVerification] =
                           type="button"
                           size="sm"
                           onClick={() => setShowAddPortfolioModal(true)}
-                          className="rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 text-white font-semibold text-xs shadow-sm hover:opacity-95 cursor-pointer"
+                          className="rounded-full bg-[#BC1224] dark:bg-[#E89609] text-white font-semibold text-xs shadow-sm hover:opacity-95 cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5 mr-1" /> Add Media / Reel / Story
                         </Button>
@@ -3317,7 +3317,7 @@ const [submittingVerification, setSubmittingVerification] =
                       if (filtered.length === 0) {
                         return (
                           <div className="text-center py-12 border border-dashed border-border/80 rounded-2xl bg-muted/10 p-6">
-                            <div className="mx-auto w-12 h-12 rounded-full bg-pink-500/10 flex items-center justify-center text-pink-500 mb-3">
+                            <div className="mx-auto w-12 h-12 rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 flex items-center justify-center text-[#BC1224] dark:text-[#E89609] mb-3">
                               <Camera className="h-6 w-6" />
                             </div>
                             <h4 className="font-semibold text-sm">No {portfolioTab === "all" ? "media items" : portfolioTab + "s"} added yet</h4>
@@ -3350,7 +3350,7 @@ const [submittingVerification, setSubmittingVerification] =
                             key={item._id || idx}
                             onClick={() => setSelectedPortfolioPost(item)}
                             className={cn(
-                              "group relative aspect-square rounded-2xl overflow-hidden border border-border/80 bg-neutral-900 cursor-pointer shadow-sm transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:border-pink-500/40 shrink-0",
+                              "group relative aspect-square rounded-2xl overflow-hidden border border-border/80 bg-neutral-900 cursor-pointer shadow-sm transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:border-[#BC1224]/30 dark:border-[#E89609]/30 shrink-0",
                               customWidth || "w-full"
                             )}
                           >
@@ -3378,7 +3378,7 @@ const [submittingVerification, setSubmittingVerification] =
                             {/* Type Pill Badge (Top Left) */}
                             <div className="absolute top-2 left-2 z-10">
                               {isReel ? (
-                                <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-pink-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-pink-500/30 shadow-xs">
+                                <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-[#E89609] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30 shadow-xs">
                                   <Film className="h-2.5 w-2.5" /> Reel
                                 </span>
                               ) : isStory ? (
@@ -4435,7 +4435,7 @@ const [submittingVerification, setSubmittingVerification] =
                                           email: profile.email || "",
                                         },
                                         theme: {
-                                          color: "#EC4899",
+                                          color: "#BC1224",
                                         },
                                         modal: {
                                           ondismiss: () => {
@@ -7223,7 +7223,7 @@ const [submittingVerification, setSubmittingVerification] =
                                 </span>
                               )}
                               {Number(collab.campaign.deliverables.stories || 0) > 0 && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-pink-500/10 text-pink-600 text-[10px] font-bold">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] text-[10px] font-bold">
                                   📱 {collab.campaign.deliverables.stories} Stor{collab.campaign.deliverables.stories > 1 ? "ies" : "y"}
                                 </span>
                               )}
@@ -7464,7 +7464,7 @@ const [submittingVerification, setSubmittingVerification] =
                     }}
                     className="h-7 text-xs rounded-full"
                   >
-                    <Sparkles className="h-3 w-3 mr-1 text-pink-500" /> Change Brand Avatar
+                    <Sparkles className="h-3 w-3 mr-1 text-[#BC1224] dark:text-[#E89609]" /> Change Brand Avatar
                   </Button>
                 )}
                 {mediaPreviewModal.type === "cover" && (
@@ -7513,7 +7513,7 @@ const [submittingVerification, setSubmittingVerification] =
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-6 bg-card border-border">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
-              <span className="p-1 rounded-md bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white">
+              <span className="p-1 rounded-md bg-[#BC1224] dark:bg-[#E89609] text-white">
                 <Camera className="h-4 w-4" />
               </span>
               Add to Brand Creative Showcase
@@ -7532,7 +7532,7 @@ const [submittingVerification, setSubmittingVerification] =
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: "post", label: "Post (1:1)", icon: Camera, color: "text-blue-500" },
-                  { id: "reel", label: "Reel / Video", icon: Film, color: "text-pink-500" },
+                  { id: "reel", label: "Reel / Video", icon: Film, color: "text-[#BC1224] dark:text-[#E89609]" },
                   { id: "story", label: "Story", icon: Sparkles, color: "text-amber-500" },
                 ].map((fmt) => {
                   const Icon = fmt.icon;
@@ -7545,7 +7545,7 @@ const [submittingVerification, setSubmittingVerification] =
                       className={cn(
                         "flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
                         isSelected
-                          ? "border-pink-500 bg-pink-500/10 text-foreground ring-1 ring-pink-500/50"
+                          ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-foreground ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40"
                           : "border-border bg-card hover:bg-secondary/50 text-muted-foreground"
                       )}
                     >
@@ -7721,7 +7721,7 @@ const [submittingVerification, setSubmittingVerification] =
               {/* Format Badge Overlay */}
               <div className="absolute top-3 left-3">
                 {selectedPortfolioPost.type === "reel" ? (
-                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-pink-400 text-xs font-bold px-2.5 py-1 rounded-full border border-pink-500/30">
+                  <span className="flex items-center gap-1 bg-black/70 backdrop-blur-md text-[#E89609] text-xs font-bold px-2.5 py-1 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30">
                     <Film className="h-3 w-3" /> Reel
                   </span>
                 ) : selectedPortfolioPost.type === "story" ? (
@@ -7769,7 +7769,7 @@ const [submittingVerification, setSubmittingVerification] =
               <div className="flex-1 p-4 overflow-y-auto max-h-[300px] md:max-h-[360px] space-y-3.5 text-xs">
                 {/* Brand Collab Partnership Tag */}
                 {selectedPortfolioPost.brandTag && (
-                  <div className="p-2 rounded-xl bg-pink-500/10 border border-pink-500/20 text-pink-500 font-semibold flex items-center gap-2">
+                  <div className="p-2 rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 border border-[#BC1224]/30 dark:border-[#E89609]/30 text-[#BC1224] dark:text-[#E89609] font-semibold flex items-center gap-2">
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>In partnership with <span className="underline">{selectedPortfolioPost.brandTag.startsWith("@") ? selectedPortfolioPost.brandTag : `@${selectedPortfolioPost.brandTag}`}</span></span>
                   </div>
@@ -8225,8 +8225,8 @@ const [submittingVerification, setSubmittingVerification] =
         <DialogContent className="sm:max-w-lg rounded-3xl p-6 bg-card border-border shadow-2xl">
           <DialogHeader className="text-left space-y-2">
             <div className="flex items-center gap-2.5">
-              <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-pink-500/20 to-purple-500/20 border border-pink-500/30 flex items-center justify-center text-primary">
-                <ShieldCheck className="h-5 w-5 text-pink-500" />
+              <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-pink-500/20 to-purple-500/20 border border-[#BC1224]/30 dark:border-[#E89609]/30 flex items-center justify-center text-primary">
+                <ShieldCheck className="h-5 w-5 text-[#BC1224] dark:text-[#E89609]" />
               </div>
               <div>
                 <DialogTitle className="font-display text-lg font-bold text-foreground">

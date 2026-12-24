@@ -81,10 +81,10 @@ const CATEGORY_METADATA = {
   "Fashion": {
     icon: Shirt,
     gradient: "from-pink-500/20 via-rose-500/10 to-transparent",
-    borderGlow: "hover:border-pink-500/50 hover:shadow-pink-500/15",
-    iconBg: "bg-gradient-to-tr from-pink-500 to-rose-600 text-white shadow-pink-500/25",
+    borderGlow: "hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-pink-500/15",
+    iconBg: "bg-[#BC1224] dark:bg-[#E89609] text-white shadow-pink-500/25",
     badge: "Trending",
-    tagColor: "text-pink-500 bg-pink-500/10 border-pink-500/20",
+    tagColor: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30",
     desc: "Apparel, runway, streetwear & styling"
   },
   "Beauty": {
@@ -171,10 +171,10 @@ const CATEGORY_METADATA = {
   "Entertainment": {
     icon: Clapperboard,
     gradient: "from-fuchsia-500/20 via-pink-500/10 to-transparent",
-    borderGlow: "hover:border-fuchsia-500/50 hover:shadow-fuchsia-500/15",
+    borderGlow: "hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-fuchsia-500/15",
     iconBg: "bg-gradient-to-tr from-fuchsia-500 to-pink-600 text-white shadow-fuchsia-500/25",
     badge: "Viral",
-    tagColor: "text-fuchsia-500 bg-fuchsia-500/10 border-fuchsia-500/20",
+    tagColor: "text-[#BC1224] dark:text-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 border-[#BC1224]/30 dark:border-[#E89609]/30",
     desc: "Comedy sketches, podcasts & cinema"
   },
   "Health": {
@@ -226,9 +226,9 @@ const CATEGORY_METADATA = {
 
 const ACCENTS = [
   {
-    ring: "hover:border-pink-500/50 hover:shadow-pink-500/10",
-    bar: "bg-gradient-to-r from-pink-500 to-rose-500",
-    tile: "bg-pink-500/10 text-pink-500",
+    ring: "hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-pink-500/10",
+    bar: "bg-[#BC1224] dark:bg-[#E89609]",
+    tile: "bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]",
   },
   {
     ring: "hover:border-purple-500/50 hover:shadow-purple-500/10",
@@ -480,7 +480,7 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
           ? "border-emerald-500/40 shadow-emerald-500/10"
           : isApplied
           ? "border-amber-500/40 shadow-amber-500/10"
-          : "border-border/80 hover:border-pink-500/40 hover:shadow-pink-500/10"
+          : "border-border/80 hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:shadow-pink-500/10"
       )}
     >
       {/* Background soft ambient gradient */}
@@ -493,21 +493,21 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
             <img
               src={brandAvatar}
               alt={brandName}
-              className="h-11 w-11 rounded-2xl border-2 border-border/80 object-cover bg-muted shrink-0 group-hover:border-pink-500/40 transition-colors"
+              className="h-11 w-11 rounded-2xl border-2 border-border/80 object-cover bg-muted shrink-0 group-hover:border-[#BC1224]/30 dark:border-[#E89609]/30 transition-colors"
               onError={(e) => {
                 e.target.onerror = null;
                 e.target.src = getGenderAvatar(brandName, "male", "brand");
               }}
             />
             <div className="min-w-0">
-              <h4 className="text-sm font-bold text-foreground truncate flex items-center gap-1 group-hover:text-pink-500 transition-colors">
+              <h4 className="text-sm font-bold text-foreground truncate flex items-center gap-1 group-hover:text-[#BC1224] dark:text-[#E89609] transition-colors">
                 <span className="truncate">{brandName}</span>
                 {(camp.brand?.verificationStatus === "verified" || camp.brand?.isVerified) && (
                   <ShieldCheck className="h-3.5 w-3.5 text-blue-500 shrink-0 inline-block fill-blue-500/15" title="Verified Brand" />
                 )}
               </h4>
               <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                <MapPin className="h-3 w-3 text-pink-500/70 shrink-0" />
+                <MapPin className="h-3 w-3 text-[#BC1224] dark:text-[#E89609]/70 shrink-0" />
                 <span className="truncate">{camp.location || camp.brand?.location || "Pan India"}</span>
               </div>
             </div>
@@ -523,7 +523,7 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
                 <Clock className="h-3 w-3" /> Applied
               </Badge>
             ) : (
-              <Badge className="rounded-full bg-pink-500/10 text-pink-500 border border-pink-500/20 text-[10px] font-bold shrink-0 px-2.5 py-0.5">
+              <Badge className="rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30 text-[10px] font-bold shrink-0 px-2.5 py-0.5">
                 {camp.category || "General"}
               </Badge>
             )}
@@ -532,7 +532,7 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
 
         {/* Title & Description */}
         <div>
-          <h3 className="font-display text-base font-bold text-foreground line-clamp-1 group-hover:text-pink-500 transition-colors">
+          <h3 className="font-display text-base font-bold text-foreground line-clamp-1 group-hover:text-[#BC1224] dark:text-[#E89609] transition-colors">
             {camp.title}
           </h3>
           <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
@@ -548,7 +548,7 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
                 key={idx}
                 className="inline-flex items-center gap-1 rounded-lg bg-secondary/60 text-[10px] font-medium text-foreground px-2 py-0.5 border border-border/50"
               >
-                <Sparkles className="h-2.5 w-2.5 text-pink-500" />
+                <Sparkles className="h-2.5 w-2.5 text-[#BC1224] dark:text-[#E89609]" />
                 <span className="truncate max-w-[120px]">
                   {typeof deliv === "object" ? `${deliv.quantity || 1}x ${deliv.type || "Deliverable"}` : deliv}
                 </span>
@@ -594,7 +594,7 @@ function HomeCampaignCard({ camp, isCreator, onCardClick, onApplyClick }) {
                 Requirement
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-bold text-foreground">
-                <Users className="h-3 w-3 text-pink-500" />
+                <Users className="h-3 w-3 text-[#BC1224] dark:text-[#E89609]" />
                 {minFollowers >= 1000 ? `${(minFollowers / 1000).toFixed(0)}k+` : minFollowers} fans
               </span>
             </div>
@@ -1152,10 +1152,16 @@ export default function Home() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
-                    For Brands
-                  </h3>
-                  <div className="h-0.5 w-6 bg-[#BC1224] my-1" />
+                  <div className="inline-block">
+                    <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
+                      For Brands
+                    </h3>
+                    <motion.div
+                      animate={{ scaleX: [0.25, 1, 0.25] }}
+                      transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                      className="h-0.5 w-full origin-left bg-[#BC1224] my-1"
+                    />
+                  </div>
                   <p className="text-xs text-[#2C2C2C] dark:text-white/75 leading-snug">
                     Find the right creators, launch campaigns, and bring ideas to life.
                   </p>
@@ -1176,10 +1182,16 @@ export default function Home() {
                   className="w-32 h-28 sm:w-40 sm:h-32 lg:w-48 lg:h-36 shrink-0 object-contain scale-[1.18] mix-blend-multiply dark:mix-blend-normal group-hover:scale-[1.24] transition-transform"
                 />
                 <div className="min-w-0">
-                  <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
-                    For Creators
-                  </h3>
-                  <div className="h-0.5 w-6 bg-[#BC1224] my-1" />
+                  <div className="inline-block">
+                    <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
+                      For Creators
+                    </h3>
+                    <motion.div
+                      animate={{ scaleX: [0.25, 1, 0.25] }}
+                      transition={{ duration: 2.2, delay: 0.25, repeat: Infinity, ease: "easeInOut" }}
+                      className="h-0.5 w-full origin-left bg-[#BC1224] my-1"
+                    />
+                  </div>
                   <p className="text-xs text-[#2C2C2C] dark:text-white/75 leading-snug">
                     Showcase your work, explore opportunities, and collaborate with leading brands.
                   </p>
@@ -1190,19 +1202,30 @@ export default function Home() {
 
             {/* How It Works Mini Timeline */}
             <div className="lg:col-span-4 pt-4 border-t border-[#111111]/12 dark:border-white/12 lg:pt-0 lg:border-t-0">
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#111111] dark:text-white block">
-                How It Works
-              </span>
-              <div className="h-[2.5px] w-7 bg-[#BC1224] mt-1 mb-3.5" />
+              <div className="inline-block mb-3.5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#111111] dark:text-white block">
+                  How It Works
+                </span>
+                <motion.div
+                  animate={{ scaleX: [0.25, 1, 0.25] }}
+                  transition={{ duration: 2.2, delay: 0.5, repeat: Infinity, ease: "easeInOut" }}
+                  className="h-[2.5px] w-full origin-left bg-[#BC1224] mt-1"
+                />
+              </div>
               <div className="flex items-start justify-between">
                 {["Discover", "Connect", "Negotiate", "Create", "Review", "Approve\nComplete"].map((step, idx, arr) => (
                   <div key={step} className="contents">
-                    <div className="relative z-10 flex flex-col items-center text-center gap-1.5 shrink-0">
-                      <span className="h-3 w-3 rounded-full bg-[#111111] dark:bg-[#E89609]" />
-                      <span className="text-[7.5px] sm:text-[8.5px] font-bold uppercase tracking-tight text-[#111111] dark:text-white/85 whitespace-pre-line leading-tight">
+                    <motion.div
+                      whileHover={{ y: -2 }}
+                      transition={{ type: "spring", stiffness: 360, damping: 20 }}
+                      onClick={() => navigate("/how-it-works")}
+                      className="relative z-10 flex flex-col items-center text-center gap-1.5 shrink-0 group cursor-pointer"
+                    >
+                      <span className="h-3 w-3 rounded-full bg-[#111111] dark:bg-[#E89609] transition-all duration-200 group-hover:scale-125 group-hover:bg-[#BC1224] dark:group-hover:bg-[#E89609] group-hover:ring-4 group-hover:ring-[#BC1224]/20 dark:group-hover:ring-[#E89609]/25" />
+                      <span className="text-[7.5px] sm:text-[8.5px] font-bold uppercase tracking-tight text-[#111111] dark:text-white/85 group-hover:text-[#BC1224] dark:group-hover:text-[#E89609] transition-colors whitespace-pre-line leading-tight">
                         {step}
                       </span>
-                    </div>
+                    </motion.div>
                     {idx < arr.length - 1 && (
                       <div className="relative flex-1 flex items-center justify-center mt-[5px] -mx-1">
                         <div className="h-[1.5px] w-full bg-[#111111] dark:bg-white/50" />
@@ -2216,13 +2239,13 @@ export default function Home() {
                         {selectedCampaignDetail.brand?.fullName || selectedCampaignDetail.brand?.name || "Brand Partner"}
                       </span>
                       •
-                      <MapPin className="h-3.5 w-3.5 text-pink-500" />
+                      <MapPin className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
                       <span>{selectedCampaignDetail.location || selectedCampaignDetail.brand?.location || "Pan India"}</span>
                     </p>
                   </div>
                 </div>
 
-                <Badge className="rounded-full bg-pink-500/10 text-pink-500 border border-pink-500/20 text-xs font-bold shrink-0 px-3 py-1">
+                <Badge className="rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30 text-xs font-bold shrink-0 px-3 py-1">
                   {selectedCampaignDetail.category || "General"}
                 </Badge>
               </div>
@@ -2257,7 +2280,7 @@ export default function Home() {
                     Required Followers
                   </span>
                   <span className="text-base font-bold text-foreground mt-0.5 block flex items-center gap-1">
-                    <Users className="h-4 w-4 text-pink-500" />
+                    <Users className="h-4 w-4 text-[#BC1224] dark:text-[#E89609]" />
                     {selectedCampaignDetail.minFollowers
                       ? `${Number(selectedCampaignDetail.minFollowers).toLocaleString()}+ fans`
                       : "Open to all"}
@@ -2285,7 +2308,7 @@ export default function Home() {
                     {selectedCampaignDetail.deliverables.map((deliv, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-pink-500/10 text-pink-600 dark:text-pink-400 font-semibold text-xs px-3 py-1.5 border border-pink-500/20"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] dark:text-[#E89609] font-semibold text-xs px-3 py-1.5 border border-[#BC1224]/30 dark:border-[#E89609]/30"
                       >
                         <Sparkles className="h-3 w-3" />
                         {typeof deliv === "object" ? `${deliv.quantity || 1}x ${deliv.type || "Deliverable"}` : deliv}
