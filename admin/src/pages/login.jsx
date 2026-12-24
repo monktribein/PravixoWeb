@@ -67,9 +67,11 @@ export function AdminLogin() {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo */}
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl gradient-sunset shadow-glow">
-            <Sparkles className="h-8 w-8 text-white" />
-          </div>
+          <img
+            src="/pravixo-fevi.png"
+            alt="Pravixo"
+            className="h-16 w-16 rounded-2xl object-contain shadow-lg"
+          />
           <h1 className="mt-4 font-display text-2xl font-bold tracking-tight">
             Pravixo Admin
           </h1>
@@ -139,7 +141,7 @@ export function AdminLogin() {
             <Button
               type="submit"
               disabled={loading || !email || !password}
-              className="w-full rounded-full gradient-sunset border-0 text-white shadow-glow hover:opacity-95 transition-opacity"
+              className="w-full rounded-full bg-primary text-primary-foreground border-0 shadow-glow hover:opacity-95 transition-opacity"
             >
               {loading ? (
                 <span className="flex items-center gap-2">

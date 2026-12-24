@@ -1013,8 +1013,8 @@ export default function Home() {
       <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
         {/* Top Hero Block with flush-right spotlight matching reference */}
         <div className="relative w-full">
-          {/* Flush-right spotlight on desktop */}
-          <div className="pointer-events-none hidden lg:block absolute right-0 bottom-0 z-10">
+          {/* Flush-right spotlight on wide desktop (xl+) */}
+          <div className="pointer-events-none hidden xl:block absolute right-0 bottom-0 z-10">
             <motion.img
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1078,7 +1078,7 @@ export default function Home() {
                 <Button
                   type="submit"
                   size="sm"
-                  className="rounded-full bg-[#BC1224] hover:bg-[#7A2010] dark:bg-[#7A2010] dark:hover:bg-[#5E170B] border-0 px-5 py-2 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  className="rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] border-0 px-5 py-2 text-white dark:text-[#111111] text-xs font-bold shrink-0 cursor-pointer transition-colors"
                 >
                   Search <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                 </Button>
@@ -1089,7 +1089,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.2 }}
-                className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1"
+                className="flex flex-wrap lg:flex-nowrap items-center gap-2 pt-1"
               >
                 {!user && (
                   <>
@@ -1125,8 +1125,8 @@ export default function Home() {
             </div>
 
             {/* RIGHT COLUMN: BAUHAUS EDITORIAL ILLUSTRATION */}
-            <div className="lg:col-span-6 flex items-end justify-end">
-              <HeroEditorialArt hideSpotlight className="w-full max-w-[360px] sm:max-w-[500px] lg:max-w-[580px] ml-auto h-auto" />
+            <div className="lg:col-span-6 flex items-end justify-center lg:justify-end">
+              <HeroEditorialArt hideSpotlight className="w-full max-w-[340px] sm:max-w-[460px] lg:max-w-[540px] mx-auto lg:ml-auto lg:mr-0 h-auto" />
             </div>
           </div>
           </div>

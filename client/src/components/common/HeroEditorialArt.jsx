@@ -5,7 +5,7 @@ import spotlightImg from "@/assets/bauhaus/spotlight.png";
 export function HeroEditorialArt({ className = "w-full h-auto", hideSpotlight = false }) {
   return (
     <div
-      className={`relative w-full h-[300px] sm:h-[390px] lg:h-[450px] select-none overflow-hidden ${className}`}
+      className={`relative w-full h-[300px] sm:h-[400px] lg:h-[460px] xl:h-[510px] select-none overflow-hidden ${className}`}
       aria-hidden="true"
     >
       {/* Woman with megaphone & Bauhaus beam */}
@@ -15,11 +15,11 @@ export function HeroEditorialArt({ className = "w-full h-auto", hideSpotlight = 
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         src={womanMegaphoneImg}
         alt=""
-        className="pointer-events-none absolute bottom-0 left-[2%] sm:left-[4%] w-72 sm:w-[390px] lg:w-[460px] object-contain z-10"
+        className="pointer-events-none absolute bottom-0 left-0 sm:left-[2%] w-[280px] sm:w-[420px] lg:w-[480px] xl:w-[540px] max-w-none object-contain z-10"
       />
 
-      {/* Mobile/tablet fallback spotlight (hidden on lg+ where outer right-edge spotlight renders flush to screen) */}
-      <div className={hideSpotlight ? "lg:hidden" : ""}>
+      {/* Mobile/tablet fallback spotlight (hidden on xl+ where outer right-edge spotlight renders flush to screen) */}
+      <div className={hideSpotlight ? "xl:hidden" : ""}>
         <motion.img
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}

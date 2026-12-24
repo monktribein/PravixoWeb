@@ -13,7 +13,7 @@ export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden border-t border-[#111111]/15 dark:border-white/12 bg-[#F6ECE3] dark:bg-[#141414] text-[#111111] dark:text-[#FDFDFD]">
       {/* Decorative Bauhaus corner shapes + megaphone on pedestal matching reference */}
-      <div className="pointer-events-none hidden md:block">
+      <div className="pointer-events-none hidden lg:block">
         {/* Top-right gold semi-circle */}
         <div className="absolute -right-12 -top-14 h-36 w-36 rounded-full bg-[#E89609]" />
         {/* Bottom-left crimson corner wave */}
@@ -38,7 +38,7 @@ export function SiteFooter() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: false, amount: 0.15 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-xs shrink-0 md:pl-32 lg:pl-36"
+            className="max-w-xs shrink-0 lg:pl-36"
           >
             <Link to="/" className="inline-flex items-center group">
               <PravixoLogo className="h-7 w-auto transition-transform duration-300 group-hover:scale-105" />

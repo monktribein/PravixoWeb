@@ -306,7 +306,7 @@ export function SiteNavbar() {
           </Link>
 
           {/* Desktop Links — Frosted Pill Navbar with Sliding Active Pill & Gradient Border CTA */}
-          <nav className="hidden md:flex items-center gap-0.5 xl:gap-1 rounded-full border border-border/70 bg-card/75 backdrop-blur-xl px-1.5 py-1 shrink-0">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border border-border/70 bg-card/75 backdrop-blur-xl px-1.5 py-1 shrink-0">
             {links.map((l) => {
               const active = pathname === l.to;
               const isRolePill = l.label === "Creator" || l.label === "Brand";
@@ -588,7 +588,7 @@ export function SiteNavbar() {
 
             {/* Mobile menu trigger */}
             <button
-              className="md:hidden flex h-9 w-9 items-center justify-center rounded-full border border-border"
+              className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border border-border"
               onClick={() => setOpen(!open)}
               aria-label="Menu"
             >
@@ -634,7 +634,7 @@ export function SiteNavbar() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="border-t border-border/80 md:hidden bg-popover/95 backdrop-blur-xl overflow-hidden "
+              className="border-t border-border/80 lg:hidden bg-popover/95 backdrop-blur-xl overflow-hidden "
             >
               <div className="mx-auto max-w-7xl p-3.5 space-y-2">
                 {/* User Profile Header Card if logged in */}
