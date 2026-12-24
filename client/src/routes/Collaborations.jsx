@@ -770,7 +770,7 @@ export default function CollaborationsPage() {
                 </div>
 
                 {/* Bottom Action Controls */}
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-border/50">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/50">
                     <div className="flex items-center gap-1.5">
                       {collab.conversationId && (
                         <Button
@@ -810,14 +810,14 @@ export default function CollaborationsPage() {
                       </Button>
                     </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {/* If brand and payment is pending, show Pay Now button */}
                     {userRole === "brand" && !isPaid && (
                       <Button
                         size="sm"
                         disabled={payingCollabId === collab._id}
                         onClick={() => handlePayNow(collab, brandPayAmount)}
-                        className="h-8 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] text-xs font-bold px-3.5 shadow-sm flex items-center gap-1 cursor-pointer border-0"
+                        className="h-8 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] text-xs font-bold px-3 shadow-sm flex items-center gap-1 cursor-pointer border-0 whitespace-nowrap"
                       >
                         <IndianRupee className="h-3.5 w-3.5" />
                         {payingCollabId === collab._id ? "Paying..." : "Pay Now"}
