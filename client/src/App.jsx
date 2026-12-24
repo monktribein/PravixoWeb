@@ -169,23 +169,23 @@ function Layout() {
               <Route
                 path="/dashboard/brand"
                 element={<DashboardCustomer />}
-              /> 
+              />
 
               <Route
                 path="/dashboard/creator"
                 element={<DashboardInfluencer />}
-              /> 
+              />
 
               {/* Backwards compatibility & alias redirects */}
               <Route
                 path="/dashboard/customer"
                 element={<Navigate to="/dashboard/brand" replace />}
-              /> 
+              />
 
               <Route
                 path="/dashboard/influencer"
                 element={<Navigate to="/dashboard/creator" replace />}
-              /> 
+              />
 
               <Route
                 path="/referrals"

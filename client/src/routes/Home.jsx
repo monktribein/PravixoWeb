@@ -1014,7 +1014,7 @@ export default function Home() {
         {/* Top Hero Block with flush-right spotlight matching reference */}
         <div className="relative w-full">
           {/* Flush-right spotlight on wide desktop (xl+) */}
-          <div className="pointer-events-none hidden xl:block absolute right-0 bottom-0 z-10">
+          <div className="pointer-events-none hidden xl:block absolute right-0 -bottom-3.5 z-10">
             <motion.img
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
