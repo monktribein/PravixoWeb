@@ -21,6 +21,7 @@ import {
   CalendarCheck,
   Gift,
   HelpCircle,
+  Image as ImageIcon,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTheme } from "./theme-provider";
@@ -273,7 +274,7 @@ function NotificationBell() {
   );
 }
 
-function SidebarContent({ onItemClick, onOpenAnnouncement, announcementEnabled }) {
+function SidebarContent({ onItemClick, onOpenAnnouncement, announcementEnabled, onOpenBanners }) {
   const [verificationOpen, setVerificationOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -306,8 +307,8 @@ function SidebarContent({ onItemClick, onOpenAnnouncement, announcementEnabled }
         </div>
       </div>
 
-      {/* Prominent Announcement Button */}
-      <div className="px-3 pb-3">
+      {/* Prominent Announcement & Home Banners Buttons */}
+      <div className="px-3 pb-3 space-y-2">
         <button
           type="button"
           onClick={() => {
@@ -328,6 +329,23 @@ function SidebarContent({ onItemClick, onOpenAnnouncement, announcementEnabled }
             }`}
           >
             {announcementEnabled ? "ON" : "OFF"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (onItemClick) onItemClick();
+            onOpenBanners?.();
+          }}
+          className="flex w-full items-center justify-between rounded-xl border border-border bg-secondary/50 px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2.5">
+            <ImageIcon className="h-4 w-4 text-primary" />
+            <span>Home Banners</span>
+          </span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Creator / Brand
           </span>
         </button>
       </div>
@@ -461,6 +479,87 @@ function AdminShell() {
     linkText: "",
   });
 
+  const [bannersOpen, setBannersOpen] = useState(false);
+  const [activeBannerRole, setActiveBannerRole] = useState("creator");
+  const [bannersSaving, setBannersSaving] = useState(false);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [roleBanners, setRoleBanners] = useState({
+    creator: {
+      enabled: true,
+      badge: "Creator Hub",
+      title: "",
+      subtitle: "",
+      details: "",
+      imageUrl: "",
+      ctaLabel: "",
+      ctaUrl: "",
+    },
+    brand: {
+      enabled: true,
+      badge: "Brand Studio",
+      title: "",
+      subtitle: "",
+      details: "",
+      imageUrl: "",
+      ctaLabel: "",
+      ctaUrl: "",
+    },
+  });
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get(`/role-banners?t=${Date.now()}`);
+        if (active && res.data?.success && res.data?.data) {
+          setRoleBanners(res.data.data);
+        }
+      } catch {
+        // ignore
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveRoleBanner = async (e) => {
+    e.preventDefault();
+    const current = roleBanners[activeBannerRole] || {};
+    try {
+      setBannersSaving(true);
+      const fd = new FormData();
+      fd.append("enabled", String(Boolean(current.enabled)));
+      fd.append("badge", current.badge || "");
+      fd.append("title", current.title || "");
+      fd.append("subtitle", current.subtitle || "");
+      fd.append("details", current.details || "");
+      fd.append("imageUrl", current.imageUrl || "");
+      fd.append("ctaLabel", current.ctaLabel || "");
+      fd.append("ctaUrl", current.ctaUrl || "");
+      if (bannerFile) {
+        fd.append("image", bannerFile);
+      }
+      const res = await api.put(`/role-banners/${activeBannerRole}`, fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      if (res.data?.success && res.data?.data) {
+        setRoleBanners((prev) => ({
+          ...prev,
+          [activeBannerRole]: res.data.data,
+        }));
+        setBannerFile(null);
+        toast.success(
+          `${activeBannerRole === "creator" ? "Creator" : "Brand"} home banner saved!`
+        );
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to save home banner");
+    } finally {
+      setBannersSaving(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -549,6 +648,7 @@ function AdminShell() {
           <SidebarContent
             onOpenAnnouncement={() => setAnnouncementOpen(true)}
             announcementEnabled={savedEnabled}
+            onOpenBanners={() => setBannersOpen(true)}
           />
         </div>
       </aside>
@@ -569,6 +669,7 @@ function AdminShell() {
           onItemClick={() => setMobileOpen(false)}
           onOpenAnnouncement={() => setAnnouncementOpen(true)}
           announcementEnabled={savedEnabled}
+          onOpenBanners={() => setBannersOpen(true)}
         />
       </aside>
 
@@ -733,6 +834,193 @@ function AdminShell() {
               </Button>
               <Button type="submit" disabled={announcementSaving}>
                 {announcementSaving ? "Saving..." : "Save Announcement"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Role Home Banners Editor Modal (Creator & Brand) */}
+      <Dialog
+        open={bannersOpen}
+        onOpenChange={(v) => {
+          setBannersOpen(v);
+          if (!v) setBannerFile(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-primary" />
+              Role Home Banners (Creator & Brand)
+            </DialogTitle>
+            <DialogDescription>
+              Customize the home page banner and details shown when a Creator or Brand is logged in.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex gap-2 border-b border-border pb-3">
+            {["creator", "brand"].map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => {
+                  setActiveBannerRole(r);
+                  setBannerFile(null);
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                  activeBannerRole === r
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {r === "creator" ? "Creator Home Banner" : "Brand Home Banner"}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSaveRoleBanner} className="space-y-4">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/40 p-3">
+              <div>
+                <p className="text-sm font-semibold">Show Banner on {activeBannerRole === "creator" ? "Creator" : "Brand"} Home</p>
+                <p className="text-xs text-muted-foreground">
+                  {roleBanners[activeBannerRole]?.enabled ? "Visible to logged-in users" : "Hidden"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setRoleBanners((prev) => ({
+                    ...prev,
+                    [activeBannerRole]: {
+                      ...prev[activeBannerRole],
+                      enabled: !prev[activeBannerRole]?.enabled,
+                    },
+                  }))
+                }
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                  roleBanners[activeBannerRole]?.enabled ? "bg-primary" : "bg-muted-foreground/30"
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    roleBanners[activeBannerRole]?.enabled ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Badge Label</Label>
+                <Input
+                  value={roleBanners[activeBannerRole]?.badge || ""}
+                  onChange={(e) =>
+                    setRoleBanners((prev) => ({
+                      ...prev,
+                      [activeBannerRole]: { ...prev[activeBannerRole], badge: e.target.value },
+                    }))
+                  }
+                  placeholder="Creator Hub / Brand Studio"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Banner Image (Upload or URL)</Label>
+                <Input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Or Image URL</Label>
+              <Input
+                value={roleBanners[activeBannerRole]?.imageUrl || ""}
+                onChange={(e) =>
+                  setRoleBanners((prev) => ({
+                    ...prev,
+                    [activeBannerRole]: { ...prev[activeBannerRole], imageUrl: e.target.value },
+                  }))
+                }
+                placeholder="https://... (optional)"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Headline Title</Label>
+              <Input
+                value={roleBanners[activeBannerRole]?.title || ""}
+                onChange={(e) =>
+                  setRoleBanners((prev) => ({
+                    ...prev,
+                    [activeBannerRole]: { ...prev[activeBannerRole], title: e.target.value },
+                  }))
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Subtitle</Label>
+              <Input
+                value={roleBanners[activeBannerRole]?.subtitle || ""}
+                onChange={(e) =>
+                  setRoleBanners((prev) => ({
+                    ...prev,
+                    [activeBannerRole]: { ...prev[activeBannerRole], subtitle: e.target.value },
+                  }))
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Proper Details / Highlights (each line becomes a point)</Label>
+              <Textarea
+                rows={4}
+                value={roleBanners[activeBannerRole]?.details || ""}
+                onChange={(e) =>
+                  setRoleBanners((prev) => ({
+                    ...prev,
+                    [activeBannerRole]: { ...prev[activeBannerRole], details: e.target.value },
+                  }))
+                }
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>CTA Button Text</Label>
+                <Input
+                  value={roleBanners[activeBannerRole]?.ctaLabel || ""}
+                  onChange={(e) =>
+                    setRoleBanners((prev) => ({
+                      ...prev,
+                      [activeBannerRole]: { ...prev[activeBannerRole], ctaLabel: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>CTA Button Link</Label>
+                <Input
+                  value={roleBanners[activeBannerRole]?.ctaUrl || ""}
+                  onChange={(e) =>
+                    setRoleBanners((prev) => ({
+                      ...prev,
+                      [activeBannerRole]: { ...prev[activeBannerRole], ctaUrl: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setBannersOpen(false)}>
+                Close
+              </Button>
+              <Button type="submit" disabled={bannersSaving}>
+                {bannersSaving ? "Saving..." : `Save ${activeBannerRole === "creator" ? "Creator" : "Brand"} Banner`}
               </Button>
             </DialogFooter>
           </form>

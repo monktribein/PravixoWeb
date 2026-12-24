@@ -9,6 +9,7 @@ import reviewRoutes from "./routes/reviweRoutes.js";
 import subscriptionRoutes from "./routes/subscriptionRoutes.js";
 import popupSettingsRoutes from "./routes/popupSettingsRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
+import roleBannerRoutes from "./routes/roleBannerRoutes.js";
 import offerAnalyticsRoutes from "./routes/offerAnalyticsRoutes.js";
 import blogRoutes from "./routes/blogRoutes.js";
 import proTipRoutes from "./routes/proTipRoutes.js";
@@ -99,6 +100,8 @@ app.use("/api/subscriptions", subscriptionRoutes);
 app.use("/api/popup-settings", popupSettingsRoutes);
 
 app.use("/api/announcement", announcementRoutes);
+
+app.use("/api/role-banners", roleBannerRoutes);
 
 app.use("/api/offer-analytics", offerAnalyticsRoutes);
 

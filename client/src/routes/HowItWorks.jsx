@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { PravixoFlowBanner } from "@/components/common/PravixoFlowBanner";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -444,6 +445,11 @@ export default function HowItWorks() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* Full Interactive Creator & Brand Flow Diagram */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6">
+        <PravixoFlowBanner />
       </section>
 
       {/* BOTTOM ACTION BAR */}

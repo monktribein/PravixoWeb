@@ -11,6 +11,7 @@ import {
   History,
   Save,
   Edit2,
+  Pencil,
   UserPlus,
   Check,
   X,
@@ -628,6 +629,7 @@ export function DashboardCustomer() {
   const [isRefreshingReferral, setIsRefreshingReferral] = useState(false);
 
   // Stepper & Accordion Section States (one-by-one)
+  const [isEditingBrandProfile, setIsEditingBrandProfile] = useState(false);
   const [brandStep, setBrandStep] = useState(0);
   const [openBasicSection, setOpenBasicSection] = useState(true);
   const [openKycSection, setOpenKycSection] = useState(false);
@@ -1159,6 +1161,7 @@ const [submittingVerification, setSubmittingVerification] =
         updateLocalProfile(updated);
       }
       toast.success("Brand profile updated successfully!");
+      setIsEditingBrandProfile(false);
     } catch (err) {
       const error = err ;
       toast.error(error.message || "Failed to update profile");
@@ -2444,7 +2447,101 @@ const [submittingVerification, setSubmittingVerification] =
               <div className="space-y-6 w-full min-w-0">
             {/* Compact stats moved inline next to three-dots menu */}
 
-            {/* BRAND PROFILE FORM & STEPPER */}
+            {/* BRAND PROFILE SUMMARY CARD OR EDIT FORM */}
+            {!isEditingBrandProfile ? (
+              <div className="card-3d rounded-3xl border border-[#BC1224]/25 dark:border-[#E89609]/25 bg-card/95 p-5 sm:p-7 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border/50">
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src={
+                        resolveImageUrl(profile?.avatarUrl) ||
+                        profile?.avatar ||
+                        getGenderAvatar(profile?.fullName || fullName || displayName, "male", "brand")
+                      }
+                      alt=""
+                      className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl border border-border object-cover bg-muted shrink-0"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = getGenderAvatar(profile?.fullName || fullName || displayName, "male", "brand");
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="font-outfit text-lg sm:text-xl font-bold truncate">
+                          {fullName || profile?.fullName || displayName || "Brand Profile"}
+                        </h2>
+                        {profile?.verificationStatus === "verified" && (
+                          <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 text-[10px] font-bold px-2 py-0.5">
+                            Verified
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                        {[category || profile?.category, location || profile?.location].filter(Boolean).join(" • ") || "Add category & location"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    onClick={() => setIsEditingBrandProfile(true)}
+                    className="rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] font-bold text-xs h-9 px-5 shrink-0 cursor-pointer border-0"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit Brand Details
+                  </Button>
+                </div>
+
+                <div className="mt-4 space-y-4">
+                  {(bio || profile?.bio) ? (
+                    <p className="text-sm text-foreground/85 leading-relaxed">
+                      {bio || profile?.bio}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground italic">
+                      No brand description added yet. Click &quot;Edit Brand Details&quot; to complete your profile.
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                        Starting Budget
+                      </span>
+                      <span className="text-sm font-bold text-foreground mt-0.5 block">
+                        {Number(startingPrice || profile?.startingPrice || 0) > 0
+                          ? `₹${Number(startingPrice || profile?.startingPrice).toLocaleString()}`
+                          : "Not set"}
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                        Collaboration
+                      </span>
+                      <span className="text-sm font-bold text-foreground mt-0.5 block">
+                        {isBarterAllowed ? "Paid + Barter" : "Paid Deals"}
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                        Socials Linked
+                      </span>
+                      <span className="text-sm font-bold text-foreground mt-0.5 block">
+                        {[instaHandle, fbHandle, liHandle, ytHandle, quoraHandle, twHandle].filter((h) => String(h || "").trim()).length} connected
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                        Media / Reels
+                      </span>
+                      <span className="text-sm font-bold text-foreground mt-0.5 block">
+                        {(portfolioImages || []).length} items
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="card-3d rounded-3xl border border-[#BC1224]/30 dark:border-[#E89609]/30 bg-card/95 p-5 sm:p-7 shadow-sm">
               <div className="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-border/50">
                 <div className="flex items-center gap-2.5">
@@ -2460,6 +2557,15 @@ const [submittingVerification, setSubmittingVerification] =
                     </p>
                   </div>
                 </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditingBrandProfile(false)}
+                  className="rounded-full text-xs h-8 px-4 cursor-pointer"
+                >
+                  Done
+                </Button>
               </div>
 
               <div className="mb-4">
@@ -3542,6 +3648,7 @@ const [submittingVerification, setSubmittingVerification] =
                 </Button>
               </div>
             </div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* RECOMMENDED CREATORS */}

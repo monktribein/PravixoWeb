@@ -20,6 +20,7 @@ import {
   TrendingUp,
   Upload,
   Plus,
+  Pencil,
   Trash2,
  
   Camera,
@@ -1084,6 +1085,7 @@ const [panFile, setPanFile] =
 const [verificationUploading, setVerificationUploading] =
   useState(false);
 const [showPostSaveDialog, setShowPostSaveDialog] = useState(false);
+const [isEditingCreatorProfile, setIsEditingCreatorProfile] = useState(false);
 const [profileStep, setProfileStep] = useState(0);
 const [openBasicSection, setOpenBasicSection] = useState(true);
 const [openKycSection, setOpenKycSection] = useState(false);
@@ -1452,6 +1454,7 @@ const CAMPAIGNS_PER_PAGE = 6;
         updateLocalProfile(updated);
       }
       toast.success("Profile details saved successfully!");
+      setIsEditingCreatorProfile(false);
     } catch (err) {
       console.error(err);
       toast.error(err?.response?.data?.message || err?.message || "Failed to save profile details");
@@ -2487,22 +2490,131 @@ const CAMPAIGNS_PER_PAGE = 6;
           <div className="w-full">
             {activeTab === "dashboard" ? (
               <div className="w-full space-y-8">
+                {!isEditingCreatorProfile ? (
+                  <div className="card-3d rounded-3xl border border-[#BC1224]/25 dark:border-[#E89609]/25 bg-card p-6 sm:p-8 shadow-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border/50">
+                      <div className="flex items-center gap-3.5">
+                        <img
+                          src={
+                            resolveImageUrl(profile?.avatarUrl) ||
+                            profile?.avatar ||
+                            getGenderAvatar(profile?.fullName || displayName, creatorGender, "creator")
+                          }
+                          alt=""
+                          className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl border border-border object-cover bg-muted shrink-0"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = getGenderAvatar(profile?.fullName || displayName, creatorGender, "creator");
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="font-outfit text-lg sm:text-xl font-bold truncate">
+                              {fullName || profile?.fullName || displayName || "Creator Profile"}
+                            </h2>
+                            {status === "verified" && (
+                              <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 text-[10px] font-bold px-2 py-0.5">
+                                Verified
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                            {[category || profile?.category, location || profile?.location].filter(Boolean).join(" • ") || "Add category & location"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {status !== "verified" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={submitVerificationRequest}
+                            className="rounded-full text-xs font-bold h-9 px-4 flex items-center gap-1 cursor-pointer"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          onClick={() => setIsEditingCreatorProfile(true)}
+                          className="rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] font-bold text-xs h-9 px-5 cursor-pointer border-0"
+                        >
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                          Edit Profile
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 space-y-4">
+                      {(bio || profile?.bio) ? (
+                        <p className="text-sm text-foreground/85 leading-relaxed">
+                          {bio || profile?.bio}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground italic">
+                          No bio added yet. Click &quot;Edit Profile&quot; to complete your creator profile.
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                        <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Starting Rate
+                          </span>
+                          <span className="text-sm font-bold text-foreground mt-0.5 block">
+                            {Number(startingPrice || profile?.startingPrice || 0) > 0
+                              ? `₹${Number(startingPrice || profile?.startingPrice).toLocaleString()}`
+                              : "Not set"}
+                          </span>
+                        </div>
+                        <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Collaboration
+                          </span>
+                          <span className="text-sm font-bold text-foreground mt-0.5 block">
+                            {isBarterAllowed ? "Paid + Barter" : "Paid Deals"}
+                          </span>
+                        </div>
+                        <div className="rounded-2xl border border-border/70 bg-secondary/35 p-3">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Portfolio Items
+                          </span>
+                          <span className="text-sm font-bold text-foreground mt-0.5 block">
+                            {(portfolioImages || []).length} items
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
                 <div className="rounded-3xl border border-border/60 bg-card p-6 sm:p-8 shadow-sm">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h2 className="font-outfit text-xl font-bold">Edit Profile</h2>
-                    {status !== "verified" ? (
+                    <div className="flex items-center gap-2">
+                      {status !== "verified" ? (
+                        <Button
+                          size="sm"
+                          onClick={submitVerificationRequest}
+                          className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
+                        </Button>
+                      ) : (
+                        <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs">
+                          <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
+                        </Badge>
+                      )}
                       <Button
+                        type="button"
+                        variant="outline"
                         size="sm"
-                        onClick={submitVerificationRequest}
-                        className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer"
+                        onClick={() => setIsEditingCreatorProfile(false)}
+                        className="rounded-full text-xs h-8 px-4 cursor-pointer"
                       >
-                        <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
+                        Done
                       </Button>
-                    ) : (
-                      <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs">
-                        <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
-                      </Badge>
-                    )}
+                    </div>
                   </div>
                   <div className="mt-5">
                     <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -4041,6 +4153,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                     </Button>
                   </div>
                 </div>
+                )}
 
                 {/* Reviews Section */}
                 <div className="card-3d rounded-3xl border border-border/60 bg-card p-6 sm:p-8 shadow-sm">

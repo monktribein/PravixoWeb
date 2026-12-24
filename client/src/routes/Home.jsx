@@ -71,7 +71,6 @@ import {
 import heroBanner from "@/assets/hero-banner.jpg";
 import { PravixoMark } from "@/components/common/PravixoLogo";
 import { HeroEditorialArt } from "@/components/common/HeroEditorialArt";
-import { PravixoFlowBanner } from "@/components/common/PravixoFlowBanner";
 import laptopImg from "@/assets/bauhaus/laptop.png";
 import cameraImg from "@/assets/bauhaus/camera.png";
 import spotlightImg from "@/assets/bauhaus/spotlight.png";
@@ -657,6 +656,30 @@ export default function Home() {
   const [showCreatorSignupModal, setShowCreatorSignupModal] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [howItWorksTab, setHowItWorksTab] = useState("creator");
+  const [roleBanners, setRoleBanners] = useState(null);
+
+  useEffect(() => {
+    if (profile?.role === "brand" || profile?.role === "creator") {
+      setHowItWorksTab(profile.role);
+    }
+  }, [profile?.role]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get(`/role-banners?t=${Date.now()}`);
+        if (active && res.data?.success && res.data?.data) {
+          setRoleBanners(res.data.data);
+        }
+      } catch {
+        // non-blocking
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
   const [benefitsTab, setBenefitsTab] = useState("creator");
 
   const { scrollYProgress } = useScroll();
@@ -1009,7 +1032,145 @@ export default function Home() {
         </div>
       )}
 
-      {/* HERO — BAUHAUS EDITORIAL HERO (MATCHING PRAVIXO BRAND REFERENCE) */}
+      {/* HERO — ROLE-SPECIFIC BANNER FOR LOGGED-IN CREATOR/BRAND OR EDITORIAL HERO FOR GUESTS */}
+      {user && (profile?.role === "creator" || profile?.role === "brand") ? (
+        (() => {
+          const activeRole = profile.role;
+          const banner = roleBanners?.[activeRole] || {};
+          const isCreator = activeRole === "creator";
+          const detailLines = String(banner.details || "")
+            .split("\n")
+            .map((l) => l.replace(/^[•\-*]\s*/, "").trim())
+            .filter(Boolean);
+          const bannerImgSrc = banner.imageUrl ? resolveImageUrl(banner.imageUrl) : "";
+
+          return (
+            <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
+              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-8 sm:pb-10">
+                {banner.enabled !== false && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+                    <div className="lg:col-span-7 flex flex-col items-start gap-3.5">
+                      <div className="inline-flex items-center gap-2 rounded-full border border-[#BC1224]/25 dark:border-[#E89609]/35 bg-white/80 dark:bg-[#1C1C1C] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
+                        
+                        <span>{banner.badge || (isCreator ? "Creator Hub" : "Brand Studio")}</span>
+                      </div>
+
+                      <h1 className="font-display font-bold tracking-tight text-[clamp(1.85rem,3.6vw,3rem)] leading-[1.08] text-[#111111] dark:text-[#FDFDFD]">
+                        {banner.title ||
+                          (isCreator
+                            ? "Turn Your Content Into Escrow-Protected Brand Deals"
+                            : "Launch Campaigns & Hire Verified Creators in Minutes")}
+                      </h1>
+
+                      <div className="h-[3px] w-16 bg-[#BC1224] dark:bg-[#E89609]" />
+
+                      <p className="font-editorial-italic text-lg sm:text-xl leading-snug text-[#2C2C2C] dark:text-white/80 max-w-xl">
+                        {banner.subtitle ||
+                          (isCreator
+                            ? "Browse verified brand briefs, negotiate directly, and get paid within 24h of approval."
+                            : "Discover vetted creators, lock deliverables in chat, and release payment only when you approve.")}
+                      </p>
+
+                      {detailLines.length > 0 && (
+                        <ul className="space-y-1.5 text-sm text-[#2C2C2C] dark:text-white/80 pt-1">
+                          {detailLines.map((line, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] dark:bg-[#E89609] shrink-0" />
+                              <span>{line}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                        <Link
+                          to={
+                            banner.ctaUrl ||
+                            (isCreator ? "/dashboard/creator?tab=campaigns" : "/browse?role=creator")
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-5 h-10 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
+                        >
+                          <span>
+                            {banner.ctaLabel ||
+                              (isCreator ? "Explore Open Campaigns" : "Browse Verified Creators")}
+                          </span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+
+                        <Link
+                          to={isCreator ? "/dashboard/creator" : "/dashboard/brand"}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/20 dark:border-white/20 bg-white/85 dark:bg-[#1C1C1C] px-4 h-10 text-xs sm:text-sm font-bold text-[#111111] dark:text-white hover:border-[#BC1224] dark:hover:border-[#E89609] transition-colors"
+                        >
+                          <span>{isCreator ? "Creator Dashboard" : "Brand Dashboard"}</span>
+                        </Link>
+
+                        <Link
+                          to="/contact"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/60 dark:bg-card px-4 h-10 text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#BC1224] dark:hover:text-[#E89609] transition-colors"
+                        >
+                          <span>Have any query?</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-5 flex items-center justify-center">
+                      {bannerImgSrc ? (
+                        <div className="w-full overflow-hidden rounded-2xl border border-[#111111]/15 dark:border-white/15 bg-white dark:bg-[#1C1C1C]">
+                          <img
+                            src={bannerImgSrc}
+                            alt={banner.title || "Pravixo Banner"}
+                            className="w-full h-auto max-h-[340px] object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full max-w-md rounded-2xl border border-[#111111]/15 dark:border-white/15 bg-white/70 dark:bg-[#1C1C1C] p-6 flex flex-col items-center text-center gap-3">
+                          <img
+                            src={isCreator ? cameraImg : laptopImg}
+                            alt={isCreator ? "Creator Home" : "Brand Home"}
+                            className="w-44 h-36 object-contain mix-blend-multiply dark:mix-blend-normal"
+                          />
+                          <p className="font-display text-sm font-bold uppercase tracking-wider text-[#111111] dark:text-white">
+                            {isCreator ? "Creator Workflow Active" : "Brand Workflow Active"}
+                          </p>
+                          <p className="text-xs text-[#2C2C2C] dark:text-white/75">
+                            {isCreator
+                              ? "Apply to briefs, deliver reels, and withdraw payouts securely."
+                              : "Post briefs, shortlist creators, and pay safely via escrow."}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                {/* COMPACT ROLE-SPECIFIC QUICK STRIP */}
+                <div className="border-t border-[#111111]/15 dark:border-white/15 py-5 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#BC1224] dark:text-[#E89609] block">
+                      {isCreator ? "Creator Flow" : "Brand Flow"}
+                    </span>
+                    <p className="text-xs sm:text-sm font-semibold text-[#111111] dark:text-white mt-0.5">
+                      {isCreator
+                        ? "Discover Briefs → Negotiate in Chat → Work Under Escrow → Get Paid in 24h"
+                        : "Discover Creators → Send Offer → Fund Escrow → Approve & Complete"}
+                    </p>
+                  </div>
+                  <Link
+                    to={`/how-it-works?role=${activeRole}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/20 dark:border-white/20 bg-white dark:bg-[#1C1C1C] px-4 py-2 text-xs font-bold text-[#111111] dark:text-white hover:border-[#BC1224] hover:text-[#BC1224] dark:hover:border-[#E89609] dark:hover:text-[#E89609] transition-colors shrink-0"
+                  >
+                    <span>Get Full Information</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </section>
+          );
+        })()
+      ) : (
       <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
         {/* Top Hero Block with flush-right spotlight matching reference */}
         <div className="relative w-full">
@@ -1276,6 +1437,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* =========================
           SECTION 1: BROWSE BY CATEGORY (INTERACTIVE SLIDER)
@@ -1295,16 +1457,18 @@ export default function Home() {
           >
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-                Find creators by{" "}
+                {profile?.role === "creator" ? "Find brands by" : "Find creators by"}{" "}
                 <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">category</span>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Verified creators grouped by niche—pick a lane to explore.
+                {profile?.role === "creator"
+                  ? "Verified brands grouped by industry—pick a niche to explore."
+                  : "Verified creators grouped by niche—pick a lane to explore."}
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <Link
-                to="/categories"
+                to={profile?.role === "creator" ? "/browse?role=brand" : "/categories"}
                 className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-muted/50 hover:-translate-y-0.5 transition-all whitespace-nowrap"
               >
                 <span>View all</span>
@@ -1358,7 +1522,8 @@ export default function Home() {
               {[...categories, ...categories].map((c, i) => {
                 const meta = CATEGORY_METADATA[c.name] || {};
                 const IconComp = meta.icon || getCategoryIcon(c.name);
-                const creatorCount = (liveCreators || []).filter((p) => {
+                const isCreatorViewer = profile?.role === "creator";
+                const itemCount = (isCreatorViewer ? liveBrands || [] : liveCreators || []).filter((p) => {
                   if (isTestOrDummyProfile(p)) return false;
                   return (p.category || "").toLowerCase().includes(c.name.toLowerCase());
                 }).length;
@@ -1371,7 +1536,11 @@ export default function Home() {
                     className="shrink-0 w-[72%] sm:w-[31%] lg:w-[19%]"
                   >
                     <Link
-                      to={`/browse?category=${encodeURIComponent(c.name)}`}
+                      to={
+                        isCreatorViewer
+                          ? `/browse?role=brand&category=${encodeURIComponent(c.name)}`
+                          : `/browse?category=${encodeURIComponent(c.name)}`
+                      }
                       className="group flex items-center justify-between gap-2.5 p-3.5 rounded-[10px] bg-[#F6ECE3]/80 dark:bg-[#1A1A1A] hover:bg-[#F6ECE3] dark:hover:bg-[#222222] border border-[#E6DACD] dark:border-border/80 hover:border-primary/60 transition-all"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -1382,9 +1551,17 @@ export default function Home() {
                           <p className="font-display text-sm font-bold text-foreground truncate">
                             {c.name}
                           </p>
-                          <p className={cn("text-[11px] font-medium truncate", creatorCount > 0 ? "text-foreground/75" : "text-muted-foreground")}>
-                            {creatorCount > 0
-                              ? `${creatorCount} ${creatorCount === 1 ? "creator" : "creators"}`
+                          <p className={cn("text-[11px] font-medium truncate", itemCount > 0 ? "text-foreground/75" : "text-muted-foreground")}>
+                            {itemCount > 0
+                              ? `${itemCount} ${
+                                  isCreatorViewer
+                                    ? itemCount === 1
+                                      ? "brand"
+                                      : "brands"
+                                    : itemCount === 1
+                                    ? "creator"
+                                    : "creators"
+                                }`
                               : "Coming soon"}
                           </p>
                         </div>
@@ -1940,14 +2117,13 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
 
-        <PravixoFlowBanner />
-        <div className="mt-5 text-center">
+        <div className="mt-6 text-center">
           <Link
             to={`/how-it-works?role=${howItWorksTab}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-5 py-2 text-xs font-bold text-foreground hover:border-primary/50 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-6 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
           >
-            <span>Open Interactive {howItWorksTab === "creator" ? "Creator" : "Brand"} Flow & Earning Guide</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <span>Get Full Information</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
         </motion.div>
@@ -2160,10 +2336,14 @@ export default function Home() {
           className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8"
         >
           <h2 className="font-display text-3xl font-bold sm:text-5xl">
-            Ready to launch your next campaign?
+            {profile?.role === "creator"
+              ? "Ready for your next brand collaboration?"
+              : "Ready to launch your next campaign?"}
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-white/85">
-            Join thousands of brands and creators using Pravixo to grow together.
+            {profile?.role === "creator"
+              ? "Browse open brand briefs, negotiate directly, and get paid safely under Pravixo Escrow."
+              : "Join thousands of brands and creators using Pravixo to grow together."}
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -2193,13 +2373,19 @@ export default function Home() {
               </Link>
             )}
 
-            <Link to="/browse">
+            <Link
+              to={
+                profile?.role === "creator"
+                  ? "/dashboard/creator?tab=campaigns"
+                  : "/browse"
+              }
+            >
               <Button
                 size="lg"
                 variant="outline"
                 className="rounded-full border-white/70 bg-transparent text-white font-semibold hover:bg-white hover:text-[#111111] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
               >
-                Explore creators
+                {profile?.role === "creator" ? "Explore Campaigns" : "Explore creators"}
               </Button>
             </Link>
           </div>
