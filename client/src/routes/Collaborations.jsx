@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import { useAuth } from "../components/auth/AuthProvider";
@@ -63,6 +63,7 @@ export default function CollaborationsPage() {
   const [reviewingSubmissionId, setReviewingSubmissionId] = useState(null);
   const [deletingSubmissionId, setDeletingSubmissionId] = useState(null);
   const [deletingCollabId, setDeletingCollabId] = useState(null);
+  const [payingCollabId, setPayingCollabId] = useState(null);
   const [rejectingSubmission, setRejectingSubmission] = useState(null);
   const [submissionRejectionReason, setSubmissionRejectionReason] = useState("");
 
@@ -125,6 +126,89 @@ export default function CollaborationsPage() {
       fetchCollaborations();
     }
   }, [profile?._id, refreshKey]);
+
+  const handlePayNow = async (collab, brandPayAmount) => {
+    const connId = collab?._id;
+    if (!connId) return;
+    if (!brandPayAmount || brandPayAmount <= 0) {
+      toast.error("Invalid collaboration payment amount.");
+      return;
+    }
+
+    try {
+      setPayingCollabId(connId);
+      const res = await api.post(`/payments/collaboration/${connId}/order`, {
+        amount: brandPayAmount,
+      });
+      const orderData = res.data?.data || res.data;
+      if (!orderData || !orderData.orderId) {
+        throw new Error("Failed to generate payment order.");
+      }
+
+      const openRazorpay = () => {
+        const options = {
+          key: orderData.key || import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_placeholder",
+          amount: orderData.amount,
+          currency: orderData.currency || "INR",
+          name: "Pravixo Platform",
+          description: `Escrow Payment (${collab.campaign?.title || "Collaboration"})`,
+          order_id: orderData.orderId,
+          handler: async (response) => {
+            try {
+              setPayingCollabId(connId);
+              await api.post(`/payments/collaboration/${connId}/verify`, {
+                gatewayOrderId: response.razorpay_order_id,
+                gatewayPaymentId: response.razorpay_payment_id,
+                gatewaySignature: response.razorpay_signature,
+              });
+              toast.success("Payment successful! Funds secured with Pravixo.");
+              setRefreshKey((k) => k + 1);
+            } catch (verifyErr) {
+              toast.error(
+                verifyErr?.response?.data?.message ||
+                  verifyErr.message ||
+                  "Payment verification failed."
+              );
+            } finally {
+              setPayingCollabId(null);
+            }
+          },
+          prefill: {
+            name: profile?.fullName || "",
+            email: profile?.email || "",
+            contact: profile?.phone || "",
+          },
+          theme: {
+            color: "#BC1224",
+          },
+          modal: {
+            ondismiss: () => {
+              setPayingCollabId(null);
+              toast.info("Payment window closed.");
+            },
+          },
+        };
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+      };
+
+      if (!window.Razorpay) {
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.onload = openRazorpay;
+        script.onerror = () => {
+          setPayingCollabId(null);
+          toast.error("Failed to load payment gateway.");
+        };
+        document.body.appendChild(script);
+      } else {
+        openRazorpay();
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err.message || "Failed to initiate payment.");
+      setPayingCollabId(null);
+    }
+  };
 
   // Load Submissions for Proof Review Modal
   const loadSubmissions = async (collabId) => {
@@ -478,6 +562,27 @@ export default function CollaborationsPage() {
 
             const campaign = collab.campaign;
             const deliverables = campaign?.deliverables;
+            const creatorNetAmount = Number(
+              collab.creatorAmount ||
+                (collab.agreedAmount && collab.pravixoFee
+                  ? Number(collab.agreedAmount) - Number(collab.pravixoFee)
+                  : collab.agreedAmount) ||
+                campaign?.totalBudget ||
+                0
+            );
+            const brandPayAmount = Number(
+              collab.brandTotal ||
+                collab.agreedAmount ||
+                collab.proposedAmount ||
+                (collab.creatorAmount
+                  ? collab.pravixoFee
+                    ? Number(collab.creatorAmount) + Number(collab.pravixoFee)
+                    : Math.round(Number(collab.creatorAmount) / 0.8)
+                  : 0) ||
+                campaign?.totalBudget ||
+                0
+            );
+            const displayAmount = userRole === "brand" ? brandPayAmount : creatorNetAmount;
 
             return (
               <div
@@ -546,7 +651,7 @@ export default function CollaborationsPage() {
                         </h5>
                       </div>
                       <span className="font-extrabold text-sm text-primary font-display whitespace-nowrap bg-primary/10 px-2.5 py-1 rounded-xl border border-primary/20">
-                        ₹{Number(collab.agreedAmount || collab.creatorAmount || campaign?.totalBudget || 0).toLocaleString("en-IN")}
+                        ₹{displayAmount.toLocaleString("en-IN")}
                       </span>
                     </div>
 
@@ -706,6 +811,19 @@ export default function CollaborationsPage() {
                     </div>
 
                   <div className="flex items-center gap-1.5">
+                    {/* If brand and payment is pending, show Pay Now button */}
+                    {userRole === "brand" && !isPaid && (
+                      <Button
+                        size="sm"
+                        disabled={payingCollabId === collab._id}
+                        onClick={() => handlePayNow(collab, brandPayAmount)}
+                        className="h-8 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] text-xs font-bold px-3.5 shadow-sm flex items-center gap-1 cursor-pointer border-0"
+                      >
+                        <IndianRupee className="h-3.5 w-3.5" />
+                        {payingCollabId === collab._id ? "Paying..." : "Pay Now"}
+                      </Button>
+                    )}
+
                     {/* If creator and payment is paid, show Submit Work button */}
                     {userRole === "creator" && isPaid && !collab.allDeliverablesCompleted && (
                       <Button
