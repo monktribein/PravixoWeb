@@ -1799,7 +1799,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.28 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {(howItWorksTab === "creator"
               ? [
@@ -1836,16 +1836,6 @@ export default function Home() {
             ))}
           </motion.div>
         </AnimatePresence>
-
-        <div className="mt-6 text-center">
-          <Link
-            to={`/how-it-works?role=${howItWorksTab}`}
-            className="inline-flex items-center gap-2 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-6 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
-          >
-            <span>Get Full Information</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
         </motion.div>
       </section>
 
