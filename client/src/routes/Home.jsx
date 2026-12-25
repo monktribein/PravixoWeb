@@ -1053,16 +1053,16 @@ export default function Home() {
             : rawBannerUrl;
 
           return (
-            <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-6 sm:pt-8">
+            <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-10 sm:pt-14">
               <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-7 sm:pb-9">
                 {banner.enabled !== false && (
                   <div className="space-y-5">
                     {bannerImgSrc ? (
-                      <div className="w-full overflow-hidden rounded-2xl border border-[#111111]/12 dark:border-white/12 bg-[#F6ECE3] dark:bg-[#1C1C1C]">
+                      <div className="w-full overflow-hidden dark:rounded-2xl dark:border dark:border-white/12 dark:bg-[#1C1C1C]">
                         <img
                           src={bannerImgSrc}
                           alt={banner.title || (isCreator ? "Creators Banner" : "Brands Banner")}
-                          className="w-full h-auto object-contain"
+                          className="w-full h-auto object-contain mix-blend-multiply dark:mix-blend-normal"
                         />
                       </div>
                     ) : (
@@ -1737,7 +1737,7 @@ export default function Home() {
       {/* =========================
           PRAVIXO FLOW — INTERACTIVE ROLE SWITCHER (MIRAO HOW IT WORKS)
       ========================= */}
-      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#171717] py-14 sm:py-16 border-y border-[#E89609]/25">
+      <section className="relative w-full overflow-hidden py-14 sm:py-16">
         {/* Decorative Bauhaus shapes attached directly to website sides */}
         <div className="pointer-events-none hidden md:block">
           <div className="absolute -left-10 top-1/2 -translate-y-8 h-28 w-20 rounded-r-full bg-[#BC1224]" />
@@ -1840,9 +1840,21 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
 
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {user ? (
+          <div className="mt-8 text-center">
+            <Link
+              to={`/how-it-works?role=${profile?.role === "brand" ? "brand" : howItWorksTab}`}
+              className="inline-flex items-center gap-2 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-6 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
+            >
+              <span>Get Full Information</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        ) : (
+        <>
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-8 lg:gap-10 items-center">
           {/* FOR CREATORS */}
-          <div className="lg:col-span-4">
+          <div className="lg:justify-self-start">
             <div className="inline-block mb-4">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
                 FOR CREATORS
@@ -1873,7 +1885,7 @@ export default function Home() {
           </div>
 
           {/* CENTER CONNECTING ILLUSTRATION */}
-          <div className="lg:col-span-4 flex flex-col items-center justify-center py-4">
+          <div className="flex flex-col items-center justify-center py-4">
             <motion.div
               whileHover="hovered"
               initial="rest"
@@ -1882,7 +1894,7 @@ export default function Home() {
             >
               <svg
                 viewBox="0 0 320 120"
-                className="w-64 sm:w-72 h-auto overflow-visible"
+                className="w-80 sm:w-96 lg:w-full max-w-[380px] h-auto overflow-visible"
                 aria-hidden="true"
               >
                 {/* Left smooth dotted S-curve (flowing inward) */}
@@ -1890,27 +1902,38 @@ export default function Home() {
                   d="M6 42 C42 42, 46 92, 82 92"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.75"
+                  strokeWidth="1.5"
                   strokeLinecap="round"
                   strokeDasharray="4 5"
                   animate={{ strokeDashoffset: [0, -18] }}
                   transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
-                  className="text-foreground/40 group-hover:text-[#111111] dark:group-hover:text-[#FDFDFD] transition-colors duration-300"
+                  className="text-foreground/45 group-hover:text-[#111111] dark:group-hover:text-[#FDFDFD] transition-colors duration-300"
                 />
+
                 {/* Right smooth dotted S-curve (flowing inward) */}
                 <motion.path
                   d="M314 42 C278 42, 274 92, 238 92"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.75"
+                  strokeWidth="1.5"
                   strokeLinecap="round"
                   strokeDasharray="4 5"
                   animate={{ strokeDashoffset: [0, -18] }}
                   transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
-                  className="text-foreground/40 group-hover:text-[#BC1224] transition-colors duration-300"
+                  className="text-foreground/45 group-hover:text-[#BC1224] transition-colors duration-300"
                 />
 
-                {/* LEFT: Creator Figure (Black in light mode, White in dark mode) */}
+                {/* Thin horizontal connecting line between both figures */}
+                <line
+                  x1="132"
+                  y1="72"
+                  x2="188"
+                  y2="72"
+                  className="stroke-[#111111] dark:stroke-[#FDFDFD]"
+                  strokeWidth="1.5"
+                />
+
+                {/* LEFT: Creator Figure (Quarter-circle, Black in light mode, White in dark mode) */}
                 <motion.g
                   variants={{
                     rest: { x: 0 },
@@ -1918,23 +1941,14 @@ export default function Home() {
                   }}
                   transition={{ type: "spring", stiffness: 280, damping: 18 }}
                 >
-                  <circle cx="116" cy="40" r="14" className="fill-[#111111] dark:fill-[#FDFDFD]" />
+                  <circle cx="118" cy="40" r="14" className="fill-[#111111] dark:fill-[#FDFDFD]" />
                   <path
-                    d="M88 94 C88 64, 144 64, 144 94 Z"
+                    d="M132 58 L132 94 L96 94 A36 36 0 0 1 132 58 Z"
                     className="fill-[#111111] dark:fill-[#FDFDFD]"
-                  />
-                  <line
-                    x1="138"
-                    y1="78"
-                    x2="155"
-                    y2="78"
-                    className="stroke-[#111111] dark:stroke-[#FDFDFD]"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
                   />
                 </motion.g>
 
-                {/* RIGHT: Brand Figure (Red) */}
+                {/* RIGHT: Brand Figure (Quarter-circle, Red) */}
                 <motion.g
                   variants={{
                     rest: { x: 0 },
@@ -1942,28 +1956,22 @@ export default function Home() {
                   }}
                   transition={{ type: "spring", stiffness: 280, damping: 18 }}
                 >
-                  <circle cx="204" cy="40" r="14" fill="#BC1224" />
-                  <path d="M176 94 C176 64, 232 64, 232 94 Z" fill="#BC1224" />
-                  <line
-                    x1="182"
-                    y1="78"
-                    x2="165"
-                    y2="78"
-                    stroke="#BC1224"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
+                  <circle cx="202" cy="40" r="14" fill="#BC1224" />
+                  <path
+                    d="M188 58 L188 94 L224 94 A36 36 0 0 0 188 58 Z"
+                    fill="#BC1224"
                   />
                 </motion.g>
 
-                {/* CENTER 4-POINT SPARKLE */}
+                {/* CENTER 4-POINT STAR */}
                 <motion.path
-                  d="M160 64 L163.5 74.5 L174 78 L163.5 81.5 L160 92 L156.5 81.5 L146 78 L156.5 74.5 Z"
+                  d="M160 58 L163.5 68.5 L174 72 L163.5 75.5 L160 86 L156.5 75.5 L146 72 L156.5 68.5 Z"
                   className="fill-[#111111] dark:fill-[#E89609]"
                   variants={{
                     rest: { scale: 1, rotate: 0 },
                     hovered: { scale: 1.2, rotate: 18 },
                   }}
-                  style={{ transformOrigin: "160px 78px" }}
+                  style={{ transformOrigin: "160px 72px" }}
                   transition={{ type: "spring", stiffness: 320, damping: 15 }}
                 />
               </svg>
@@ -1971,7 +1979,7 @@ export default function Home() {
           </div>
 
           {/* FOR BRANDS */}
-          <div className="lg:col-span-4">
+          <div className="lg:justify-self-end">
             <div className="inline-block mb-4">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
                 FOR BRANDS
@@ -2028,7 +2036,7 @@ export default function Home() {
                 <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#111111] dark:bg-[#FDFDFD] px-2.5 py-1 text-[10px] font-semibold text-white dark:text-[#111111] opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0 z-20">
                   {step.tip}
                 </div>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#BC1224] dark:border-[#E89609] bg-[#F6ECE3] dark:bg-[#171717] text-xs font-bold text-[#BC1224] dark:text-[#E89609] transition-all duration-200 group-hover:scale-110 group-hover:bg-[#BC1224] group-hover:text-white group-hover:ring-4 group-hover:ring-[#BC1224]/20 dark:group-hover:border-[#E89609] dark:group-hover:bg-[#E89609] dark:group-hover:text-[#111111] dark:group-hover:ring-[#E89609]/25">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#BC1224] dark:border-[#E89609] bg-background text-xs font-bold text-[#BC1224] dark:text-[#E89609] transition-all duration-200 group-hover:scale-110 group-hover:bg-[#BC1224] group-hover:text-white group-hover:ring-4 group-hover:ring-[#BC1224]/20 dark:group-hover:border-[#E89609] dark:group-hover:bg-[#E89609] dark:group-hover:text-[#111111] dark:group-hover:ring-[#E89609]/25">
                   {idx + 1}
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-foreground transition-colors group-hover:text-[#BC1224] dark:group-hover:text-[#E89609]">
@@ -2115,6 +2123,8 @@ export default function Home() {
             </div>
           </div>
         </div>
+        </>
+        )}
         </motion.div>
       </section>
 

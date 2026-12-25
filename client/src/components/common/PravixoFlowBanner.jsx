@@ -79,11 +79,9 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
               Find brand opportunities, collaborate and get paid for your creativity.
             </p>
             <motion.div
-              initial={{ scaleX: 0.15 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="h-[2px] w-full bg-[#BC1224] dark:bg-[#E89609] origin-left"
+              animate={{ scaleX: [0.25, 1, 0.25] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+              className="h-[2.5px] w-full bg-[#BC1224] dark:bg-[#E89609] origin-left"
             />
             <ul className="space-y-1.5 pt-1 text-xs text-[#2C2C2C] dark:text-white/75">
               {CREATOR_BULLETS.map((item) => (
@@ -101,38 +99,45 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
               viewBox="0 0 320 120"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
-              className="w-full max-w-[280px] h-auto"
+              className="w-full max-w-[280px] h-auto overflow-visible"
               aria-hidden="true"
             >
-              {/* Left wavy connector base + moving pulse */}
+              {/* Left wavy connector base + moving pulse + origin circle */}
               <path
-                d="M0 32C28 32 32 82 64 82H95"
+                d="M6 32C28 32 32 82 64 82H95"
                 className="stroke-[#111111]/25 dark:stroke-white/20"
                 strokeWidth="1.5"
               />
               <motion.path
-                d="M0 32C28 32 32 82 64 82H95"
+                d="M6 32C28 32 32 82 64 82H95"
                 className="stroke-[#BC1224] dark:stroke-[#E89609]"
                 strokeWidth="2"
                 strokeDasharray="6 6"
                 animate={{ strokeDashoffset: [0, -24] }}
                 transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
+              />
+              <circle
+                cx="6"
+                cy="32"
+                r="4"
+                className="fill-[#111111] dark:fill-[#E89609]"
               />
 
-              {/* Right wavy connector base + moving pulse */}
+              {/* Right wavy connector base + moving pulse + origin circle */}
               <path
-                d="M320 32C292 32 288 82 256 82H225"
+                d="M314 32C292 32 288 82 256 82H225"
                 className="stroke-[#111111]/25 dark:stroke-white/20"
                 strokeWidth="1.5"
               />
               <motion.path
-                d="M320 32C292 32 288 82 256 82H225"
+                d="M314 32C292 32 288 82 256 82H225"
                 className="stroke-[#BC1224] dark:stroke-[#E89609]"
                 strokeWidth="2"
                 strokeDasharray="6 6"
                 animate={{ strokeDashoffset: [0, -24] }}
                 transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
               />
+              <circle cx="314" cy="32" r="4" fill="#BC1224" />
 
               {/* Creator figure (Black in light, Mustard in dark) */}
               <circle cx="122" cy="40" r="14" className="fill-[#111111] dark:fill-[#E89609]" />
@@ -174,11 +179,9 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
               Find the right creators, run campaigns and bring your ideas to life.
             </p>
             <motion.div
-              initial={{ scaleX: 0.15 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="h-[2px] w-full bg-[#BC1224] dark:bg-[#E89609] origin-left"
+              animate={{ scaleX: [0.25, 1, 0.25] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+              className="h-[2.5px] w-full bg-[#BC1224] dark:bg-[#E89609] origin-left"
             />
             <ul className="space-y-1.5 pt-1 text-xs text-[#2C2C2C] dark:text-white/75">
               {BRAND_BULLETS.map((item) => (
@@ -223,26 +226,34 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {/* Paid Collaboration */}
-              <div className="rounded-[10px] border border-[#111111]/12 dark:border-white/12 bg-white/60 dark:bg-card p-4 flex items-center gap-3.5">
-                <div className="relative h-10 w-12 shrink-0 flex items-center">
+              <motion.div
+                whileHover={{ y: -3 }}
+                transition={{ type: "spring", stiffness: 320, damping: 20 }}
+                className="group rounded-[10px] border border-[#111111]/12 dark:border-white/12 bg-white/60 dark:bg-card p-4 flex items-center gap-3.5 transition-all duration-200 hover:border-[#BC1224]/50 dark:hover:border-[#E89609]/60 hover:bg-white dark:hover:bg-[#1E1E1E] cursor-pointer"
+              >
+                <div className="relative h-10 w-12 shrink-0 flex items-center transition-transform duration-200 group-hover:scale-105">
                   <span className="h-8 w-8 rounded-full bg-[#111111] dark:bg-white/80 inline-block" />
                   <span className="h-8 w-8 rounded-full bg-[#BC1224] -ml-3 inline-block opacity-90" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display text-xs sm:text-sm font-bold text-[#111111] dark:text-white">
+                  <p className="font-display text-xs sm:text-sm font-bold text-[#111111] dark:text-white transition-colors group-hover:text-[#BC1224] dark:group-hover:text-[#E89609]">
                     Paid Collaboration
                   </p>
                   <p className="mt-1 text-[11px] text-[#2C2C2C] dark:text-white/75 leading-snug">
                     Brand pays creator for agreed deliverables. Pravixo charges the creator a 20% platform fee.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Barter Collaboration */}
-              <div className="rounded-[10px] border border-[#111111]/12 dark:border-white/12 bg-white/60 dark:bg-card p-4 flex items-center gap-3.5">
+              <motion.div
+                whileHover={{ y: -3 }}
+                transition={{ type: "spring", stiffness: 320, damping: 20 }}
+                className="group rounded-[10px] border border-[#111111]/12 dark:border-white/12 bg-white/60 dark:bg-card p-4 flex items-center gap-3.5 transition-all duration-200 hover:border-[#E89609]/70 hover:bg-white dark:hover:bg-[#1E1E1E] cursor-pointer"
+              >
                 <svg
                   viewBox="0 0 40 40"
-                  className="h-10 w-10 shrink-0"
+                  className="h-10 w-10 shrink-0 transition-transform duration-200 group-hover:scale-105"
                   aria-hidden="true"
                 >
                   <path
@@ -255,14 +266,14 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
                   />
                 </svg>
                 <div className="min-w-0">
-                  <p className="font-display text-xs sm:text-sm font-bold text-[#111111] dark:text-white">
+                  <p className="font-display text-xs sm:text-sm font-bold text-[#111111] dark:text-white transition-colors group-hover:text-[#BC1224] dark:group-hover:text-[#E89609]">
                     Barter Collaboration
                   </p>
                   <p className="mt-1 text-[11px] text-[#2C2C2C] dark:text-white/75 leading-snug">
                     Creator receives products/services. Brand pays a ₹499 Pravixo platform fee.
                   </p>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
 
@@ -273,15 +284,19 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
             </h4>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-2 divide-x divide-[#111111]/10 dark:divide-white/10">
               {KEY_DETAILS.map(({ icon: Icon, label }) => (
-                <div
+                <motion.div
                   key={label}
-                  className="flex flex-col items-center text-center gap-2 px-1.5"
+                  whileHover={{ y: -2 }}
+                  className="group flex flex-col items-center justify-center text-center gap-2 px-2 py-3 rounded-lg transition-colors duration-200 hover:bg-[#BC1224] dark:hover:bg-[#E89609] cursor-pointer"
                 >
-                  <Icon className="h-7 w-7 text-[#BC1224]" strokeWidth={1.6} />
-                  <span className="text-[11px] font-semibold text-[#111111] dark:text-white/85 whitespace-pre-line leading-tight">
+                  <Icon
+                    className="h-7 w-7 text-[#BC1224] dark:text-[#E89609] transition-all duration-200 group-hover:scale-110 group-hover:text-white dark:group-hover:text-[#111111]"
+                    strokeWidth={1.6}
+                  />
+                  <span className="text-[11px] font-semibold text-[#111111] dark:text-white/85 whitespace-pre-line leading-tight transition-colors duration-200 group-hover:text-white dark:group-hover:text-[#111111]">
                     {label}
                   </span>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>

@@ -481,10 +481,7 @@ export default function HowItWorks() {
                 </Link>
               )}
               <Link to="/browse">
-                <Button
-                  variant="outline"
-                  className="rounded-full border-white/40 bg-white/10 text-white hover:bg-white/20 font-semibold text-xs sm:text-sm h-11 px-5 cursor-pointer"
-                >
+                <Button className="rounded-full bg-white text-zinc-900 hover:bg-white/90 font-bold text-xs sm:text-sm h-11 px-6 cursor-pointer border-0">
                   Browse Marketplace
                 </Button>
               </Link>
