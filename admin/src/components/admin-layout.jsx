@@ -22,6 +22,10 @@ import {
   Gift,
   HelpCircle,
   Image as ImageIcon,
+  Plus,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTheme } from "./theme-provider";
@@ -40,7 +44,7 @@ import {
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { ThemeProvider } from "./theme-provider";
 import { AdminGuard } from "./admin-guard";
 import { Separator } from "./ui/separator";
@@ -774,18 +778,78 @@ function AdminShell() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="ann-message">Announcement Details *</Label>
-              <Textarea
-                id="ann-message"
-                rows={3}
-                placeholder="e.g. Zero platform fee for early creators this week! Launch your campaign today."
-                value={announcementForm.message}
-                onChange={(e) =>
-                  setAnnouncementForm((prev) => ({ ...prev, message: e.target.value }))
-                }
-                disabled={announcementLoading}
-              />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="ann-message">Announcement Slides (rotates every 5s) *</Label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAnnouncementForm((prev) => ({
+                      ...prev,
+                      message: prev.message ? `${prev.message}\n` : "",
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Slide
+                </button>
+              </div>
+              <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                {(announcementForm.message ? announcementForm.message.split("\n") : [""]).map(
+                  (line, idx, arr) => {
+                    const pipeIdx = line.indexOf("|");
+                    const slideText = pipeIdx !== -1 ? line.slice(0, pipeIdx) : line;
+                    const slideUrl = pipeIdx !== -1 ? line.slice(pipeIdx + 1) : "";
+
+                    const updateSlide = (nextText, nextUrl) => {
+                      const next = [...arr];
+                      next[idx] = nextUrl.trim()
+                        ? `${nextText}|${nextUrl}`
+                        : nextText;
+                      setAnnouncementForm((prev) => ({
+                        ...prev,
+                        message: next.join("\n"),
+                      }));
+                    };
+
+                    return (
+                      <div key={idx} className="flex items-center gap-2">
+                        <Input
+                          id={idx === 0 ? "ann-message" : undefined}
+                          placeholder={`Announcement ${idx + 1}...`}
+                          value={slideText}
+                          onChange={(e) => updateSlide(e.target.value, slideUrl)}
+                          disabled={announcementLoading}
+                          className="flex-1"
+                        />
+                        <Input
+                          placeholder="/how-it-works"
+                          value={slideUrl}
+                          onChange={(e) => updateSlide(slideText, e.target.value)}
+                          disabled={announcementLoading}
+                          className="w-32 sm:w-40 text-xs"
+                        />
+                        {arr.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = arr.filter((_, i) => i !== idx);
+                              setAnnouncementForm((prev) => ({
+                                ...prev,
+                                message: next.join("\n"),
+                              }));
+                            }}
+                            className="shrink-0 p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                            aria-label="Remove slide"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -816,11 +880,12 @@ function AdminShell() {
             </div>
 
             {announcementForm.message.trim() && (
-              <div className="rounded-lg bg-[#BC1224] dark:bg-[#1C1C1C] dark:border dark:border-[#E89609]/40 px-3 py-2 text-xs text-white flex items-center gap-2 overflow-hidden">
-                <span className="shrink-0 rounded-full bg-white/20 dark:bg-[#E89609] dark:text-[#111111] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                  {announcementForm.title || "Announcement"}
+              <div className="rounded-lg bg-[#9B0E1D] dark:bg-[#1C1C1C] dark:border dark:border-[#E89609]/40 px-3 py-2 text-xs text-white flex items-center justify-between gap-2 overflow-hidden">
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                <span className="truncate font-semibold text-center flex-1">
+                  {announcementForm.message.split("\n").find((l) => l.trim()) || ""}
                 </span>
-                <span className="truncate font-medium">{announcementForm.message}</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-80" />
               </div>
             )}
 

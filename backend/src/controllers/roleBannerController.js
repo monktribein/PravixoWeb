@@ -11,7 +11,7 @@ const DEFAULTS = {
     subtitle: "Browse verified brand briefs, negotiate directly, and get paid within 24h of approval.",
     details:
       "• Apply to open brand campaigns matching your niche\n• Review exact net payout (-20% transparent fee) before accepting\n• Work safely under Pravixo Escrow with up to 2 structured revisions",
-    imageUrl: "",
+    imageUrl: "/creator-home-banner.png",
     ctaLabel: "Explore Open Campaigns",
     ctaUrl: "/dashboard/creator?tab=campaigns",
   },
@@ -23,7 +23,7 @@ const DEFAULTS = {
     subtitle: "Discover vetted creators, lock deliverables in chat, and release payment only when you approve.",
     details:
       "• Post a campaign brief or invite creators directly from your shortlist\n• Negotiate rates, deliverables & timelines with built-in agreements\n• Funds stay protected in Pravixo Escrow until final content approval",
-    imageUrl: "",
+    imageUrl: "/brand-home-banner.png",
     ctaLabel: "Browse Verified Creators",
     ctaUrl: "/browse?role=creator",
   },

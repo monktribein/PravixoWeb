@@ -1042,47 +1042,56 @@ export default function Home() {
             .split("\n")
             .map((l) => l.replace(/^[•\-*]\s*/, "").trim())
             .filter(Boolean);
-          const bannerImgSrc = banner.imageUrl ? resolveImageUrl(banner.imageUrl) : "";
+          const rawBannerUrl =
+            banner.imageUrl ||
+            (isCreator ? "/creator-home-banner.png" : "/brand-home-banner.png");
+          const bannerImgSrc = rawBannerUrl.startsWith("/uploads/")
+            ? resolveImageUrl(rawBannerUrl)
+            : rawBannerUrl;
 
           return (
-            <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-8 sm:pb-10">
+            <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-6 sm:pt-8">
+              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-7 sm:pb-9">
                 {banner.enabled !== false && (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-                    <div className="lg:col-span-7 flex flex-col items-start gap-3.5">
-                      <div className="inline-flex items-center gap-2 rounded-full border border-[#BC1224]/25 dark:border-[#E89609]/35 bg-white/80 dark:bg-[#1C1C1C] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
-                        
-                        <span>{banner.badge || (isCreator ? "Creator Hub" : "Brand Studio")}</span>
+                  <div className="space-y-5">
+                    {bannerImgSrc ? (
+                      <div className="w-full overflow-hidden rounded-2xl border border-[#111111]/12 dark:border-white/12 bg-[#F6ECE3] dark:bg-[#1C1C1C]">
+                        <img
+                          src={bannerImgSrc}
+                          alt={banner.title || (isCreator ? "Creators Banner" : "Brands Banner")}
+                          className="w-full h-auto object-contain"
+                        />
                       </div>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+                        <div className="lg:col-span-7 flex flex-col items-start gap-3.5">
+                          <div className="inline-flex items-center gap-2 rounded-full border border-[#BC1224]/25 dark:border-[#E89609]/35 bg-white/80 dark:bg-[#1C1C1C] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
+                            <span>{banner.badge || (isCreator ? "Creator Hub" : "Brand Studio")}</span>
+                          </div>
+                          <h1 className="font-display font-bold tracking-tight text-[clamp(1.85rem,3.6vw,3rem)] leading-[1.08] text-[#111111] dark:text-[#FDFDFD]">
+                            {banner.title}
+                          </h1>
+                          <div className="h-[3px] w-16 bg-[#BC1224] dark:bg-[#E89609]" />
+                          <p className="font-editorial-italic text-lg sm:text-xl leading-snug text-[#2C2C2C] dark:text-white/80 max-w-xl">
+                            {banner.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
-                      <h1 className="font-display font-bold tracking-tight text-[clamp(1.85rem,3.6vw,3rem)] leading-[1.08] text-[#111111] dark:text-[#FDFDFD]">
-                        {banner.title ||
-                          (isCreator
-                            ? "Turn Your Content Into Escrow-Protected Brand Deals"
-                            : "Launch Campaigns & Hire Verified Creators in Minutes")}
-                      </h1>
-
-                      <div className="h-[3px] w-16 bg-[#BC1224] dark:bg-[#E89609]" />
-
-                      <p className="font-editorial-italic text-lg sm:text-xl leading-snug text-[#2C2C2C] dark:text-white/80 max-w-xl">
-                        {banner.subtitle ||
-                          (isCreator
-                            ? "Browse verified brand briefs, negotiate directly, and get paid within 24h of approval."
-                            : "Discover vetted creators, lock deliverables in chat, and release payment only when you approve.")}
-                      </p>
-
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                       {detailLines.length > 0 && (
-                        <ul className="space-y-1.5 text-sm text-[#2C2C2C] dark:text-white/80 pt-1">
+                        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-[#2C2C2C] dark:text-white/80">
                           {detailLines.map((line, i) => (
-                            <li key={i} className="flex items-start gap-2">
-                              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] dark:bg-[#E89609] shrink-0" />
+                            <li key={i} className="flex items-center gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#BC1224] dark:bg-[#E89609] shrink-0" />
                               <span>{line}</span>
                             </li>
                           ))}
                         </ul>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                         <Link
                           to={
                             banner.ctaUrl ||
@@ -1112,34 +1121,6 @@ export default function Home() {
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
-                    </div>
-
-                    <div className="lg:col-span-5 flex items-center justify-center">
-                      {bannerImgSrc ? (
-                        <div className="w-full overflow-hidden rounded-2xl border border-[#111111]/15 dark:border-white/15 bg-white dark:bg-[#1C1C1C]">
-                          <img
-                            src={bannerImgSrc}
-                            alt={banner.title || "Pravixo Banner"}
-                            className="w-full h-auto max-h-[340px] object-cover"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-full max-w-md rounded-2xl border border-[#111111]/15 dark:border-white/15 bg-white/70 dark:bg-[#1C1C1C] p-6 flex flex-col items-center text-center gap-3">
-                          <img
-                            src={isCreator ? cameraImg : laptopImg}
-                            alt={isCreator ? "Creator Home" : "Brand Home"}
-                            className="w-44 h-36 object-contain mix-blend-multiply dark:mix-blend-normal"
-                          />
-                          <p className="font-display text-sm font-bold uppercase tracking-wider text-[#111111] dark:text-white">
-                            {isCreator ? "Creator Workflow Active" : "Brand Workflow Active"}
-                          </p>
-                          <p className="text-xs text-[#2C2C2C] dark:text-white/75">
-                            {isCreator
-                              ? "Apply to briefs, deliver reels, and withdraw payouts securely."
-                              : "Post briefs, shortlist creators, and pay safely via escrow."}
-                          </p>
-                        </div>
-                      )}
                     </div>
                   </div>
                 )}
@@ -2327,7 +2308,7 @@ export default function Home() {
       {/* =========================
           CTA — FULL-WIDTH SOLID CRIMSON BAND
       ========================= */}
-      <section className="w-full bg-[#BC1224] text-[#FDFDFD] py-16 sm:py-20">
+      <section className="w-full bg-[#9B0E1D] text-[#FDFDFD] py-16 sm:py-20">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}

@@ -8,6 +8,8 @@ import {
   MessageSquare,
   UserPlus,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Star,
   Sparkles,
   Gift,
@@ -82,6 +84,45 @@ export function SiteNavbar() {
   const hasAnnouncement = Boolean(
     announcement?.enabled === true && announcement?.message?.trim()
   );
+
+  const announcementSlides = (announcement?.message || "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const pipeIdx = line.indexOf("|");
+      if (pipeIdx !== -1) {
+        return {
+          text: line.slice(0, pipeIdx).trim(),
+          url: line.slice(pipeIdx + 1).trim() || announcement?.linkUrl || "",
+        };
+      }
+      return {
+        text: line,
+        url: announcement?.linkUrl || "",
+      };
+    })
+    .filter((s) => s.text);
+
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
+
+  useEffect(() => {
+    setAnnouncementIndex(0);
+  }, [announcement?.message]);
+
+  useEffect(() => {
+    if (!hasAnnouncement || announcementSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setAnnouncementIndex((prev) => (prev + 1) % announcementSlides.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [hasAnnouncement, announcementSlides.length]);
+
+  const activeSlide =
+    announcementSlides[announcementIndex % Math.max(1, announcementSlides.length)] || {
+      text: "",
+      url: "",
+    };
   const { user, profile, signOut, loading } = useAuth();
 
   const [open, setOpen] = useState(false);
@@ -229,40 +270,69 @@ export function SiteNavbar() {
 
   return (
     <>
-      {/* Live Site-Wide Top Announcement Bar (controlled from Admin) */}
+      {/* Live Site-Wide Top Announcement Bar (Gallery TICA 5s slider with side arrows) */}
       {hasAnnouncement && (
-        <div className="fixed top-0 left-0 right-0 z-[55] h-9 bg-[#BC1224] dark:bg-[#1C1C1C] dark:border-b dark:border-[#E89609]/35 text-white flex items-center overflow-hidden">
-          <div className="shrink-0 z-10 h-full flex items-center bg-[#9B0E1D] dark:bg-[#E89609] px-3 sm:px-4">
-            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white dark:text-[#111111]">
-              <Megaphone className="h-3.5 w-3.5" />
-              <span>{announcement.title || "Announcement"}</span>
-            </span>
-          </div>
-
-          <div className="relative flex-1 overflow-hidden">
-            <motion.div
-              animate={{ x: ["0%", "-50%"] }}
-              transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
-              className="flex w-max items-center gap-10 whitespace-nowrap pr-10"
+        <div className="fixed top-0 left-0 right-0 z-[55] h-9 bg-[#9B0E1D] dark:bg-[#1C1C1C] dark:border-b dark:border-[#E89609]/35 text-white flex items-center justify-center overflow-hidden">
+          <div className="w-full max-w-3xl mx-auto flex items-center justify-between px-3 sm:px-4">
+            <button
+              type="button"
+              onClick={() =>
+                setAnnouncementIndex((prev) =>
+                  (prev - 1 + announcementSlides.length) % Math.max(1, announcementSlides.length)
+                )
+              }
+              aria-label="Previous announcement"
+              className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
             >
-              {[0, 1, 2, 3].map((idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-3 text-xs sm:text-[13px] font-medium text-white dark:text-[#FDFDFD]"
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div className="flex-1 min-w-0 px-2 flex items-center justify-center overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${announcementIndex}-${activeSlide.text}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.25 }}
+                  className="flex items-center justify-center gap-2.5 text-center truncate"
                 >
-                  <span>{announcement.message}</span>
-                  {announcement.linkUrl && (
+                  {activeSlide.url ? (
                     <Link
-                      to={announcement.linkUrl}
-                      className="inline-flex items-center rounded-full bg-white/20 dark:bg-[#E89609]/20 px-2.5 py-0.5 text-[11px] font-bold text-white dark:text-[#E89609] hover:bg-white/30 transition-colors"
+                      to={activeSlide.url}
+                      className="text-[13px] sm:text-sm font-semibold tracking-wide text-white dark:text-[#FDFDFD] hover:underline truncate cursor-pointer"
                     >
-                      {announcement.linkText || "View"} →
+                      {activeSlide.text}
+                    </Link>
+                  ) : (
+                    <span className="text-[13px] sm:text-sm font-semibold tracking-wide text-white dark:text-[#FDFDFD] truncate">
+                      {activeSlide.text}
+                    </span>
+                  )}
+                  {activeSlide.url && announcement.linkText && (
+                    <Link
+                      to={activeSlide.url}
+                      className="shrink-0 inline-flex items-center rounded-full bg-white/20 dark:bg-[#E89609]/20 px-2.5 py-0.5 text-xs font-bold text-white dark:text-[#E89609] hover:bg-white/30 transition-colors"
+                    >
+                      {announcement.linkText} →
                     </Link>
                   )}
-                  <span className="opacity-45">•</span>
-                </span>
-              ))}
-            </motion.div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setAnnouncementIndex((prev) =>
+                  (prev + 1) % Math.max(1, announcementSlides.length)
+                )
+              }
+              aria-label="Next announcement"
+              className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
       )}
