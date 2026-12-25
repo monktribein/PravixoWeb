@@ -1152,7 +1152,7 @@ export default function Home() {
           );
         })()
       ) : (
-      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-8 sm:pt-10">
+      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-12 sm:pt-16">
         {/* Top Hero Block with flush-right spotlight matching reference */}
         <div className="relative w-full">
           {/* Flush-right spotlight on wide desktop (xl+) */}
@@ -1799,7 +1799,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.28 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10"
           >
             {(howItWorksTab === "creator"
               ? [
@@ -1836,6 +1836,124 @@ export default function Home() {
             ))}
           </motion.div>
         </AnimatePresence>
+
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* FOR CREATORS */}
+          <div className="lg:col-span-4">
+            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224]">
+              FOR CREATORS
+            </h3>
+            <p className="mt-2 mb-4 text-sm font-semibold text-foreground/90 leading-relaxed">
+              Find brand opportunities, collaborate and get paid for your creativity.
+            </p>
+            <ul className="space-y-2 text-xs text-muted-foreground">
+              {[
+                "Register for free",
+                "Create your profile (niche, platforms, portfolio)",
+                "Discover opportunities (paid / barter)",
+                "Apply or receive offers",
+                "Negotiate (rates, deliverables, timeline)",
+                "Accept collaboration & submit content",
+                "Revisions (up to 2) and get approval",
+                "Receive payment (as per agreed terms)",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* CENTER CONNECTING ILLUSTRATION */}
+          <div className="lg:col-span-4 flex items-center justify-center py-4">
+            <svg
+              viewBox="0 0 260 110"
+              className="w-56 sm:w-64 h-auto"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 42 C45 42, 55 82, 85 82"
+                fill="none"
+                stroke="currentColor"
+                className="text-foreground/25"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M250 42 C215 42, 205 82, 175 82"
+                fill="none"
+                stroke="currentColor"
+                className="text-foreground/25"
+                strokeWidth="1.5"
+              />
+              {/* Left Creator figure (Mustard) */}
+              <circle cx="105" cy="36" r="10" fill="#E89609" />
+              <path d="M87 82 C87 60, 123 60, 123 82 Z" fill="#E89609" />
+              {/* Right Brand figure (Red) */}
+              <circle cx="155" cy="36" r="10" fill="#BC1224" />
+              <path d="M137 82 C137 60, 173 60, 173 82 Z" fill="#BC1224" />
+              {/* Center Sparkle */}
+              <path
+                d="M130 62 L132.5 68.5 L139 71 L132.5 73.5 L130 80 L127.5 73.5 L121 71 L127.5 68.5 Z"
+                fill="#E89609"
+              />
+            </svg>
+          </div>
+
+          {/* FOR BRANDS */}
+          <div className="lg:col-span-4">
+            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224]">
+              FOR BRANDS
+            </h3>
+            <p className="mt-2 mb-4 text-sm font-semibold text-foreground/90 leading-relaxed">
+              Find the right creators, run campaigns and bring your ideas to life.
+            </p>
+            <ul className="space-y-2 text-xs text-muted-foreground">
+              {[
+                "Register",
+                "Create brand profile (industry, brief, goals)",
+                "Discover creators",
+                "Post a campaign or send an offer",
+                "Shortlist & select creator",
+                "Negotiate terms",
+                "Fund collaboration (escrow / advance)",
+                "Review content & approve deliverables",
+                "Complete campaign",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* 1-8 STEP TIMELINE */}
+        <div className="mt-12 pt-4">
+          <div className="relative grid grid-cols-4 sm:grid-cols-8 gap-y-6 gap-x-2">
+            <div className="hidden sm:block absolute top-4 left-[6%] right-[6%] h-[1.5px] bg-foreground/20 pointer-events-none" />
+            {[
+              "DISCOVER",
+              "CONNECT",
+              "NEGOTIATE",
+              "CONFIRM",
+              "CREATE",
+              "REVIEW",
+              "APPROVE",
+              "COMPLETE",
+            ].map((label, idx) => (
+              <div key={label} className="relative z-10 flex flex-col items-center text-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#BC1224] bg-[#F6ECE3] dark:bg-[#171717] text-xs font-bold text-[#BC1224]">
+                  {idx + 1}
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
         </motion.div>
       </section>
 
