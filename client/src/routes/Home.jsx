@@ -36,6 +36,9 @@ import {
   Megaphone,
   Clock,
   Plus,
+  ClipboardCheck,
+  RefreshCw,
+  Layers,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -1821,7 +1824,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.06 }}
                 whileHover={{ y: -4 }}
-                className="rounded-[10px] border border-[#E89609]/25 bg-card p-5"
+                className="rounded-[10px] border border-[#E89609]/25 bg-card p-5 transition-colors hover:border-[#BC1224]/45 dark:hover:border-[#E89609]/60"
               >
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#E89609] text-[#111111] font-display text-xs font-bold mb-3">
                   {step.num}
@@ -1840,12 +1843,16 @@ export default function Home() {
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* FOR CREATORS */}
           <div className="lg:col-span-4">
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224]">
-              FOR CREATORS
-            </h3>
-            <p className="mt-2 mb-4 text-sm font-semibold text-foreground/90 leading-relaxed">
-              Find brand opportunities, collaborate and get paid for your creativity.
-            </p>
+            <div className="inline-block mb-4">
+              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
+                FOR CREATORS
+              </h3>
+              <motion.div
+                animate={{ scaleX: [0.25, 1, 0.25] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="mt-1.5 h-[2.5px] w-full origin-left bg-[#BC1224] dark:bg-[#E89609]"
+              />
+            </div>
             <ul className="space-y-2 text-xs text-muted-foreground">
               {[
                 "Register for free",
@@ -1857,8 +1864,8 @@ export default function Home() {
                 "Revisions (up to 2) and get approval",
                 "Receive payment (as per agreed terms)",
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] shrink-0" />
+                <li key={item} className="flex items-start gap-2.5 transition-all duration-200 hover:translate-x-1 hover:text-foreground">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] dark:bg-[#E89609] shrink-0" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -1866,48 +1873,115 @@ export default function Home() {
           </div>
 
           {/* CENTER CONNECTING ILLUSTRATION */}
-          <div className="lg:col-span-4 flex items-center justify-center py-4">
-            <svg
-              viewBox="0 0 260 110"
-              className="w-56 sm:w-64 h-auto"
-              aria-hidden="true"
+          <div className="lg:col-span-4 flex flex-col items-center justify-center py-4">
+            <motion.div
+              whileHover="hovered"
+              initial="rest"
+              animate="rest"
+              className="group relative flex flex-col items-center justify-center cursor-pointer select-none"
             >
-              <path
-                d="M10 42 C45 42, 55 82, 85 82"
-                fill="none"
-                stroke="currentColor"
-                className="text-foreground/25"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M250 42 C215 42, 205 82, 175 82"
-                fill="none"
-                stroke="currentColor"
-                className="text-foreground/25"
-                strokeWidth="1.5"
-              />
-              {/* Left Creator figure (Mustard) */}
-              <circle cx="105" cy="36" r="10" fill="#E89609" />
-              <path d="M87 82 C87 60, 123 60, 123 82 Z" fill="#E89609" />
-              {/* Right Brand figure (Red) */}
-              <circle cx="155" cy="36" r="10" fill="#BC1224" />
-              <path d="M137 82 C137 60, 173 60, 173 82 Z" fill="#BC1224" />
-              {/* Center Sparkle */}
-              <path
-                d="M130 62 L132.5 68.5 L139 71 L132.5 73.5 L130 80 L127.5 73.5 L121 71 L127.5 68.5 Z"
-                fill="#E89609"
-              />
-            </svg>
+              <svg
+                viewBox="0 0 320 120"
+                className="w-64 sm:w-72 h-auto overflow-visible"
+                aria-hidden="true"
+              >
+                {/* Left smooth dotted S-curve (flowing inward) */}
+                <motion.path
+                  d="M6 42 C42 42, 46 92, 82 92"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeDasharray="4 5"
+                  animate={{ strokeDashoffset: [0, -18] }}
+                  transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
+                  className="text-foreground/40 group-hover:text-[#111111] dark:group-hover:text-[#FDFDFD] transition-colors duration-300"
+                />
+                {/* Right smooth dotted S-curve (flowing inward) */}
+                <motion.path
+                  d="M314 42 C278 42, 274 92, 238 92"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeDasharray="4 5"
+                  animate={{ strokeDashoffset: [0, -18] }}
+                  transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
+                  className="text-foreground/40 group-hover:text-[#BC1224] transition-colors duration-300"
+                />
+
+                {/* LEFT: Creator Figure (Black in light mode, White in dark mode) */}
+                <motion.g
+                  variants={{
+                    rest: { x: 0 },
+                    hovered: { x: 4 },
+                  }}
+                  transition={{ type: "spring", stiffness: 280, damping: 18 }}
+                >
+                  <circle cx="116" cy="40" r="14" className="fill-[#111111] dark:fill-[#FDFDFD]" />
+                  <path
+                    d="M88 94 C88 64, 144 64, 144 94 Z"
+                    className="fill-[#111111] dark:fill-[#FDFDFD]"
+                  />
+                  <line
+                    x1="138"
+                    y1="78"
+                    x2="155"
+                    y2="78"
+                    className="stroke-[#111111] dark:stroke-[#FDFDFD]"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </motion.g>
+
+                {/* RIGHT: Brand Figure (Red) */}
+                <motion.g
+                  variants={{
+                    rest: { x: 0 },
+                    hovered: { x: -4 },
+                  }}
+                  transition={{ type: "spring", stiffness: 280, damping: 18 }}
+                >
+                  <circle cx="204" cy="40" r="14" fill="#BC1224" />
+                  <path d="M176 94 C176 64, 232 64, 232 94 Z" fill="#BC1224" />
+                  <line
+                    x1="182"
+                    y1="78"
+                    x2="165"
+                    y2="78"
+                    stroke="#BC1224"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </motion.g>
+
+                {/* CENTER 4-POINT SPARKLE */}
+                <motion.path
+                  d="M160 64 L163.5 74.5 L174 78 L163.5 81.5 L160 92 L156.5 81.5 L146 78 L156.5 74.5 Z"
+                  className="fill-[#111111] dark:fill-[#E89609]"
+                  variants={{
+                    rest: { scale: 1, rotate: 0 },
+                    hovered: { scale: 1.2, rotate: 18 },
+                  }}
+                  style={{ transformOrigin: "160px 78px" }}
+                  transition={{ type: "spring", stiffness: 320, damping: 15 }}
+                />
+              </svg>
+            </motion.div>
           </div>
 
           {/* FOR BRANDS */}
           <div className="lg:col-span-4">
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224]">
-              FOR BRANDS
-            </h3>
-            <p className="mt-2 mb-4 text-sm font-semibold text-foreground/90 leading-relaxed">
-              Find the right creators, run campaigns and bring your ideas to life.
-            </p>
+            <div className="inline-block mb-4">
+              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#BC1224] dark:text-[#E89609]">
+                FOR BRANDS
+              </h3>
+              <motion.div
+                animate={{ scaleX: [0.25, 1, 0.25] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="mt-1.5 h-[2.5px] w-full origin-left bg-[#BC1224] dark:bg-[#E89609]"
+              />
+            </div>
             <ul className="space-y-2 text-xs text-muted-foreground">
               {[
                 "Register",
@@ -1920,8 +1994,8 @@ export default function Home() {
                 "Review content & approve deliverables",
                 "Complete campaign",
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] shrink-0" />
+                <li key={item} className="flex items-start gap-2.5 transition-all duration-200 hover:translate-x-1 hover:text-foreground">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#BC1224] dark:bg-[#E89609] shrink-0" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -1934,24 +2008,111 @@ export default function Home() {
           <div className="relative grid grid-cols-4 sm:grid-cols-8 gap-y-6 gap-x-2">
             <div className="hidden sm:block absolute top-4 left-[6%] right-[6%] h-[1.5px] bg-foreground/20 pointer-events-none" />
             {[
-              "DISCOVER",
-              "CONNECT",
-              "NEGOTIATE",
-              "CONFIRM",
-              "CREATE",
-              "REVIEW",
-              "APPROVE",
-              "COMPLETE",
-            ].map((label, idx) => (
-              <div key={label} className="relative z-10 flex flex-col items-center text-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#BC1224] bg-[#F6ECE3] dark:bg-[#171717] text-xs font-bold text-[#BC1224]">
+              { label: "DISCOVER", tip: "Browse creators & briefs" },
+              { label: "CONNECT", tip: "Send or accept invite" },
+              { label: "NEGOTIATE", tip: "Lock rates & timeline" },
+              { label: "CONFIRM", tip: "Sign terms & fund escrow" },
+              { label: "CREATE", tip: "Shoot & upload content" },
+              { label: "REVIEW", tip: "Preview & up to 2 edits" },
+              { label: "APPROVE", tip: "Confirm final assets" },
+              { label: "COMPLETE", tip: "Unlock & 24h payout" },
+            ].map((step, idx) => (
+              <motion.div
+                key={step.label}
+                whileHover={{ y: -3 }}
+                transition={{ type: "spring", stiffness: 360, damping: 20 }}
+                onClick={() => navigate(`/how-it-works?role=${howItWorksTab}`)}
+                className="relative z-10 flex flex-col items-center text-center gap-2 group cursor-pointer"
+              >
+                {/* Black hover tooltip related to the step */}
+                <div className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#111111] dark:bg-[#FDFDFD] px-2.5 py-1 text-[10px] font-semibold text-white dark:text-[#111111] opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0 z-20">
+                  {step.tip}
+                </div>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#BC1224] dark:border-[#E89609] bg-[#F6ECE3] dark:bg-[#171717] text-xs font-bold text-[#BC1224] dark:text-[#E89609] transition-all duration-200 group-hover:scale-110 group-hover:bg-[#BC1224] group-hover:text-white group-hover:ring-4 group-hover:ring-[#BC1224]/20 dark:group-hover:border-[#E89609] dark:group-hover:bg-[#E89609] dark:group-hover:text-[#111111] dark:group-hover:ring-[#E89609]/25">
                   {idx + 1}
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
-                  {label}
+                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground transition-colors group-hover:text-[#BC1224] dark:group-hover:text-[#E89609]">
+                  {step.label}
                 </span>
-              </div>
+              </motion.div>
             ))}
+          </div>
+        </div>
+
+        {/* TYPES OF COLLABORATIONS & KEY DETAILS */}
+        <div className="mt-12 pt-8 border-t border-foreground/15 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: TYPES OF COLLABORATIONS */}
+          <div className="lg:col-span-6">
+            <h3 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-wider text-foreground mb-4">
+              TYPES OF COLLABORATIONS
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <motion.div
+                whileHover={{ y: -3 }}
+                className="rounded-[10px] border border-foreground/15 bg-card/60 p-4 flex items-start gap-3.5 transition-colors hover:border-[#BC1224]/45 dark:hover:border-[#E89609]/50"
+              >
+                <svg viewBox="0 0 44 32" className="w-10 h-8 shrink-0 mt-0.5" aria-hidden="true">
+                  <circle cx="15" cy="16" r="11" className="fill-[#111111] dark:fill-[#FDFDFD]" />
+                  <circle cx="29" cy="16" r="11" fill="#BC1224" opacity="0.92" />
+                </svg>
+                <div>
+                  <h4 className="font-display text-sm font-bold text-foreground">
+                    Paid Collaboration
+                  </h4>
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                    Brand pays creator for agreed deliverables. Pravixo charges the creator a 20% platform fee.
+                  </p>
+                </div>
+              </motion.div>
+
+              <motion.div
+                whileHover={{ y: -3 }}
+                className="rounded-[10px] border border-foreground/15 bg-card/60 p-4 flex items-start gap-3.5 transition-colors hover:border-[#E89609]/60"
+              >
+                <svg viewBox="0 0 40 40" className="w-9 h-9 shrink-0 mt-0.5" aria-hidden="true">
+                  <path d="M20 4 A16 16 0 0 0 20 36 Z" className="fill-[#111111] dark:fill-[#FDFDFD]" />
+                  <path d="M20 20 L20 36 A16 16 0 0 0 36 20 Z" fill="#E89609" />
+                </svg>
+                <div>
+                  <h4 className="font-display text-sm font-bold text-foreground">
+                    Barter Collaboration
+                  </h4>
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                    Creator receives products/services. Brand pays a ₹499 Pravixo platform fee.
+                  </p>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Right: KEY DETAILS */}
+          <div className="lg:col-span-6 lg:border-l lg:border-foreground/15 lg:pl-8">
+            <h3 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-wider text-foreground mb-4">
+              KEY DETAILS
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-foreground/15">
+              {[
+                { icon: Handshake, label: "Direct\nNegotiation" },
+                { icon: ClipboardCheck, label: "Clear\nDeliverables" },
+                { icon: RefreshCw, label: "Up to 2\nRevisions" },
+                { icon: ShieldCheck, label: "Secure\nPayment" },
+                { icon: Layers, label: "Paid &\nBarter\nOptions" },
+              ].map((detail) => {
+                const IconComp = detail.icon;
+                return (
+                  <motion.div
+                    key={detail.label}
+                    whileHover={{ y: -2 }}
+                    className="flex flex-col items-center justify-center text-center px-2 py-3 rounded-lg transition-colors duration-200 hover:bg-[#BC1224] dark:hover:bg-[#E89609] group cursor-pointer"
+                  >
+                    <IconComp className="h-7 w-7 text-[#BC1224] dark:text-[#E89609] stroke-[1.6] transition-all duration-200 group-hover:scale-110 group-hover:text-white dark:group-hover:text-[#111111]" />
+                    <span className="mt-2.5 text-[11px] font-semibold text-foreground/90 whitespace-pre-line leading-tight transition-colors duration-200 group-hover:text-white dark:group-hover:text-[#111111]">
+                      {detail.label}
+                    </span>
+                  </motion.div>
+                );
+              })}
+            </div>
           </div>
         </div>
         </motion.div>

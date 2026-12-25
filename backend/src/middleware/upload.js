@@ -17,10 +17,25 @@ let storage;
 if (isCloudinaryConfigured) {
   storage = new CloudinaryStorage({
     cloudinary,
-    params: {
-      folder: "pravixo/uploads",
-      resource_type: "auto",
-      allowed_formats: ["jpg", "jpeg", "png", "webp", "svg", "pdf", "mp4", "mov", "avi", "mkv", "webm"],
+    params: async (req, file) => {
+      const isSvg =
+        file.mimetype === "image/svg+xml" ||
+        path.extname(file.originalname || "").toLowerCase() === ".svg";
+      if (isSvg) {
+        const base = path
+          .basename(file.originalname || "banner", ".svg")
+          .replace(/[^a-zA-Z0-9_-]/g, "_");
+        return {
+          folder: "pravixo/uploads",
+          resource_type: "raw",
+          public_id: `${Date.now()}-${base}.svg`,
+        };
+      }
+      return {
+        folder: "pravixo/uploads",
+        resource_type: "auto",
+        allowed_formats: ["jpg", "jpeg", "png", "webp", "pdf", "mp4", "mov", "avi", "mkv", "webm"],
+      };
     },
   });
 } else {
