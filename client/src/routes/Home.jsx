@@ -1732,6 +1732,124 @@ export default function Home() {
       </section>
 
       {/* =========================
+          PRAVIXO FLOW — INTERACTIVE ROLE SWITCHER (MIRAO HOW IT WORKS)
+      ========================= */}
+      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#171717] py-14 sm:py-16 border-y border-[#E89609]/25">
+        {/* Decorative Bauhaus shapes attached directly to website sides */}
+        <div className="pointer-events-none hidden md:block">
+          <div className="absolute -left-10 top-1/2 -translate-y-8 h-28 w-20 rounded-r-full bg-[#BC1224]" />
+          <div className="absolute left-0 top-1/2 translate-y-16 h-14 w-10 bg-[#E89609]" />
+          <div className="absolute -right-10 top-1/2 -translate-y-10 h-28 w-20 rounded-l-full bg-[#111111] dark:bg-white/15" />
+          <div className="absolute right-0 top-1/2 translate-y-14 h-14 w-10 bg-[#E89609]" />
+          <div className="absolute -left-8 -bottom-10 h-24 w-32 rounded-tr-full bg-[#111111] dark:bg-white/10" />
+          <div className="absolute left-20 bottom-4 h-7 w-7 rounded-full bg-[#BC1224]" />
+          <div className="absolute -right-8 -bottom-10 h-24 w-32 rounded-tl-full bg-[#E89609]" />
+        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+        >
+        <div className="text-center max-w-2xl mx-auto mb-8">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary mb-3">
+            <PravixoMark className="h-3.5 w-auto" /> How It Works
+          </span>
+          <h2 className="font-display text-3xl font-semibold sm:text-4xl text-foreground">
+            How Pravixo{" "}
+            <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">Works</span>
+          </h2>
+          <p className="mt-2 text-sm sm:text-base text-muted-foreground">
+            Secure. Transparent. Trusted — tailored workflows for both creators and brands.
+          </p>
+
+          <div className="mt-5 inline-flex items-center p-1 rounded-full bg-card border border-border">
+            <button
+              type="button"
+              onClick={() => setHowItWorksTab("creator")}
+              className={cn(
+                "px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer",
+                howItWorksTab === "creator"
+                  ? "gradient-sunset text-white "
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              For Creators
+            </button>
+            <button
+              type="button"
+              onClick={() => setHowItWorksTab("brand")}
+              className={cn(
+                "px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer",
+                howItWorksTab === "brand"
+                  ? "gradient-sunset text-white "
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              For Brands
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={howItWorksTab}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.28 }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10"
+          >
+            {(howItWorksTab === "creator"
+              ? [
+                  { num: "01", title: "Build Your Media Kit", desc: "Connect social handles & showcase real followers and reels." },
+                  { num: "02", title: "Review & Negotiate", desc: "See exact net payout (-20% fee) and revise terms in chat." },
+                  { num: "03", title: "Work Under Escrow", desc: "Start creating only after the brand funds Pravixo Escrow." },
+                  { num: "04", title: "Get Paid in 24h", desc: "Submit deliverables and receive payout within 24 hours." },
+                ]
+              : [
+                  { num: "01", title: "Discover & Invite", desc: "Filter verified creators by niche, location, and real reach." },
+                  { num: "02", title: "Send Structured Brief", desc: "Set onsite/remote mode, deliverables, deadline, and budget." },
+                  { num: "03", title: "Fund Escrow Safely", desc: "Your money stays protected until all deliverables are shared." },
+                  { num: "04", title: "Approve & Download", desc: "Review submissions and download final assets in one click." },
+                ]
+            ).map((step, i) => (
+              <motion.div
+                key={step.num}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.06 }}
+                whileHover={{ y: -4 }}
+                className="rounded-[10px] border border-[#E89609]/25 bg-card p-5"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#E89609] text-[#111111] font-display text-xs font-bold mb-3">
+                  {step.num}
+                </span>
+                <h3 className="font-display text-sm sm:text-base font-bold text-foreground">
+                  {step.title}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                  {step.desc}
+                </p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="mt-6 text-center">
+          <Link
+            to={`/how-it-works?role=${howItWorksTab}`}
+            className="inline-flex items-center gap-2 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-6 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
+          >
+            <span>Get Full Information</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        </motion.div>
+      </section>
+
+      {/* =========================
           SECTION 3: FEATURED BRANDS (INTERACTIVE SLIDER)
       ========================= */}
       <section
@@ -1990,124 +2108,6 @@ export default function Home() {
           </Carousel>
           </div>
         </div>
-      </section>
-
-      {/* =========================
-          PRAVIXO FLOW — INTERACTIVE ROLE SWITCHER (MIRAO HOW IT WORKS)
-      ========================= */}
-      <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#171717] py-14 sm:py-16 border-y border-[#E89609]/25">
-        {/* Decorative Bauhaus shapes attached directly to website sides */}
-        <div className="pointer-events-none hidden md:block">
-          <div className="absolute -left-10 top-1/2 -translate-y-8 h-28 w-20 rounded-r-full bg-[#BC1224]" />
-          <div className="absolute left-0 top-1/2 translate-y-16 h-14 w-10 bg-[#E89609]" />
-          <div className="absolute -right-10 top-1/2 -translate-y-10 h-28 w-20 rounded-l-full bg-[#111111] dark:bg-white/15" />
-          <div className="absolute right-0 top-1/2 translate-y-14 h-14 w-10 bg-[#E89609]" />
-          <div className="absolute -left-8 -bottom-10 h-24 w-32 rounded-tr-full bg-[#111111] dark:bg-white/10" />
-          <div className="absolute left-20 bottom-4 h-7 w-7 rounded-full bg-[#BC1224]" />
-          <div className="absolute -right-8 -bottom-10 h-24 w-32 rounded-tl-full bg-[#E89609]" />
-        </div>
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-        >
-        <div className="text-center max-w-2xl mx-auto mb-8">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary mb-3">
-            <PravixoMark className="h-3.5 w-auto" /> How It Works
-          </span>
-          <h2 className="font-display text-3xl font-semibold sm:text-4xl text-foreground">
-            How Pravixo{" "}
-            <span className="font-editorial-italic text-[1.12em] text-[#BC1224] dark:text-[#E89609]">Works</span>
-          </h2>
-          <p className="mt-2 text-sm sm:text-base text-muted-foreground">
-            Secure. Transparent. Trusted — tailored workflows for both creators and brands.
-          </p>
-
-          <div className="mt-5 inline-flex items-center p-1 rounded-full bg-card border border-border">
-            <button
-              type="button"
-              onClick={() => setHowItWorksTab("creator")}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer",
-                howItWorksTab === "creator"
-                  ? "gradient-sunset text-white "
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              For Creators
-            </button>
-            <button
-              type="button"
-              onClick={() => setHowItWorksTab("brand")}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer",
-                howItWorksTab === "brand"
-                  ? "gradient-sunset text-white "
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              For Brands
-            </button>
-          </div>
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={howItWorksTab}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.28 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10"
-          >
-            {(howItWorksTab === "creator"
-              ? [
-                  { num: "01", title: "Build Your Media Kit", desc: "Connect social handles & showcase real followers and reels." },
-                  { num: "02", title: "Review & Negotiate", desc: "See exact net payout (-20% fee) and revise terms in chat." },
-                  { num: "03", title: "Work Under Escrow", desc: "Start creating only after the brand funds Pravixo Escrow." },
-                  { num: "04", title: "Get Paid in 24h", desc: "Submit deliverables and receive payout within 24 hours." },
-                ]
-              : [
-                  { num: "01", title: "Discover & Invite", desc: "Filter verified creators by niche, location, and real reach." },
-                  { num: "02", title: "Send Structured Brief", desc: "Set onsite/remote mode, deliverables, deadline, and budget." },
-                  { num: "03", title: "Fund Escrow Safely", desc: "Your money stays protected until all deliverables are shared." },
-                  { num: "04", title: "Approve & Download", desc: "Review submissions and download final assets in one click." },
-                ]
-            ).map((step, i) => (
-              <motion.div
-                key={step.num}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06 }}
-                whileHover={{ y: -4 }}
-                className="rounded-[10px] border border-[#E89609]/25 bg-card p-5"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#E89609] text-[#111111] font-display text-xs font-bold mb-3">
-                  {step.num}
-                </span>
-                <h3 className="font-display text-sm sm:text-base font-bold text-foreground">
-                  {step.title}
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                  {step.desc}
-                </p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
-
-        <div className="mt-6 text-center">
-          <Link
-            to={`/how-it-works?role=${howItWorksTab}`}
-            className="inline-flex items-center gap-2 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-6 py-2.5 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
-          >
-            <span>Get Full Information</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-        </motion.div>
       </section>
 
       {/* =========================

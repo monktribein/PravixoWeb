@@ -20,7 +20,7 @@ if (isCloudinaryConfigured) {
     params: {
       folder: "pravixo/uploads",
       resource_type: "auto",
-      allowed_formats: ["jpg", "jpeg", "png", "webp", "pdf", "mp4", "mov", "avi", "mkv", "webm"],
+      allowed_formats: ["jpg", "jpeg", "png", "webp", "svg", "pdf", "mp4", "mov", "avi", "mkv", "webm"],
     },
   });
 } else {
