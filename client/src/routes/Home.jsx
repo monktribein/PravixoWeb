@@ -899,6 +899,10 @@ export default function Home() {
   const handleProfileCardClick = (profileId, role) => {
     const targetUrl =
       role === "brand" ? `/brand/${profileId}` : `/influencer/${profileId}`;
+    if (user) {
+      navigate(targetUrl);
+      return;
+    }
     setPendingRedirectUrl(targetUrl);
     setShowAuthModal(true);
   };
@@ -2159,7 +2163,7 @@ export default function Home() {
               type="button"
               onClick={() => brandsApi?.scrollPrev()}
               aria-label="Previous brands"
-              className="hidden sm:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="flex absolute left-1 sm:-left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground shadow-sm hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -2167,15 +2171,15 @@ export default function Home() {
               type="button"
               onClick={() => brandsApi?.scrollNext()}
               aria-label="Next brands"
-              className="hidden sm:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="flex absolute right-1 sm:-right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground shadow-sm hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
               <ArrowRight className="h-4 w-4" />
             </button>
 
             <Carousel
               setApi={setBrandsApi}
-              opts={{ align: "start", loop: true, slidesToScroll: "auto", dragFree: false }}
-              className="w-full"
+              opts={{ align: "start", loop: true, slidesToScroll: 1, dragFree: true }}
+              className="w-full touch-pan-y"
             >
               <CarouselContent className="-ml-3 py-2">
                 {featuredBrands.map((brand) => (
@@ -2286,7 +2290,7 @@ export default function Home() {
               type="button"
               onClick={() => creatorsApi?.scrollPrev()}
               aria-label="Previous creators"
-              className="hidden sm:flex absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="flex absolute left-1 sm:-left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground shadow-sm hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -2294,15 +2298,15 @@ export default function Home() {
               type="button"
               onClick={() => creatorsApi?.scrollNext()}
               aria-label="Next creators"
-              className="hidden sm:flex absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="flex absolute right-1 sm:-right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-border bg-card/95 backdrop-blur-sm text-foreground shadow-sm hover:border-primary hover:text-primary hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
               <ArrowRight className="h-4 w-4" />
             </button>
 
             <Carousel
               setApi={setCreatorsApi}
-              opts={{ align: "start", loop: true, slidesToScroll: "auto", dragFree: false }}
-              className="w-full"
+              opts={{ align: "start", loop: true, slidesToScroll: 1, dragFree: true }}
+              className="w-full touch-pan-y"
             >
               <CarouselContent className="-ml-3 py-2">
                 {featuredCreators.map((inf) => (
