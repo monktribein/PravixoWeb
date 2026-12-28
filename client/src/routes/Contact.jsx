@@ -21,6 +21,9 @@ import { Textarea } from "@/components/ui/TextArea";
 import { toast } from "sonner";
 import api from "@/lib/api";
 
+const OFFICE_ADDRESS =
+  "Level 14, Pravixo Tower, MG Road, Bengaluru, Karnataka, 560001";
+
 export function Contact() {
   const [formData, setFormData] = useState({
     name: "",
@@ -39,14 +42,13 @@ export function Contact() {
     },
     {
       title: "Phone Support",
-      value: "+91 (80) 4567-8901",
+      value: "+91 89208 77101",
       desc: "Available Monday to Friday, 9:00 AM - 6:00 PM IST.",
       icon: Phone,
     },
     {
       title: "Headquarters",
-      value:
-        "Level 14, Pravixo Tower, MG Road, Bengaluru, Karnataka, 560001",
+      value: OFFICE_ADDRESS,
       desc: "Corporate office & registered documents here.",
       icon: MapPin,
     },
@@ -159,8 +161,6 @@ export function Contact() {
               <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
             </span>
 
-            <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-            <span className="relative">Contact Us</span>
           </div>
 
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
@@ -316,25 +316,38 @@ export function Contact() {
           <div className="space-y-8">
             {/* LOCATION */}
             <div className="space-y-4 rounded-3xl border border-border bg-card/60 p-6">
-              <h3 className="font-display text-lg font-bold text-foreground">
-                Our Location
-              </h3>
-
-              <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-border bg-secondary/50 p-4 text-center">
-                <MapPin className="mb-2 h-8 w-8 animate-bounce text-primary" />
-
-                <span className="block text-xs font-semibold text-foreground">
-                  MG Road Corporate District
-                </span>
-
-                <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                  Bengaluru, Karnataka, 560001
-                </span>
-
-                <span className="mt-3 rounded-full bg-primary/10 px-3 py-1 text-[10px] font-semibold text-primary">
-                  Google Map Integration Mock
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-bold text-foreground">
+                  Our Location
+                </h3>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    OFFICE_ADDRESS
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Open in Maps →
+                </a>
               </div>
+
+              <div className="h-64 w-full overflow-hidden rounded-2xl border border-border bg-secondary/40">
+                <iframe
+                  title="Pravixo Office Location"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                    OFFICE_ADDRESS
+                  )}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                  className="h-full w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+              <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                <span>{OFFICE_ADDRESS}</span>
+              </p>
             </div>
 
             {/* SOCIAL MEDIA */}
