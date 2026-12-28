@@ -1098,34 +1098,34 @@ export default function Home() {
                         </ul>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 shrink-0 w-full sm:w-auto">
                         <Link
                           to={
                             banner.ctaUrl ||
                             (isCreator ? "/dashboard/creator?tab=campaigns" : "/browse?role=creator")
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-5 h-10 text-xs sm:text-sm font-bold text-white dark:text-[#111111] transition-colors"
+                          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] px-2.5 sm:px-5 h-8 sm:h-10 text-[10px] sm:text-sm font-bold text-white dark:text-[#111111] transition-colors whitespace-nowrap shrink-0"
                         >
                           <span>
                             {banner.ctaLabel ||
                               (isCreator ? "Explore Open Campaigns" : "Browse Verified Creators")}
                           </span>
-                          <ArrowRight className="h-4 w-4" />
+                          <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
                         </Link>
 
                         <Link
                           to={isCreator ? "/dashboard/creator" : "/dashboard/brand"}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/20 dark:border-white/20 bg-white/85 dark:bg-[#1C1C1C] px-4 h-10 text-xs sm:text-sm font-bold text-[#111111] dark:text-white hover:border-[#BC1224] dark:hover:border-[#E89609] transition-colors"
+                          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#111111]/20 dark:border-white/20 bg-white/85 dark:bg-[#1C1C1C] px-2.5 sm:px-4 h-8 sm:h-10 text-[10px] sm:text-sm font-bold text-[#111111] dark:text-white hover:border-[#BC1224] dark:hover:border-[#E89609] transition-colors whitespace-nowrap shrink-0"
                         >
                           <span>{isCreator ? "Creator Dashboard" : "Brand Dashboard"}</span>
                         </Link>
 
                         <Link
                           to="/contact"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/60 dark:bg-card px-4 h-10 text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#BC1224] dark:hover:text-[#E89609] transition-colors"
+                          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#111111]/15 dark:border-border bg-white/60 dark:bg-card px-2.5 sm:px-4 h-8 sm:h-10 text-[10px] sm:text-xs font-semibold text-[#2C2C2C] dark:text-muted-foreground hover:text-[#BC1224] dark:hover:text-[#E89609] transition-colors whitespace-nowrap shrink-0"
                         >
                           <span>Have any query?</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
                         </Link>
                       </div>
                     </div>

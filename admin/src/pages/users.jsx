@@ -302,30 +302,30 @@ export function UsersPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`relative rounded-2xl border p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md ${
+              className={`relative rounded-xl sm:rounded-2xl border p-2.5 sm:p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md ${
                 activeTab === tab.key
                   ? "border-primary bg-primary/5 shadow-sm"
                   : "border-border bg-card"
               }`}
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {tab.label} Users
+              <div className="flex items-start justify-between gap-1">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                    {tab.label} <span className="hidden sm:inline">Users</span>
                   </p>
-                  <p className={`mt-1 text-3xl font-bold ${tab.color}`}>
+                  <p className={`mt-0.5 sm:mt-1 text-xl sm:text-3xl font-bold ${tab.color}`}>
                     {allProfiles === null ? "—" : tab.count}
                   </p>
                 </div>
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                  className={`flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl ${
                     tab.key === "active"
                       ? "bg-emerald-500/10"
                       : tab.key === "suspended"
@@ -333,11 +333,11 @@ export function UsersPage() {
                       : "bg-red-500/10"
                   }`}
                 >
-                  <Icon className={`h-5 w-5 ${tab.color}`} />
+                  <Icon className={`h-3.5 w-3.5 sm:h-5 sm:w-5 ${tab.color}`} />
                 </div>
               </div>
               {activeTab === tab.key && (
-                <div className="absolute bottom-0 left-4 right-4 h-0.5 rounded-full gradient-sunset" />
+                <div className="absolute bottom-0 left-2.5 right-2.5 sm:left-4 sm:right-4 h-0.5 rounded-full gradient-sunset" />
               )}
             </button>
           );
@@ -376,49 +376,55 @@ export function UsersPage() {
           ))}
         </div>
 
-        {/* Time Filter */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="rounded-full gap-1.5">
-              <Clock className="h-3.5 w-3.5" />
-              {TIME_FILTERS.find((t) => t.value === timeFilter)?.label}
-              <ChevronDown className="h-3.5 w-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-40 rounded-xl" align="end">
-            {TIME_FILTERS.map((t) => (
-              <DropdownMenuItem
-                key={t.value}
-                className={`cursor-pointer ${timeFilter === t.value ? "font-semibold text-primary" : ""}`}
-                onClick={() => setTimeFilter(t.value)}
-              >
-                {t.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          {/* Time Filter */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="w-full sm:w-auto rounded-full gap-1.5 justify-between sm:justify-center">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Clock className="h-3.5 w-3.5 shrink-0" />
+                  {TIME_FILTERS.find((t) => t.value === timeFilter)?.label}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-40 rounded-xl" align="end">
+              {TIME_FILTERS.map((t) => (
+                <DropdownMenuItem
+                  key={t.value}
+                  className={`cursor-pointer ${timeFilter === t.value ? "font-semibold text-primary" : ""}`}
+                  onClick={() => setTimeFilter(t.value)}
+                >
+                  {t.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        {/* Sort Order */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="rounded-full gap-1.5">
-              <ArrowUpDown className="h-3.5 w-3.5" />
-              {sortOrder === "newest" ? "Newest first" : sortOrder === "oldest" ? "Oldest first" : "Most followers"}
-              <ChevronDown className="h-3.5 w-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-44 rounded-xl" align="end">
-            <DropdownMenuItem className={`cursor-pointer ${sortOrder === "newest" ? "font-semibold text-primary" : ""}`} onClick={() => setSortOrder("newest")}>
-              Newest first
-            </DropdownMenuItem>
-            <DropdownMenuItem className={`cursor-pointer ${sortOrder === "oldest" ? "font-semibold text-primary" : ""}`} onClick={() => setSortOrder("oldest")}>
-              Oldest first
-            </DropdownMenuItem>
-            <DropdownMenuItem className={`cursor-pointer ${sortOrder === "followers" ? "font-semibold text-primary" : ""}`} onClick={() => setSortOrder("followers")}>
-              Most followers
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          {/* Sort Order */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="w-full sm:w-auto rounded-full gap-1.5 justify-between sm:justify-center">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <ArrowUpDown className="h-3.5 w-3.5 shrink-0" />
+                  {sortOrder === "newest" ? "Newest first" : sortOrder === "oldest" ? "Oldest first" : "Most followers"}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-44 rounded-xl" align="end">
+              <DropdownMenuItem className={`cursor-pointer ${sortOrder === "newest" ? "font-semibold text-primary" : ""}`} onClick={() => setSortOrder("newest")}>
+                Newest first
+              </DropdownMenuItem>
+              <DropdownMenuItem className={`cursor-pointer ${sortOrder === "oldest" ? "font-semibold text-primary" : ""}`} onClick={() => setSortOrder("oldest")}>
+                Oldest first
+              </DropdownMenuItem>
+              <DropdownMenuItem className={`cursor-pointer ${sortOrder === "followers" ? "font-semibold text-primary" : ""}`} onClick={() => setSortOrder("followers")}>
+                Most followers
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {/* Suspended/Deleted Banner */}
