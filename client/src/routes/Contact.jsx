@@ -42,7 +42,7 @@ export function Contact() {
     },
     {
       title: "Phone Support",
-      value: "+91 89208 77101",
+      value: "+91 89292 05573",
       desc: "Available Monday to Friday, 9:00 AM - 6:00 PM IST.",
       icon: Phone,
     },
@@ -68,7 +68,7 @@ export function Contact() {
     },
     {
       name: "Instagram",
-      href: "https://instagram.com",
+      href: "https://www.instagram.com/pravixoofficial/",
       icon: FaInstagram,
     },
     {
@@ -91,7 +91,7 @@ export function Contact() {
     },
     {
       name: "Instagram",
-      href: "https://instagram.com",
+      href: "https://www.instagram.com/pravixoofficial/",
       icon: FaInstagram,
     },
     {

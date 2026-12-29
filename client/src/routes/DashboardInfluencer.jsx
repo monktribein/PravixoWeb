@@ -2745,7 +2745,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                           Technical Support
                         </div>
                         <div className="mt-2.5 rounded-xl bg-black/30 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-white text-center">
-                          +91 89208 77101
+                          +91 89292 05573
                         </div>
                         <p className="mt-2 text-[10px] text-white/70 text-center">
                           9:00 AM – 6:00 PM (Mon–Fri)
@@ -2844,19 +2844,8 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 <span>Avatar</span>
                               </button>
                               {status !== "verified" ? (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  onClick={submitVerificationRequest}
-                                  className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer h-8 px-3.5"
-                                >
-                                  <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
-                                </Button>
-                              ) : (
-                                <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
-                                  <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
-                                </Badge>
-                              )}
+                                null
+                              ) : null}
                               <Button
                                 type="button"
                                 variant="outline"
@@ -3318,8 +3307,24 @@ const CAMPAIGNS_PER_PAGE = 6;
                           )}
                         </h3>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Click to {openKycSection ? "collapse" : "view and upload Aadhaar or PAN card"}
+                          Upload and verify your Aadhaar or PAN card
                         </p>
+                      </div>
+                      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                        {status !== "verified" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={submitVerificationRequest}
+                            className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer h-8 px-3.5"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
+                          </Button>
+                        ) : (
+                          <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
+                            <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
+                          </Badge>
+                        )}
                       </div>
                     </button>
 

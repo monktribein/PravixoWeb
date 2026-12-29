@@ -382,7 +382,7 @@ export function PravixoAssistant() {
         ...prev,
         {
           sender: "bot",
-          text: "Could not reach support right now. Please try again or call +91 89208 77101.",
+          text: "Could not reach support right now. Please try again or call +91 89292 05573.",
           at: new Date().toISOString(),
         },
       ]);

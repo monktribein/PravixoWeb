@@ -2641,7 +2641,7 @@ const [submittingVerification, setSubmittingVerification] =
                         Technical Support
                       </div>
                       <div className="mt-2.5 rounded-xl bg-black/30 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-white text-center">
-                        +91 89208 77101
+                        +91 89292 05573
                       </div>
                       <p className="mt-2 text-[10px] text-white/70 text-center">
                         9:00 AM – 6:00 PM (Mon–Fri)
