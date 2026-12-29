@@ -481,14 +481,14 @@ export default function Register() {
               onClick={() => navigate(`${dashTarget}?edit=1`, { replace: true })}
               className="rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] border-0 text-white dark:text-[#111111] font-bold h-11 px-8 cursor-pointer shadow-sm"
             >
-              Fill the details →
+              Edit details →
             </Button>
             <button
               type="button"
               onClick={() => navigate(dashTarget, { replace: true })}
               className="text-xs font-medium text-muted-foreground hover:text-foreground underline underline-offset-4 cursor-pointer"
             >
-              Skip for now
+              Remind me later
             </button>
           </div>
         </div>

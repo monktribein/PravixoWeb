@@ -265,6 +265,9 @@ export const getCampaignWorkspace = async (req, res) => {
       creatorCounterNote: d.creator_counter_note || "",
       offerHistory: safeJson(d.offer_history, []),
       deliverablesList: safeJson(d.deliverables_list, []),
+      workMode: d.work_mode || "remote",
+      paymentTiming: d.payment_timing || "after_delivery",
+      timelineDetails: safeJson(d.timeline_details, {}),
       createdAt: d.created_at,
       updatedAt: d.updated_at,
     }));
@@ -577,6 +580,9 @@ export const upsertDealAllocation = async (req, res) => {
       usageRights = "",
       exclusivityTerms = "",
       additionalInstructions = "",
+      workMode = "remote",
+      paymentTiming = "after_delivery",
+      timelineDetails = {},
       sendOffer = false,
     } = req.body;
 
@@ -614,8 +620,10 @@ export const upsertDealAllocation = async (req, res) => {
       event: sendOffer ? "Offer Sent" : existingDeal ? "Offer Modified" : "Offer Created",
       collaborationType,
       agreedAmount: newPaid,
-      barterProductName: collaborationType === "Barter" ? barterProductName : "",
-      barterProductValue: collaborationType === "Barter" ? Number(barterProductValue || 0) : 0,
+      barterProductName,
+      barterProductValue: Number(barterProductValue || 0),
+      workMode,
+      paymentTiming,
       by: req.user.fullName,
       at: new Date().toISOString(),
     };
@@ -627,9 +635,10 @@ export const upsertDealAllocation = async (req, res) => {
         barter_product_name, barter_product_description, barter_product_quantity, barter_product_value,
         barter_delivery_requirements, reels_count, posts_count, stories_count, videos_count,
         other_deliverables, submission_deadline, publication_deadline, usage_rights, exclusivity_terms,
-        additional_instructions, offer_status, collaboration_stage, offer_history
+        additional_instructions, offer_status, collaboration_stage, offer_history,
+        work_mode, payment_timing, timeline_details
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24::jsonb
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24::jsonb, $25, $26, $27::jsonb
       )
       ON CONFLICT (campaign_id, creator_id) DO UPDATE SET
         collaboration_type = EXCLUDED.collaboration_type,
@@ -652,6 +661,9 @@ export const upsertDealAllocation = async (req, res) => {
         offer_status = EXCLUDED.offer_status,
         collaboration_stage = EXCLUDED.collaboration_stage,
         offer_history = EXCLUDED.offer_history,
+        work_mode = EXCLUDED.work_mode,
+        payment_timing = EXCLUDED.payment_timing,
+        timeline_details = EXCLUDED.timeline_details,
         updated_at = NOW()
       RETURNING *`,
       [
@@ -679,6 +691,9 @@ export const upsertDealAllocation = async (req, res) => {
         nextOfferStatus,
         nextStage,
         JSON.stringify(nextHistory),
+        workMode || "remote",
+        paymentTiming || "after_delivery",
+        JSON.stringify(timelineDetails || {}),
       ]
     );
 

@@ -76,10 +76,18 @@ export const ensureWorkspaceSchema = async () => {
           creator_counter_note TEXT DEFAULT '',
           offer_history JSONB DEFAULT '[]'::jsonb,
           deliverables_list JSONB DEFAULT '[]'::jsonb,
+          work_mode VARCHAR(50) DEFAULT 'remote',
+          payment_timing VARCHAR(50) DEFAULT 'after_delivery',
+          timeline_details JSONB DEFAULT '{}'::jsonb,
           created_at TIMESTAMPTZ DEFAULT NOW(),
           updated_at TIMESTAMPTZ DEFAULT NOW(),
           UNIQUE (campaign_id, creator_id)
         );
+
+        ALTER TABLE campaign_deal_allocations
+          ADD COLUMN IF NOT EXISTS work_mode VARCHAR(50) DEFAULT 'remote',
+          ADD COLUMN IF NOT EXISTS payment_timing VARCHAR(50) DEFAULT 'after_delivery',
+          ADD COLUMN IF NOT EXISTS timeline_details JSONB DEFAULT '{}'::jsonb;
       `);
 
       await query(`

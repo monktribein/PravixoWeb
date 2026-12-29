@@ -127,6 +127,14 @@ export default function CampaignWorkspace() {
     usageRights: "",
     exclusivityTerms: "",
     additionalInstructions: "",
+    workMode: "remote",
+    paymentTiming: "after_delivery",
+    remoteDeliveryDays: "",
+    onsiteLocation: "",
+    onsiteDate: "",
+    onsiteTime: "",
+    onsitePostShootDays: "",
+    travelExpense: "",
   });
   const [savingDeal, setSavingDeal] = useState(false);
 
@@ -273,6 +281,14 @@ export default function CampaignWorkspace() {
       usageRights: existing?.usageRights || "",
       exclusivityTerms: existing?.exclusivityTerms || "",
       additionalInstructions: existing?.additionalInstructions || "",
+      workMode: existing?.workMode || "remote",
+      paymentTiming: existing?.paymentTiming || "after_delivery",
+      remoteDeliveryDays: existing?.timelineDetails?.remoteDeliveryDays || "",
+      onsiteLocation: existing?.timelineDetails?.onsiteLocation || "",
+      onsiteDate: existing?.timelineDetails?.onsiteDate || "",
+      onsiteTime: existing?.timelineDetails?.onsiteTime || "",
+      onsitePostShootDays: existing?.timelineDetails?.onsitePostShootDays || "",
+      travelExpense: existing?.timelineDetails?.travelExpense || "",
     });
   };
 
@@ -292,6 +308,16 @@ export default function CampaignWorkspace() {
         publicationDeadline: dealForm.publicationDeadline
           ? new Date(dealForm.publicationDeadline).getTime()
           : null,
+        workMode: dealForm.workMode,
+        paymentTiming: dealForm.paymentTiming,
+        timelineDetails: {
+          remoteDeliveryDays: dealForm.remoteDeliveryDays,
+          onsiteLocation: dealForm.onsiteLocation,
+          onsiteDate: dealForm.onsiteDate,
+          onsiteTime: dealForm.onsiteTime,
+          onsitePostShootDays: dealForm.onsitePostShootDays,
+          travelExpense: dealForm.travelExpense,
+        },
         sendOffer,
       });
       if (res?.data?.budgetWarning) {
@@ -666,18 +692,6 @@ export default function CampaignWorkspace() {
                             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                               <Button
                                 size="sm"
-                                variant={inCompare ? "default" : "outline"}
-                                onClick={() =>
-                                  setCompareIds((prev) =>
-                                    prev.includes(app.id) ? prev.filter((x) => x !== app.id) : [...prev, app.id]
-                                  )
-                                }
-                                className="h-7 text-[11px] rounded-full cursor-pointer"
-                              >
-                                {inCompare ? "Comparing ✓" : "+ Compare"}
-                              </Button>
-                              <Button
-                                size="sm"
                                 variant="outline"
                                 onClick={() => {
                                   setSelectedProfileApp(app);
@@ -687,7 +701,7 @@ export default function CampaignWorkspace() {
                               >
                                 <Eye className="h-3 w-3 mr-1" /> Profile
                               </Button>
-                              {app.status !== "Approved" && (
+                              {section === "declined" && app.status !== "Approved" && (
                                 <Button
                                   size="sm"
                                   onClick={() => handleUpdateApplication(app.id, { status: "Approved" }, "Creator approved!")}
@@ -696,7 +710,7 @@ export default function CampaignWorkspace() {
                                   Approve
                                 </Button>
                               )}
-                              {app.status !== "Declined" && (
+                              {section === "approved" && app.status !== "Declined" && (
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -707,15 +721,6 @@ export default function CampaignWorkspace() {
                                   className="h-7 text-[11px] rounded-full text-red-500 border-red-500/30 hover:bg-red-500/10 cursor-pointer"
                                 >
                                   Decline
-                                </Button>
-                              )}
-                              {app.status === "Approved" && (
-                                <Button
-                                  size="sm"
-                                  onClick={() => openDealEditor(app)}
-                                  className="h-7 text-[11px] rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] text-white cursor-pointer"
-                                >
-                                  {deal ? "Edit Deal" : "Allocate Deal"}
                                 </Button>
                               )}
                             </div>
@@ -760,7 +765,7 @@ export default function CampaignWorkspace() {
                   <div>
                     <h2 className="font-display text-lg font-bold">Creator Database &amp; Comparison</h2>
                     <p className="text-xs text-muted-foreground">
-                      Select applicants from All Applicants (+ Compare) or compare all applicants side by side.
+                      Click + Compare on creators below to compare them side by side.
                     </p>
                   </div>
                   {compareIds.length > 0 && (
@@ -797,11 +802,13 @@ export default function CampaignWorkspace() {
                             <th className="p-3">Completed Collabs</th>
                             <th className="p-3">Rating</th>
                             <th className="p-3">Status</th>
+                            <th className="p-3 text-right">Compare</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60">
                           {rows.map((a) => {
                             const s = a.profileSnapshot || {};
+                            const isSelectedForCompare = compareIds.includes(a.id);
                             return (
                               <tr key={a.id} className="hover:bg-secondary/20">
                                 <td className="p-3 font-bold">
@@ -822,6 +829,20 @@ export default function CampaignWorkspace() {
                                 <td className="p-3">{s.completedCollaborationsCount ?? 0}</td>
                                 <td className="p-3">{s.avgRating > 0 ? `${s.avgRating} ★ (${s.reviewsCount})` : "N/A"}</td>
                                 <td className="p-3 font-semibold">{a.status}</td>
+                                <td className="p-3 text-right">
+                                  <Button
+                                    size="sm"
+                                    variant={isSelectedForCompare ? "default" : "outline"}
+                                    onClick={() =>
+                                      setCompareIds((prev) =>
+                                        prev.includes(a.id) ? prev.filter((x) => x !== a.id) : [...prev, a.id]
+                                      )
+                                    }
+                                    className="h-7 text-[11px] rounded-full cursor-pointer"
+                                  >
+                                    {isSelectedForCompare ? "Comparing ✓" : "+ Compare"}
+                                  </Button>
+                                </td>
                               </tr>
                             );
                           })}
@@ -1277,22 +1298,30 @@ export default function CampaignWorkspace() {
               ))}
             </div>
 
-            {dealForm.collaborationType === "Paid" ? (
+            {dealForm.collaborationType === "Paid" && (
               <div>
-                <Label className="text-xs">Agreed Payment Amount (₹)</Label>
+                <Label className="text-xs font-semibold">Agreed Payment Amount (₹)</Label>
                 <Input
                   type="number"
                   min="0"
+                  placeholder="e.g. 5000"
                   value={dealForm.agreedAmount}
                   onChange={(e) => setDealForm((f) => ({ ...f, agreedAmount: e.target.value }))}
                   className="mt-1 h-9 text-xs"
                 />
               </div>
-            ) : (
+            )}
+
+            {/* PRODUCT DETAILS (Available for BOTH Paid & Barter) */}
+            <div className="rounded-2xl border border-border/70 bg-secondary/15 p-3.5 space-y-3">
+              <p className="text-xs font-bold text-foreground">
+                Product / Service Details {dealForm.collaborationType === "Paid" ? "(Optional if sending product)" : ""}
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">Product / Service Name</Label>
                   <Input
+                    placeholder="e.g. Winter Hoodie"
                     value={dealForm.barterProductName}
                     onChange={(e) => setDealForm((f) => ({ ...f, barterProductName: e.target.value }))}
                     className="mt-1 h-9 text-xs"
@@ -1303,6 +1332,7 @@ export default function CampaignWorkspace() {
                   <Input
                     type="number"
                     min="0"
+                    placeholder="e.g. 2500"
                     value={dealForm.barterProductValue}
                     onChange={(e) => setDealForm((f) => ({ ...f, barterProductValue: e.target.value }))}
                     className="mt-1 h-9 text-xs"
@@ -1321,6 +1351,7 @@ export default function CampaignWorkspace() {
                 <div>
                   <Label className="text-xs">Delivery Requirements</Label>
                   <Input
+                    placeholder="e.g. Shipped to creator address"
                     value={dealForm.barterDeliveryRequirements}
                     onChange={(e) => setDealForm((f) => ({ ...f, barterDeliveryRequirements: e.target.value }))}
                     className="mt-1 h-9 text-xs"
@@ -1329,13 +1360,14 @@ export default function CampaignWorkspace() {
                 <div className="sm:col-span-2">
                   <Label className="text-xs">Product Description</Label>
                   <Textarea
+                    placeholder="Size, color, variant, or usage instructions..."
                     value={dealForm.barterProductDescription}
                     onChange={(e) => setDealForm((f) => ({ ...f, barterProductDescription: e.target.value }))}
                     className="mt-1 text-xs"
                   />
                 </div>
               </div>
-            )}
+            </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
@@ -1357,24 +1389,136 @@ export default function CampaignWorkspace() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Content Submission Deadline</Label>
-                <Input
-                  type="date"
-                  value={dealForm.submissionDeadline}
-                  onChange={(e) => setDealForm((f) => ({ ...f, submissionDeadline: e.target.value }))}
-                  className="mt-1 h-9 text-xs"
-                />
+            {/* WORK MODE & PAYMENT TIMING (LIKE DIRECT HIRING) */}
+            <div className="rounded-2xl border border-border/70 bg-secondary/15 p-3.5 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs font-semibold">Work Mode</Label>
+                  <div className="grid grid-cols-2 gap-2 mt-1.5">
+                    {[
+                      { id: "remote", label: "Remote (Delivery)" },
+                      { id: "onsite", label: "Onsite (Shoot)" },
+                    ].map((wm) => (
+                      <button
+                        key={wm.id}
+                        type="button"
+                        onClick={() => setDealForm((f) => ({ ...f, workMode: wm.id }))}
+                        className={cn(
+                          "py-2 px-2.5 rounded-xl border text-[11px] font-semibold cursor-pointer",
+                          dealForm.workMode === wm.id
+                            ? "border-[#BC1224] bg-[#BC1224]/10 text-[#BC1224] dark:border-[#E89609] dark:text-[#E89609]"
+                            : "border-border bg-card"
+                        )}
+                      >
+                        {wm.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs font-semibold">Payment Release Timing</Label>
+                  <div className="grid grid-cols-2 gap-2 mt-1.5">
+                    {[
+                      { id: "after_delivery", label: "Payment After Delivery" },
+                      { id: "after_shoot", label: "Payment After Shoot" },
+                    ].map((pt) => (
+                      <button
+                        key={pt.id}
+                        type="button"
+                        onClick={() => setDealForm((f) => ({ ...f, paymentTiming: pt.id }))}
+                        className={cn(
+                          "py-2 px-2.5 rounded-xl border text-[11px] font-semibold cursor-pointer",
+                          dealForm.paymentTiming === pt.id
+                            ? "border-[#BC1224] bg-[#BC1224]/10 text-[#BC1224] dark:border-[#E89609] dark:text-[#E89609]"
+                            : "border-border bg-card"
+                        )}
+                      >
+                        {pt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div>
-                <Label className="text-xs">Publication Deadline</Label>
-                <Input
-                  type="date"
-                  value={dealForm.publicationDeadline}
-                  onChange={(e) => setDealForm((f) => ({ ...f, publicationDeadline: e.target.value }))}
-                  className="mt-1 h-9 text-xs"
-                />
+
+              {dealForm.workMode === "remote" ? (
+                <div>
+                  <Label className="text-xs">Days After Product Delivery</Label>
+                  <Input
+                    placeholder="e.g. 4 days after delivery"
+                    value={dealForm.remoteDeliveryDays}
+                    onChange={(e) => setDealForm((f) => ({ ...f, remoteDeliveryDays: e.target.value }))}
+                    className="mt-1 h-9 text-xs"
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs">Onsite Location</Label>
+                    <Input
+                      placeholder="e.g. Mumbai Studio"
+                      value={dealForm.onsiteLocation}
+                      onChange={(e) => setDealForm((f) => ({ ...f, onsiteLocation: e.target.value }))}
+                      className="mt-1 h-9 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Onsite Date</Label>
+                    <Input
+                      type="date"
+                      value={dealForm.onsiteDate}
+                      onChange={(e) => setDealForm((f) => ({ ...f, onsiteDate: e.target.value }))}
+                      className="mt-1 h-9 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Onsite Time</Label>
+                    <Input
+                      type="time"
+                      value={dealForm.onsiteTime}
+                      onChange={(e) => setDealForm((f) => ({ ...f, onsiteTime: e.target.value }))}
+                      className="mt-1 h-9 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Days After Shoot</Label>
+                    <Input
+                      placeholder="e.g. 3 days after shoot"
+                      value={dealForm.onsitePostShootDays}
+                      onChange={(e) => setDealForm((f) => ({ ...f, onsitePostShootDays: e.target.value }))}
+                      className="mt-1 h-9 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label className="text-xs">Travelling Expense</Label>
+                    <Input
+                      placeholder="e.g. Reimbursed up to ₹1,500"
+                      value={dealForm.travelExpense}
+                      onChange={(e) => setDealForm((f) => ({ ...f, travelExpense: e.target.value }))}
+                      className="mt-1 h-9 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <Label className="text-xs">Content Submission Deadline (Optional)</Label>
+                  <Input
+                    type="date"
+                    value={dealForm.submissionDeadline}
+                    onChange={(e) => setDealForm((f) => ({ ...f, submissionDeadline: e.target.value }))}
+                    className="mt-1 h-9 text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Publication Deadline (Optional)</Label>
+                  <Input
+                    type="date"
+                    value={dealForm.publicationDeadline}
+                    onChange={(e) => setDealForm((f) => ({ ...f, publicationDeadline: e.target.value }))}
+                    className="mt-1 h-9 text-xs"
+                  />
+                </div>
               </div>
             </div>
 

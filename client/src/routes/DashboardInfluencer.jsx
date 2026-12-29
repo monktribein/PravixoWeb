@@ -1556,12 +1556,15 @@ const CAMPAIGNS_PER_PAGE = 6;
         id: mongoProfileId,
         fullName: fullName,
         handle: handle ? `@${handle.replace("@", "")}` : "",
+        gender: gender,
+        age: age ? Number(age) : null,
         phone: phone,
         category: category,
         location: location,
         fullAddress: fullAddress.trim(),
         bio: bio,
         startingPrice,
+        openToTravel: openToTravel,
       });
       const updated = res?.data || res?.profile || res;
       if (updated && updateLocalProfile) {
