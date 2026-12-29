@@ -4,9 +4,9 @@ import { Briefcase, Check, ExternalLink, Send, Sparkles, X } from "lucide-react"
 
 import api from "@/lib/api";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/Input";
+import { Badge } from "@/components/ui/Badge";
+import { Textarea } from "@/components/ui/TextArea";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/Dialog";
 
 export function CreatorWorkspaceOffers() {
   const [data, setData] = useState({ offers: [], applications: [] });
