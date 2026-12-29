@@ -17,6 +17,7 @@ import videoReviewRoutes from "./routes/videoReviewRoutes.js";
 import trustReviewRoutes from "./routes/trustReviewRoutes.js";
 import addonServicesRoutes from "./routes/addonServicesRoutes.js";
 import campaignRoutes from "./routes/campaignRoutes.js";
+import workspaceRoutes from "./routes/workspaceRoutes.js";
 import pricingRoutes from "./routes/pricingRoutes.js";
 import favouriteRoutes from "./routes/favouriteRoutes.js";
 import connectionRoutes from "./routes/connectionRoutes.js";
@@ -116,6 +117,8 @@ app.use("/api/trust-reviews", trustReviewRoutes);
 app.use("/api/addons", addonServicesRoutes);
 
 app.use("/api/campaigns", campaignRoutes);
+app.use("/api/workspace", workspaceRoutes);
+app.use("/api/v1/workspace", workspaceRoutes);
 
 app.use("/api/pricing", pricingRoutes);
 

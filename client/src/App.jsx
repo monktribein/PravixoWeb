@@ -36,6 +36,7 @@ import Notifications from "./routes/Notifications";
 import OAuthCallback from "./routes/OAuthCallback";
 
 import DashboardCustomer from "./routes/DashboardCustomer";
+import CampaignWorkspace from "./routes/CampaignWorkspace";
 import DashboardInfluencer from "./routes/DashboardInfluencer";
 import CreatorMediaKit from "./routes/CreatorMediaKit";
 import Referrals from "./routes/Referrals";
@@ -199,6 +200,11 @@ function Layout() {
               <Route
                 path="/collaborations"
                 element={<Collaborations />}
+              />
+
+              <Route
+                path="/dashboard/brand/campaigns/:id"
+                element={<CampaignWorkspace />}
               />
 
               <Route

@@ -80,6 +80,7 @@ import { Switch } from "@/components/ui/Switch";
 import { SubscriptionTab } from "../components/subscription/SubscriptionTab";
 import { CreatorOfferForm } from "../components/offers/CreatorOfferForm";
 import { CreatorOffersSidebarWidget } from "../components/offers/CreatorOffersSidebarWidget";
+import { CreatorWorkspaceOffers } from "../components/workspace/CreatorWorkspaceOffers";
 import { profileService } from "@/services/profileService";
 const { submitVerification } = profileService;
 
@@ -4600,6 +4601,9 @@ const CAMPAIGNS_PER_PAGE = 6;
                   </div>
                 </div>
                 )}
+
+                {/* Campaign Offers & Deliverables Workspace */}
+                {!isEditingCreatorProfile && <CreatorWorkspaceOffers />}
 
                 {/* Reviews Section */}
                 <div className="card-3d rounded-3xl border border-border/60 bg-card p-6 sm:p-8 shadow-sm">

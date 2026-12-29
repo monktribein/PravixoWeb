@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -13,6 +13,7 @@ import {
   Megaphone,
   MessageSquareText,
   RotateCcw,
+  Send,
   ShieldCheck,
   Sparkles,
   UserCheck,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import api from "@/lib/api";
 import pLogoImg from "@/assets/pravixo-p-logo.png";
 
 const MENU_NODES = {
@@ -64,11 +66,11 @@ const MENU_NODES = {
         next: "pricing",
       },
       {
-        id: "support",
-        title: "Help & Support",
-        desc: "Escrow safety, FAQs & contact team",
-        icon: HelpCircle,
-        next: "support",
+        id: "chatAdmin",
+        title: "Chat with Admin",
+        desc: "Message support & get live replies",
+        icon: MessageSquareText,
+        action: "chat",
       },
     ],
   },
@@ -254,56 +256,32 @@ const MENU_NODES = {
         route: "/register",
       },
       {
-        id: "pricing-contact",
-        title: "Custom Brand Plan",
-        desc: "Talk to us for high-volume campaigns",
-        icon: Building2,
-        route: "/contact",
-      },
-    ],
-  },
-  support: {
-    id: "support",
-    label: "Help & Support",
-    title: "Need Help?",
-    message:
-      "Our support team is available Mon–Fri, 9:00 AM – 6:00 PM IST at +91 89208 77101, or reach out online.",
-    cards: [
-      {
-        id: "sup-contact",
-        title: "Contact Us",
-        desc: "Send a message or call +91 89208 77101",
+        id: "pricing-chat",
+        title: "Ask Admin",
+        desc: "Chat live with our support team",
         icon: MessageSquareText,
-        route: "/contact",
-      },
-      {
-        id: "sup-help",
-        title: "Help Center",
-        desc: "Guides for creators & brands",
-        icon: HelpCircle,
-        route: "/help",
-      },
-      {
-        id: "sup-safety",
-        title: "Escrow Protection",
-        desc: "Learn about payout & deal security",
-        icon: ShieldCheck,
-        route: "/protection",
-      },
-      {
-        id: "sup-faq",
-        title: "Read FAQs",
-        desc: "Instant answers on payouts & KYC",
-        icon: Layers,
-        route: "/faq",
+        action: "chat",
       },
     ],
   },
 };
 
+const CHAT_STORAGE_KEY = "pravixo_assistant_chat_id";
+
 export function PravixoAssistant() {
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState(["home"]);
+  const [mode, setMode] = useState("menu"); // "menu" | "chat"
+  const [chatInquiryId, setChatInquiryId] = useState(
+    () => localStorage.getItem(CHAT_STORAGE_KEY) || ""
+  );
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [sendingChat, setSendingChat] = useState(false);
+  const chatScrollRef = useRef(null);
+
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
@@ -316,7 +294,42 @@ export function PravixoAssistant() {
     user?.email?.split("@")[0] ||
     "";
 
+  // Poll chat thread while open in chat mode
+  useEffect(() => {
+    if (!open || mode !== "chat" || !chatInquiryId) return;
+    let active = true;
+
+    const fetchThread = async () => {
+      try {
+        const res = await api.get(`/contact/assistant/${chatInquiryId}`);
+        const msgs = res?.data?.data?.messages;
+        if (active && Array.isArray(msgs)) {
+          setChatMessages(msgs);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    };
+
+    fetchThread();
+    const timer = setInterval(fetchThread, 4000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [open, mode, chatInquiryId]);
+
+  useEffect(() => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [chatMessages, mode]);
+
   const handleCardClick = (card) => {
+    if (card.action === "chat") {
+      setMode("chat");
+      return;
+    }
     if (card.next && MENU_NODES[card.next]) {
       setHistory((prev) => [...prev, card.next]);
       return;
@@ -331,14 +344,72 @@ export function PravixoAssistant() {
     }
   };
 
+  const handleSendChat = async (e) => {
+    e?.preventDefault();
+    const cleanText = chatInput.trim();
+    if (!cleanText || sendingChat) return;
+
+    const senderName =
+      profile?.fullName || user?.fullName || guestName.trim() || "Guest User";
+    const senderEmail =
+      profile?.email || user?.email || guestEmail.trim() || "guest@pravixo.com";
+
+    setSendingChat(true);
+    setChatInput("");
+    setChatMessages((prev) => [
+      ...prev,
+      { sender: "user", text: cleanText, at: new Date().toISOString() },
+    ]);
+
+    try {
+      const res = await api.post("/contact/assistant/message", {
+        inquiryId: chatInquiryId || undefined,
+        name: senderName,
+        email: senderEmail,
+        role: role || "guest",
+        message: cleanText,
+      });
+      const data = res?.data?.data;
+      if (data?.inquiryId) {
+        setChatInquiryId(data.inquiryId);
+        localStorage.setItem(CHAT_STORAGE_KEY, data.inquiryId);
+      }
+      if (Array.isArray(data?.messages)) {
+        setChatMessages(data.messages);
+      }
+    } catch {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          text: "Could not reach support right now. Please try again or call +91 89208 77101.",
+          at: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
   const handleBack = () => {
+    if (mode === "chat") {
+      setMode("menu");
+      return;
+    }
     if (history.length > 1) {
       setHistory((prev) => prev.slice(0, -1));
     }
   };
 
   const handleReset = () => {
+    setMode("menu");
     setHistory(["home"]);
+  };
+
+  const handleStartNewChat = () => {
+    localStorage.removeItem(CHAT_STORAGE_KEY);
+    setChatInquiryId("");
+    setChatMessages([]);
   };
 
   return (
@@ -364,7 +435,7 @@ export function PravixoAssistant() {
                   />
                 </span>
                 <span className="font-outfit text-sm font-bold tracking-tight">
-                  Pravixo Assistant
+                  {mode === "chat" ? "Chat with Admin" : "Pravixo Assistant"}
                 </span>
               </div>
               <button
@@ -378,90 +449,187 @@ export function PravixoAssistant() {
             </div>
 
             {/* Breadcrumb Strip */}
-            <div className="bg-[#FDF7F5] dark:bg-[#1C1C1C] border-b border-border/50 px-4 py-2 text-[11px] font-semibold text-[#BC1224] dark:text-[#E89609] flex items-center gap-1.5 flex-wrap">
-              {history.map((nodeId, idx) => {
-                const node = MENU_NODES[nodeId];
-                if (!node) return null;
-                return (
-                  <span key={`${nodeId}-${idx}`} className="flex items-center gap-1.5">
-                    {idx > 0 && <span className="opacity-50">›</span>}
-                    <button
-                      type="button"
-                      onClick={() => setHistory(history.slice(0, idx + 1))}
-                      className="hover:underline cursor-pointer"
-                    >
-                      {node.label}
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-
-            {/* Body */}
-            <div className="bg-[#FBF6F3] dark:bg-[#121212] p-3.5 space-y-3 max-h-[410px] overflow-y-auto">
-              {/* Greeting / Section Message Card */}
-              <div className="rounded-2xl bg-card border border-border/60 p-3.5 shadow-sm">
-                {currentId === "home" ? (
-                  <>
-                    <p className="text-xs sm:text-[13px] font-bold text-foreground">
-                      Hello{firstName ? `, ${firstName}` : ""}! Welcome to Pravixo 👋
-                    </p>
-                    <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                      {user
-                        ? `You are signed in as a ${role === "brand" ? "Brand" : "Creator"}. What would you like to do?`
-                        : "You are browsing as a guest. What would you like to do?"}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-xs sm:text-[13px] font-bold text-foreground">
-                      {currentNode.title}
-                    </p>
-                    <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                      {currentNode.message}
-                    </p>
-                  </>
-                )}
-              </div>
-
-              {/* 2-Column Option Cards */}
-              <div className="grid grid-cols-2 gap-2.5">
-                {currentNode.cards.map((card) => {
-                  const Icon = card.icon;
+            <div className="bg-[#FDF7F5] dark:bg-[#1C1C1C] border-b border-border/50 px-4 py-2 text-[11px] font-semibold text-[#BC1224] dark:text-[#E89609] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {history.map((nodeId, idx) => {
+                  const node = MENU_NODES[nodeId];
+                  if (!node) return null;
                   return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() => handleCardClick(card)}
-                      className="group rounded-2xl bg-card border border-border/60 p-3 text-left hover:border-[#BC1224]/45 dark:hover:border-[#E89609]/45 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between gap-2"
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        {card.route && (
-                          <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:text-[#BC1224] dark:group-hover:text-[#E89609] transition-all" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-foreground leading-snug">
-                          {card.title}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground leading-snug line-clamp-2">
-                          {card.desc}
-                        </p>
-                      </div>
-                    </button>
+                    <span key={`${nodeId}-${idx}`} className="flex items-center gap-1.5">
+                      {idx > 0 && <span className="opacity-50">›</span>}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode("menu");
+                          setHistory(history.slice(0, idx + 1));
+                        }}
+                        className="hover:underline cursor-pointer"
+                      >
+                        {node.label}
+                      </button>
+                    </span>
                   );
                 })}
+                {mode === "chat" && (
+                  <span className="flex items-center gap-1.5">
+                    <span className="opacity-50">›</span>
+                    <span>Live Admin Chat</span>
+                  </span>
+                )}
               </div>
+              {mode === "chat" && chatInquiryId && (
+                <button
+                  type="button"
+                  onClick={handleStartNewChat}
+                  className="text-[10px] underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+                >
+                  New Chat
+                </button>
+              )}
             </div>
+
+            {mode === "menu" ? (
+              <div className="bg-[#FBF6F3] dark:bg-[#121212] p-3.5 space-y-3 max-h-[410px] overflow-y-auto">
+                {/* Greeting / Section Message Card */}
+                <div className="rounded-2xl bg-card border border-border/60 p-3.5 shadow-sm">
+                  {currentId === "home" ? (
+                    <>
+                      <p className="text-xs sm:text-[13px] font-bold text-foreground">
+                        Hello{firstName ? `, ${firstName}` : ""}! Welcome to Pravixo 👋
+                      </p>
+                      <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                        {user
+                          ? `You are signed in as a ${role === "brand" ? "Brand" : "Creator"}. What would you like to do?`
+                          : "You are browsing as a guest. What would you like to do?"}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs sm:text-[13px] font-bold text-foreground">
+                        {currentNode.title}
+                      </p>
+                      <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                        {currentNode.message}
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                {/* 2-Column Option Cards */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {currentNode.cards.map((card) => {
+                    const Icon = card.icon;
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => handleCardClick(card)}
+                        className="group rounded-2xl bg-card border border-border/60 p-3 text-left hover:border-[#BC1224]/45 dark:hover:border-[#E89609]/45 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between gap-2"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]">
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          {card.route && (
+                            <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:text-[#BC1224] dark:group-hover:text-[#E89609] transition-all" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-foreground leading-snug">
+                            {card.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground leading-snug line-clamp-2">
+                            {card.desc}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              /* LIVE CHAT WITH ADMIN MODE */
+              <div className="bg-[#FBF6F3] dark:bg-[#121212] flex flex-col h-[390px]">
+                <div
+                  ref={chatScrollRef}
+                  className="flex-1 overflow-y-auto p-3.5 space-y-2.5"
+                >
+                  <div className="rounded-2xl bg-card border border-border/60 p-3 text-xs text-muted-foreground">
+                    Hi{firstName ? ` ${firstName}` : ""}! Send a message below — it goes directly to the{" "}
+                    <strong className="text-foreground">Pravixo Admin team</strong>, and their replies will appear right here.
+                  </div>
+
+                  {!user && !chatInquiryId && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Your name (optional)"
+                        value={guestName}
+                        onChange={(e) => setGuestName(e.target.value)}
+                        className="h-8 rounded-xl border border-border bg-card px-2.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-[#BC1224]"
+                      />
+                      <input
+                        type="email"
+                        placeholder="Email (optional)"
+                        value={guestEmail}
+                        onChange={(e) => setGuestEmail(e.target.value)}
+                        className="h-8 rounded-xl border border-border bg-card px-2.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-[#BC1224]"
+                      />
+                    </div>
+                  )}
+
+                  {chatMessages.map((m, idx) => {
+                    const isUser = m.sender === "user";
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                      >
+                        <span className="text-[9px] font-semibold text-muted-foreground mb-0.5 px-1">
+                          {isUser ? "You" : m.sender === "admin" ? "Admin" : "Pravixo Support"}
+                        </span>
+                        <div
+                          className={`rounded-2xl px-3 py-2 text-xs max-w-[85%] whitespace-pre-wrap leading-relaxed ${
+                            isUser
+                              ? "bg-[#BC1224] dark:bg-[#E89609] text-white dark:text-[#111111]"
+                              : "bg-card border border-border/70 text-foreground"
+                          }`}
+                        >
+                          {m.text}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <form
+                  onSubmit={handleSendChat}
+                  className="p-2.5 border-t border-border/60 bg-card flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    placeholder="Write a message to Admin..."
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    className="flex-1 h-9 rounded-full border border-border bg-background px-3.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#BC1224]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingChat || !chatInput.trim()}
+                    aria-label="Send message"
+                    className="h-9 w-9 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] flex items-center justify-center disabled:opacity-45 cursor-pointer shrink-0"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              </div>
+            )}
 
             {/* Footer Controls */}
             <div className="border-t border-border/60 bg-card px-4 py-2.5 flex items-center justify-between text-[11px] font-semibold">
               <button
                 type="button"
-                disabled={history.length <= 1}
+                disabled={mode !== "chat" && history.length <= 1}
                 onClick={handleBack}
                 className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
@@ -478,11 +646,20 @@ export function PravixoAssistant() {
               </button>
               <button
                 type="button"
-                onClick={handleReset}
-                className="inline-flex items-center gap-1 text-foreground hover:text-[#BC1224] dark:hover:text-[#E89609] cursor-pointer"
+                onClick={() => setMode(mode === "chat" ? "menu" : "chat")}
+                className="inline-flex items-center gap-1 text-[#BC1224] dark:text-[#E89609] hover:underline cursor-pointer"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Start again
+                {mode === "chat" ? (
+                  <>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Menu
+                  </>
+                ) : (
+                  <>
+                    <MessageSquareText className="h-3.5 w-3.5" />
+                    Chat with Admin
+                  </>
+                )}
               </button>
             </div>
           </motion.div>

@@ -4395,6 +4395,15 @@ const [submittingVerification, setSubmittingVerification] =
                                 <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                 <span>View Details</span>
                               </Button>
+
+                              <Button
+                                size="sm"
+                                className="btn-bouncy h-7 sm:h-8 rounded-full text-[11px] sm:text-xs px-2.5 sm:px-3 flex items-center gap-1 font-bold bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] text-white dark:text-[#111111] shrink-0"
+                                onClick={() => navigate(`/dashboard/brand/campaigns/${camp._id}`)}
+                              >
+                                <LayoutGrid className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                                <span>Workspace</span>
+                              </Button>
                             </div>
                           );
                         })()}

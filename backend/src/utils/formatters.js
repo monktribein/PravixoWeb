@@ -560,6 +560,11 @@ export const formatContactInquiry = (c) => {
     message: c.message,
     status: c.status,
     adminNotes: c.admin_notes || "",
+    chatMessages: Array.isArray(c.chat_messages)
+      ? c.chat_messages
+      : typeof c.chat_messages === "string"
+      ? JSON.parse(c.chat_messages || "[]")
+      : [],
     createdAt: c.created_at,
     updatedAt: c.updated_at,
   };

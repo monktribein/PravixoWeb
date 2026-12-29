@@ -36,6 +36,8 @@ export function InquiriesPage() {
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
 
   const fetchInquiries = async () => {
     setLoading(true);
@@ -83,6 +85,30 @@ export function InquiriesPage() {
     } catch (err) {
       console.error(err);
       toast.error("Failed to delete inquiry");
+    }
+  };
+
+  const handleSendReply = async () => {
+    if (!selectedInquiry || !replyText.trim()) return;
+    setSendingReply(true);
+    try {
+      const res = await api.post(`/contact/admin/${selectedInquiry._id}/reply`, {
+        message: replyText.trim(),
+      });
+      const updated = res.data?.data;
+      if (updated) {
+        setInquiries((prev) =>
+          prev.map((item) => (item._id === selectedInquiry._id ? updated : item))
+        );
+        setSelectedInquiry(updated);
+      }
+      setReplyText("");
+      toast.success("Reply sent to user!");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to send reply");
+    } finally {
+      setSendingReply(false);
     }
   };
 
@@ -364,6 +390,61 @@ export function InquiriesPage() {
                   <p className="text-foreground whitespace-pre-wrap leading-relaxed mt-1 bg-card p-3 rounded-lg border border-border">
                     {selectedInquiry.message}
                   </p>
+                </div>
+              </div>
+
+              {/* Live Assistant Chat Thread */}
+              <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2.5">
+                <span className="text-muted-foreground block text-[10px] uppercase font-bold tracking-wider">
+                  Live Support Chat Thread
+                </span>
+                <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
+                  {(selectedInquiry.chatMessages && selectedInquiry.chatMessages.length > 0
+                    ? selectedInquiry.chatMessages
+                    : [{ sender: "user", text: selectedInquiry.message, at: selectedInquiry.createdAt }]
+                  ).map((m, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex flex-col ${m.sender === "admin" || m.sender === "bot" ? "items-end" : "items-start"}`}
+                    >
+                      <span className="text-[9px] text-muted-foreground mb-0.5 uppercase font-semibold">
+                        {m.sender === "admin" ? "Admin (You)" : m.sender === "bot" ? "Auto-Reply" : selectedInquiry.name}
+                      </span>
+                      <div
+                        className={`rounded-xl px-3 py-1.5 text-xs max-w-[85%] whitespace-pre-wrap ${
+                          m.sender === "admin"
+                            ? "bg-primary text-primary-foreground"
+                            : m.sender === "bot"
+                            ? "bg-secondary text-secondary-foreground"
+                            : "bg-card border border-border text-foreground"
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Input
+                    placeholder="Type a reply to chat with user..."
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendReply();
+                      }
+                    }}
+                    className="h-8 text-xs rounded-lg"
+                  />
+                  <Button
+                    size="sm"
+                    onClick={handleSendReply}
+                    disabled={sendingReply || !replyText.trim()}
+                    className="h-8 text-xs rounded-lg shrink-0"
+                  >
+                    {sendingReply ? "Sending..." : "Send Reply"}
+                  </Button>
                 </div>
               </div>
 

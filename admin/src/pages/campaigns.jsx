@@ -24,6 +24,7 @@ import {
   RotateCcw,
   AlertTriangle,
   RefreshCw,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -84,6 +85,43 @@ export function CampaignsPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [deletingCampaign, setDeletingCampaign] = useState(null);
   const [cleaningTests, setCleaningTests] = useState(false);
+  const [workspaceSummary, setWorkspaceSummary] = useState(null);
+
+  useEffect(() => {
+    if (!selectedCampaign?._id) {
+      setWorkspaceSummary(null);
+      return;
+    }
+    let active = true;
+    api
+      .get(`/workspace/${selectedCampaign._id}`)
+      .then((res) => {
+        if (active) setWorkspaceSummary(res?.data?.data || null);
+      })
+      .catch(() => {
+        if (active) setWorkspaceSummary(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedCampaign]);
+
+  const handleExportWorkspaceCsv = async (campaign) => {
+    try {
+      const res = await api.get(`/workspace/${campaign._id}/export`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `${(campaign.title || "campaign").replace(/\s+/g, "-").toLowerCase()}-report.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("Campaign workspace report exported");
+    } catch {
+      toast.error("Failed to export workspace report");
+    }
+  };
 
   const fetchCampaigns = async () => {
     try {
@@ -880,6 +918,51 @@ export function CampaignsPage() {
                 >
                   Close
                 </Button>
+                {workspaceSummary?.stats && (
+                  <div className="rounded-2xl border border-border bg-secondary/20 p-3.5 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-foreground">Workspace Monitor</span>
+                      <Badge variant="outline" className="text-[10px]">
+                        {workspaceSummary.campaign?.workspaceStatus || "Live"}
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                      <div className="rounded-lg bg-card p-2 border border-border/50">
+                        <span className="block font-bold">{workspaceSummary.stats.totalApplicants}</span>
+                        <span className="text-[10px] text-muted-foreground">Applicants</span>
+                      </div>
+                      <div className="rounded-lg bg-card p-2 border border-border/50">
+                        <span className="block font-bold text-emerald-500">{workspaceSummary.stats.approvedCreators}</span>
+                        <span className="text-[10px] text-muted-foreground">Approved</span>
+                      </div>
+                      <div className="rounded-lg bg-card p-2 border border-border/50">
+                        <span className="block font-bold">{workspaceSummary.stats.paidCollaborations}</span>
+                        <span className="text-[10px] text-muted-foreground">Paid Deals</span>
+                      </div>
+                      <div className="rounded-lg bg-card p-2 border border-border/50">
+                        <span className="block font-bold">{workspaceSummary.stats.barterCollaborations}</span>
+                        <span className="text-[10px] text-muted-foreground">Barter Deals</span>
+                      </div>
+                      <div className="rounded-lg bg-card p-2 border border-border/50">
+                        <span className="block font-bold">₹{Number(workspaceSummary.stats.allocatedBudget || 0).toLocaleString()}</span>
+                        <span className="text-[10px] text-muted-foreground">Allocated</span>
+                      </div>
+                      <div className="rounded-lg bg-card p-2 border border-border/50">
+                        <span className="block font-bold text-emerald-500">{workspaceSummary.stats.completedCollaborations}</span>
+                        <span className="text-[10px] text-muted-foreground">Completed</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  variant="outline"
+                  className="rounded-full text-xs"
+                  onClick={() => handleExportWorkspaceCsv(selectedCampaign)}
+                >
+                  <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
+                </Button>
+
                 {selectedCampaign.status !== "PENDING_VERIFICATION" && (
                   <Button
                     variant="outline"

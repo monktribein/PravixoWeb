@@ -1,4 +1,5 @@
 import { query } from "../config/postgres.js";
+import { ensureWorkspaceSchema } from "../utils/workspaceSchema.js";
 
 export const initPostgresTables = async () => {
   console.log("⚙️ Initializing Full PostgreSQL tables in Supabase...");
@@ -990,6 +991,8 @@ export const initPostgresTables = async () => {
       ADD COLUMN IF NOT EXISTS created_at_dt TIMESTAMPTZ DEFAULT NOW(),
       ADD COLUMN IF NOT EXISTS updated_at_dt TIMESTAMPTZ DEFAULT NOW();
   `).catch(() => {});
+
+  await ensureWorkspaceSchema();
 
   console.log("✅ All Full PostgreSQL tables initialized successfully in Supabase!");
 };
