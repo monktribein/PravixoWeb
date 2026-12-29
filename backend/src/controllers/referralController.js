@@ -535,34 +535,32 @@ export const getReferralEarnings = async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const offset = (page - 1) * limit;
 
-    const [activeRelRes, totalEarnedRes, txsRes] = await Promise.all([
-      query(
-        `SELECT COUNT(*) as c FROM referral_relationships WHERE referrer_id = $1 AND status = 'active'`,
-        [profile.id]
-      ),
-      query(
-        `
-        SELECT COALESCE(SUM(amount), 0) as total
-        FROM wallet_transactions
-        WHERE creator_id = $1 AND transaction_type = 'referral_commission' AND status = 'COMPLETED'
-        `,
-        [profile.id]
-      ),
-      query(
-        `
-        SELECT
-          wt.*,
-          COALESCE(p.full_name, p.handle, 'Referred User') as referred_user_name
-        FROM wallet_transactions wt
-        LEFT JOIN referral_relationships rr ON rr.id = wt.related_referral_id
-        LEFT JOIN profiles p ON p.id = rr.referred_id
-        WHERE wt.creator_id = $1 AND wt.transaction_type = 'referral_commission' AND wt.status = 'COMPLETED'
-        ORDER BY wt.created_at DESC
-        LIMIT $2 OFFSET $3
-        `,
-        [profile.id, limit, offset]
-      ),
-    ]);
+    const activeRelRes = await query(
+      `SELECT COUNT(*) as c FROM referral_relationships WHERE referrer_id = $1 AND status = 'active'`,
+      [profile.id]
+    );
+    const totalEarnedRes = await query(
+      `
+      SELECT COALESCE(SUM(amount), 0) as total
+      FROM wallet_transactions
+      WHERE creator_id = $1 AND transaction_type = 'referral_commission' AND status = 'COMPLETED'
+      `,
+      [profile.id]
+    );
+    const txsRes = await query(
+      `
+      SELECT
+        wt.*,
+        COALESCE(p.full_name, p.handle, 'Referred User') as referred_user_name
+      FROM wallet_transactions wt
+      LEFT JOIN referral_relationships rr ON rr.id = wt.related_referral_id
+      LEFT JOIN profiles p ON p.id = rr.referred_id
+      WHERE wt.creator_id = $1 AND wt.transaction_type = 'referral_commission' AND wt.status = 'COMPLETED'
+      ORDER BY wt.created_at DESC
+      LIMIT $2 OFFSET $3
+      `,
+      [profile.id, limit, offset]
+    );
 
     const active_referrals_count = parseInt(activeRelRes.rows[0]?.c || "0", 10);
     const total_earned = Number(Number(totalEarnedRes.rows[0]?.total || 0).toFixed(2));

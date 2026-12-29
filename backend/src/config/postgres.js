@@ -19,9 +19,10 @@ export const getPostgresPool = () => {
 
     pool = new Pool({
       connectionString,
-      max: Number(process.env.SUPABASE_POOL_MAX) || 10,
-      idleTimeoutMillis: 30000,
+      max: Number(process.env.SUPABASE_POOL_MAX) || 4,
+      idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 10000,
+      allowExitOnIdle: true,
       ssl: {
         rejectUnauthorized: false,
       },
@@ -37,7 +38,23 @@ export const getPostgresPool = () => {
 
 export const query = async (text, params) => {
   const p = getPostgresPool();
-  return p.query(text, params);
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await p.query(text, params);
+    } catch (err) {
+      const msg = String(err?.message || "");
+      const isPoolExhausted =
+        msg.includes("EMAXCONNSESSION") ||
+        msg.includes("max clients reached") ||
+        msg.includes("remaining connection slots");
+      if (isPoolExhausted && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 150 * attempt));
+        continue;
+      }
+      throw err;
+    }
+  }
 };
 
 export const connectPostgres = async () => {

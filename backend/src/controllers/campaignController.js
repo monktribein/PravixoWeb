@@ -88,6 +88,10 @@ export const createCampaign = async (req, res) => {
             stories: Number(deliverables.stories) || 0,
             videos: Number(deliverables.videos) || 0,
             notes: String(deliverables.notes || ""),
+            deliverableType:
+              deliverables.deliverableType === "per_creator" ? "per_creator" : "total",
+            creatorsNeeded: Math.max(0, Number(deliverables.creatorsNeeded) || 0),
+            isBarterAllowed: Boolean(deliverables.isBarterAllowed),
           }
         : {
             reels: 0,
@@ -95,6 +99,9 @@ export const createCampaign = async (req, res) => {
             stories: 0,
             videos: 0,
             notes: typeof deliverables === "string" ? deliverables : "",
+            deliverableType: "total",
+            creatorsNeeded: 0,
+            isBarterAllowed: false,
           };
 
     const insertRes = await query(

@@ -42,6 +42,8 @@ import Referrals from "./routes/Referrals";
 import Collaborations from "./routes/Collaborations";
 import Unsubscribe from "./routes/Unsubscribe";
 import PayoutProcessedModal from "./components/collaboration/PayoutProcessedModal";
+import ProfileCompletionPrompt from "./components/auth/ProfileCompletionPrompt";
+import PravixoAssistant from "./components/common/PravixoAssistant";
 
 import { SmoothScrollProvider } from "./components/layout/SmoothScrollProvider";
 import { ScrollToTopButton } from "./components/layout/ScrollToTopButton";
@@ -83,6 +85,8 @@ function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteNavbar />
+      <ProfileCompletionPrompt />
+      <PravixoAssistant />
       {/* Spacer for fixed navbar */}
       <div className="h-16 shrink-0" />
 

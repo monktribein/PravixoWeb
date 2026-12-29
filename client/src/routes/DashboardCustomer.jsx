@@ -54,6 +54,7 @@ import {
   ArrowDownLeft,
   Mic,
   Square,
+  Phone,
 } from "lucide-react";
 
 
@@ -901,6 +902,9 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
   const [campStories, setCampStories] = useState(0);
   const [campVideos, setCampVideos] = useState(0);
   const [campActive, setCampActive] = useState(true);
+  const [campIsBarterAllowed, setCampIsBarterAllowed] = useState(false);
+  const [campCreatorsNeeded, setCampCreatorsNeeded] = useState("");
+  const [campDeliverableType, setCampDeliverableType] = useState("total");
   const [campWorkMode, setCampWorkMode] = useState("remote");
   const [campRemoteDeliveryDays, setCampRemoteDeliveryDays] = useState("");
   const [campOnsiteLocation, setCampOnsiteLocation] = useState("");
@@ -1161,7 +1165,6 @@ const [submittingVerification, setSubmittingVerification] =
         updateLocalProfile(updated);
       }
       toast.success("Brand profile updated successfully!");
-      setIsEditingBrandProfile(false);
     } catch (err) {
       const error = err ;
       toast.error(error.message || "Failed to update profile");
@@ -1353,6 +1356,9 @@ const [submittingVerification, setSubmittingVerification] =
     setCampStories(0);
     setCampVideos(0);
     setCampActive(true);
+    setCampIsBarterAllowed(false);
+    setCampCreatorsNeeded("");
+    setCampDeliverableType("total");
     setCampWorkMode("remote");
     setCampRemoteDeliveryDays("");
     setCampOnsiteLocation("");
@@ -1397,6 +1403,17 @@ const [submittingVerification, setSubmittingVerification] =
     setCampStories(camp.deliverables?.stories || 0);
     setCampVideos(camp.deliverables?.videos || 0);
     setCampActive(camp.active !== undefined ? camp.active : true);
+    setCampIsBarterAllowed(Boolean(camp.isBarterAllowed || camp.deliverables?.isBarterAllowed));
+    setCampCreatorsNeeded(
+      camp.creatorsNeeded || camp.deliverables?.creatorsNeeded
+        ? String(camp.creatorsNeeded || camp.deliverables?.creatorsNeeded)
+        : ""
+    );
+    setCampDeliverableType(
+      (camp.deliverableType || camp.deliverables?.deliverableType) === "per_creator"
+        ? "per_creator"
+        : "total"
+    );
     setCampWorkMode("remote");
     setCampRemoteDeliveryDays("");
     setCampOnsiteLocation("");
@@ -1431,8 +1448,8 @@ const [submittingVerification, setSubmittingVerification] =
       toast.error("End date is required");
       return;
     }
-    if (!campTotalBudget || Number(campTotalBudget) <= 0) {
-      toast.error("Total campaign budget is required");
+    if (!campIsBarterAllowed && (!campTotalBudget || Number(campTotalBudget) <= 0)) {
+      toast.error("Total campaign budget is required (or enable Barter option)");
       return;
     }
 
@@ -1516,7 +1533,7 @@ const [submittingVerification, setSubmittingVerification] =
         endDate: new Date(campEndDate).getTime(),
         category: campCategory.trim(),
         location: campLocation.trim(),
-        totalBudget: Number(campTotalBudget),
+        totalBudget: Number(campTotalBudget) || 0,
         minBudgetPerCreator: Number(campMinBudget) || 0,
         maxBudgetPerCreator: Number(campMaxBudget) || 0,
         minFollowers: Number(campMinFollowers) || 0,
@@ -1529,6 +1546,9 @@ const [submittingVerification, setSubmittingVerification] =
           stories: (Number(ig.stories) || 0) + (Number(fb.stories) || 0),
           videos: (Number(yt.shorts) || 0) + (Number(yt.videos) || 0),
           notes: delivParts.join(", "),
+          deliverableType: campDeliverableType,
+          creatorsNeeded: Math.max(0, Number(campCreatorsNeeded) || 0),
+          isBarterAllowed: campIsBarterAllowed,
         },
         active: campActive,
       };
@@ -1954,7 +1974,7 @@ const [submittingVerification, setSubmittingVerification] =
       )}
 
       {/* COVER BANNER PREVIEW & BRAND PROFILE HEADER (Visible ONLY on Overview Dashboard) */}
-      {activeTab === "dashboard" ? (
+      {activeTab === "dashboard" && !isEditingBrandProfile ? (
         <>
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <section className="relative group h-44 sm:h-56 md:h-64 overflow-hidden bg-muted w-full rounded-b-2xl sm:rounded-b-3xl rounded-t-none shadow-sm border border-border/50">
@@ -2427,7 +2447,7 @@ const [submittingVerification, setSubmittingVerification] =
         )}
       </div>
       </>
-    ) : (
+    ) : activeTab !== "dashboard" ? (
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <button
           onClick={() => setActiveTab("dashboard")}
@@ -2436,11 +2456,11 @@ const [submittingVerification, setSubmittingVerification] =
           <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" /> Back to Dashboard
         </button>
       </div>
-    )}
+    ) : null}
 
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12">
+    <div className={isEditingBrandProfile && activeTab === "dashboard" ? "w-full min-h-[calc(100vh-105px)] pt-5 sm:pt-6" : "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12"}>
       {/* MAIN TAB CONTENT */}
-      <div className="mt-4 w-full min-w-0">
+      <div className={isEditingBrandProfile && activeTab === "dashboard" ? "w-full min-w-0" : "mt-4 w-full min-w-0"}>
         {activeTab === "dashboard" ? (
             <div className="w-full space-y-8 font-jakarta">
               {/* EDIT SECTIONS */}
@@ -2542,102 +2562,79 @@ const [submittingVerification, setSubmittingVerification] =
                 </div>
               </div>
             ) : (
-            <div className="card-3d rounded-3xl border border-[#BC1224]/30 dark:border-[#E89609]/30 bg-card/95 p-5 sm:p-7 shadow-sm">
-              <div className="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-border/50">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
-                    <Building2 className="h-4.5 w-4.5" />
-                  </span>
-                  <div>
-                    <h2 className="font-outfit text-lg sm:text-xl font-bold leading-tight">
-                      Edit Brand Details
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      Complete each step to keep your brand profile verified & ready
-                    </p>
+            <div className="w-full min-h-[calc(100vh-105px)] bg-card overflow-hidden">
+              {/* SYMBIOSIS-STYLE RED LEFT SIDEBAR + RIGHT CONTENT (FULL PAGE) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[calc(100vh-105px)]">
+                {/* Left Category Sidebar */}
+                <aside className="lg:col-span-3 xl:col-span-2 bg-[#8F0D1B] dark:bg-[#1B1B1B] text-white p-3.5 sm:p-5 flex flex-col justify-between">
+                  <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+                    {[
+                      { id: 0, label: "Basic Info", icon: Building2 },
+                      { id: 2, label: "Social Media", icon: Share2 },
+                      { id: 3, label: "Brand Gallery", icon: ImageIcon },
+                      { id: 1, label: "KYC", icon: ShieldCheck },
+                    ].map((s) => {
+                      const isActive = brandStep === s.id;
+                      const Icon = s.icon;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => goToBrandStep(s.id)}
+                          className={cn(
+                            "shrink-0 lg:w-full flex items-center gap-3 text-left px-3.5 py-2.5 rounded-xl transition-all cursor-pointer",
+                            isActive
+                              ? "bg-white text-[#8F0D1B] dark:bg-[#E89609] dark:text-[#111111] shadow-sm font-bold"
+                              : "text-white/85 hover:bg-white/10 hover:text-white font-medium"
+                          )}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="text-xs sm:text-sm leading-tight whitespace-nowrap">
+                            {s.label}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsEditingBrandProfile(false)}
-                  className="rounded-full text-xs h-8 px-4 cursor-pointer"
-                >
-                  Done
-                </Button>
-              </div>
 
-              <div className="mb-4">
-                <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
-                  <img src={
-                      resolveImageUrl(profile?.avatarUrl) ||
-                      profile?.avatar ||
-                      getGenderAvatar(profile?.fullName || fullName || displayName, "male", "brand")
-                    }
-                    alt=""
-                    className="h-16 w-16 sm:h-20 sm:w-20 rounded-full border border-border object-cover bg-muted shrink-0"
-                   onError={(e) => { e.target.onerror = null; e.target.src = getGenderAvatar(profile?.fullName || fullName || displayName, "male", "brand"); }} />
-                  <div className="flex flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-2 w-full sm:w-auto">
-                    <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-1.5 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-8 sm:h-9">
-                      <Camera className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{uploadingAvatar ? "Uploading..." : "Photo"}</span>
-                      <input
-                        ref={avatarFileRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={onAvatarUpload}
-                        disabled={uploadingAvatar}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsAvatarPickerOpen(true)}
-                      className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-1.5 text-xs font-semibold hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:text-[#BC1224] dark:text-[#E89609] hover:bg-secondary transition-colors whitespace-nowrap h-8 sm:h-9"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
-                      <span>Avatar</span>
-                    </button>
-                    <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-1.5 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-8 sm:h-9">
-                      <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{uploadingCover ? "Uploading..." : "Banner"}</span>
-                      <input
-                        ref={coverFileRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={onCoverUpload}
-                        disabled={uploadingCover}
-                      />
-                    </label>
+                  <div className="space-y-4">
+                    <div className="hidden lg:block">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditingBrandProfile(false);
+                          if (searchParams.get("edit") === "1") {
+                            const next = new URLSearchParams(searchParams);
+                            next.delete("edit");
+                            setSearchParams(next, { replace: true });
+                          }
+                        }}
+                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold py-2.5 px-3 transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                        Done Editing
+                      </button>
+                    </div>
+
+                    <div className="hidden lg:block rounded-2xl bg-black/25 border border-white/15 p-3.5 text-white">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-white/95">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
+                          <Phone className="h-3 w-3" />
+                        </span>
+                        Technical Support
+                      </div>
+                      <div className="mt-2.5 rounded-xl bg-black/30 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-white text-center">
+                        +91 89208 77101
+                      </div>
+                      <p className="mt-2 text-[10px] text-white/70 text-center">
+                        9:00 AM – 6:00 PM (Mon–Fri)
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </aside>
 
-              {/* ONE-BY-ONE STEPPER BAR */}
-              <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-1.5 border-b border-border/40">
-                {[
-                  { id: 0, label: "1. Basic Info" },
-                  { id: 1, label: "2. KYC" },
-                  { id: 2, label: "3. Socials" },
-                  { id: 3, label: "4. Gallery" },
-                ].map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => goToBrandStep(s.id)}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
-                      brandStep === s.id
-                        ? "gradient-sunset text-white border-transparent shadow-sm"
-                        : "bg-card/60 text-muted-foreground border-border/70 hover:text-foreground hover:bg-secondary/50"
-                    )}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
+                {/* Right Details Panel */}
+                <div className="lg:col-span-9 xl:col-span-10 min-w-0 p-5 sm:p-8 lg:p-10 bg-card">
 
               {/* 1. BASIC DETAILS ACCORDION */}
               {brandStep === 0 && (
@@ -2655,11 +2652,96 @@ const [submittingVerification, setSubmittingVerification] =
                       Company name, handle, category, HQ location, website, and company size
                     </p>
                   </div>
-                  <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openBasicSection && "rotate-90 text-primary")} />
                 </button>
 
                 {openBasicSection && (
-                  <div className="p-4 pt-2 border-t border-border/40">
+                  <div className="p-4 pt-3 border-t border-border/40 space-y-5">
+                    {/* Brand Logo & Cover Banner Preview + Upload */}
+                    <div className="rounded-2xl border border-border/60 bg-background/60 overflow-hidden">
+                      <div className="relative h-28 sm:h-32 w-full bg-muted overflow-hidden">
+                        <img
+                          src={
+                            resolveImageUrl(profile?.coverUrl) ||
+                            profile?.cover ||
+                            "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=1200&q=80"
+                          }
+                          alt="Brand Banner"
+                          className="h-full w-full object-cover"
+                        />
+                        <label className="absolute right-3 bottom-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-black/70 hover:bg-black/85 text-white px-3 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors">
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          <span>{uploadingCover ? "Uploading..." : "Change Banner"}</span>
+                          <input
+                            ref={coverFileRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={onCoverUpload}
+                            disabled={uploadingCover}
+                          />
+                        </label>
+                      </div>
+                      <div className="px-4 pb-4 -mt-8 relative flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                        <div className="flex items-end gap-3">
+                          <img
+                            src={
+                              resolveImageUrl(profile?.avatarUrl) ||
+                              profile?.avatar ||
+                              getGenderAvatar(profile?.fullName || fullName || displayName, "male", "brand")
+                            }
+                            alt=""
+                            className="h-16 w-16 sm:h-20 sm:w-20 rounded-full border-4 border-card object-cover bg-muted shrink-0 shadow-sm"
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = getGenderAvatar(profile?.fullName || fullName || displayName, "male", "brand");
+                            }}
+                          />
+                          <div className="pb-1">
+                            <p className="text-xs font-bold text-foreground">Brand Logo &amp; Banner</p>
+                            <p className="text-[11px] text-muted-foreground">Upload a brand logo, pick an avatar, or update your cover banner</p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-8">
+                            <Camera className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>{uploadingAvatar ? "Uploading..." : "Photo"}</span>
+                            <input
+                              ref={avatarFileRef}
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={onAvatarUpload}
+                              disabled={uploadingAvatar}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setIsAvatarPickerOpen(true)}
+                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:text-[#BC1224] dark:text-[#E89609] hover:bg-secondary transition-colors whitespace-nowrap h-8"
+                          >
+                            <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
+                            <span>Avatar</span>
+                          </button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setIsEditingBrandProfile(false);
+                              if (searchParams.get("edit") === "1") {
+                                const next = new URLSearchParams(searchParams);
+                                next.delete("edit");
+                                setSearchParams(next, { replace: true });
+                              }
+                            }}
+                            className="rounded-full text-xs h-8 px-4 cursor-pointer"
+                          >
+                            Done
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+
                     <form onSubmit={handleSaveProfile} className="space-y-4">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
@@ -2973,7 +3055,6 @@ const [submittingVerification, setSubmittingVerification] =
                       GST Number and Official Certificate for verified brand badge
                     </p>
                   </div>
-                  <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openKycSection && "rotate-90 text-[#BC1224] dark:text-[#E89609]")} />
                 </button>
 
                 {openKycSection && (
@@ -3310,7 +3391,6 @@ const [submittingVerification, setSubmittingVerification] =
                       Showcase past campaigns, Posts, Reels, and product advertisements to creators
                     </p>
                   </div>
-                  <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openPortfolioSection && "rotate-90 text-primary")} />
                 </button>
 
                 {openPortfolioSection && (
@@ -3605,47 +3685,7 @@ const [submittingVerification, setSubmittingVerification] =
               </div>
               )}
 
-              {/* STEPPER FOOTER NAVIGATION */}
-              <div className="mt-5 flex items-center justify-between pt-4 border-t border-border/50">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={brandStep === 0}
-                  onClick={() => goToBrandStep(Math.max(0, brandStep - 1))}
-                  className="rounded-full text-xs h-8 px-4"
-                >
-                  ← Previous
-                </Button>
-                <span className="text-xs text-muted-foreground font-medium">
-                  Step {brandStep + 1} of 4
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={brandStep === 3}
-                  onClick={() => {
-                    if (brandStep === 2) {
-                      const hasAnySocial = [
-                        instaHandle || profile?.instagramHandle,
-                        fbHandle || profile?.facebookHandle,
-                        liHandle || profile?.linkedinHandle,
-                        ytHandle || profile?.youtubeHandle,
-                        quoraHandle || profile?.quoraHandle,
-                        twHandle || profile?.twitterHandle,
-                      ].some((h) => String(h || "").trim().length > 0);
-                      if (!hasAnySocial) {
-                        toast.error("Please add at least one social media platform before proceeding.");
-                        return;
-                      }
-                    }
-                    goToBrandStep(Math.min(3, brandStep + 1));
-                  }}
-                  className="rounded-full text-xs h-8 px-4"
-                >
-                  Next →
-                </Button>
+                </div>
               </div>
             </div>
             )}
@@ -4181,6 +4221,16 @@ const [submittingVerification, setSubmittingVerification] =
                                 Inactive
                               </Badge>
                             )}
+                            {(camp.isBarterAllowed || camp.deliverables?.isBarterAllowed) && (
+                              <Badge variant="outline" className="rounded-full text-[10px] text-[#BC1224] dark:text-[#E89609] border-[#BC1224]/30 dark:border-[#E89609]/30">
+                                Barter
+                              </Badge>
+                            )}
+                            {(camp.creatorsNeeded || camp.deliverables?.creatorsNeeded) > 0 && (
+                              <Badge variant="outline" className="rounded-full text-[10px] text-foreground border-border">
+                                {camp.creatorsNeeded || camp.deliverables?.creatorsNeeded} Creators Needed
+                              </Badge>
+                            )}
                           </div>
                           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                             {camp.description}
@@ -4230,7 +4280,12 @@ const [submittingVerification, setSubmittingVerification] =
                       {/* Deliverables summary */}
                       <div className="mt-2.5 pt-2 border-t border-border/30">
                         {camp.deliverables && (
-                          <div className="flex flex-wrap gap-1.5 text-[10px]">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                            <span className="font-semibold text-muted-foreground mr-0.5">
+                              {(camp.deliverableType || camp.deliverables?.deliverableType) === "per_creator"
+                                ? "Per Creator:"
+                                : "Total Deliverables:"}
+                            </span>
                             {camp.deliverables.reels > 0 && (
                               <span className="bg-secondary/60 px-2 py-0.5 rounded-full border border-border/40">
                                 {camp.deliverables.reels} Reels
@@ -5599,10 +5654,28 @@ const [submittingVerification, setSubmittingVerification] =
             </div>
 
             <div className="space-y-2 pt-1 border-t border-border/40">
-              <Label className="text-xs font-semibold">Budget Details (INR)</Label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-xs font-semibold">Budget Details (INR)</Label>
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-[#BC1224] dark:text-[#E89609] select-none">
+                  <input
+                    type="checkbox"
+                    checked={campIsBarterAllowed}
+                    onChange={(e) => setCampIsBarterAllowed(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-border accent-[#BC1224] dark:accent-[#E89609] cursor-pointer"
+                  />
+                  <span>Add Barter Option</span>
+                </label>
+              </div>
+              {campIsBarterAllowed && (
+                <p className="text-[11px] text-emerald-600 font-medium">
+                  ✓ Barter collaboration enabled (product/service exchange allowed alongside or instead of cash budget).
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <span className="text-[10px] text-muted-foreground block font-medium">Total Campaign Budget *</span>
+                  <span className="text-[10px] text-muted-foreground block font-medium">
+                    Total Campaign Budget {campIsBarterAllowed ? "(Optional for Barter)" : "*"}
+                  </span>
                   <Input
                     type="number"
                     min="0"
@@ -5610,7 +5683,7 @@ const [submittingVerification, setSubmittingVerification] =
                     value={campTotalBudget}
                     onChange={(e) => setCampTotalBudget(e.target.value)}
                     className="rounded-xl border-border bg-background text-xs"
-                    required
+                    required={!campIsBarterAllowed}
                   />
                 </div>
                 <div className="space-y-1">
@@ -5636,16 +5709,29 @@ const [submittingVerification, setSubmittingVerification] =
                   />
                 </div>
               </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[10px] text-muted-foreground block font-medium">Baseline Minimum Followers Required (e.g. 10000 for 10k+)</span>
-                <Input
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 10000 (or configure tiered brackets below)"
-                  value={campMinFollowers}
-                  onChange={(e) => setCampMinFollowers(e.target.value)}
-                  className="rounded-xl border-border bg-background text-xs"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                <div className="space-y-1">
+                  <span className="text-[10px] text-muted-foreground block font-medium">Creators Needed</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 5"
+                    value={campCreatorsNeeded}
+                    onChange={(e) => setCampCreatorsNeeded(e.target.value)}
+                    className="rounded-xl border-border bg-background text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-muted-foreground block font-medium">Baseline Minimum Followers Required (e.g. 10000)</span>
+                  <Input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 10000 (or configure tiered brackets below)"
+                    value={campMinFollowers}
+                    onChange={(e) => setCampMinFollowers(e.target.value)}
+                    className="rounded-xl border-border bg-background text-xs"
+                  />
+                </div>
               </div>
 
               {/* Dynamic Tiered Perks / Compensation Builder */}
@@ -5776,8 +5862,34 @@ const [submittingVerification, setSubmittingVerification] =
               </p>
             </div>
 
-            <div className="space-y-2 pt-1 border-t border-border/40">
-              <Label className="text-xs font-semibold">Select Social Platform &amp; Deliverables</Label>
+            <div className="space-y-2.5 pt-1 border-t border-border/40">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <Label className="text-xs font-semibold">Select Social Platform &amp; Deliverables</Label>
+                <div className="inline-flex rounded-full border border-border bg-secondary/40 p-0.5 text-[11px] font-semibold">
+                  {[
+                    { id: "total", label: "1. Total Deliverables" },
+                    { id: "per_creator", label: "2. Deliverable per Creator" },
+                  ].map((dt) => (
+                    <button
+                      key={dt.id}
+                      type="button"
+                      onClick={() => setCampDeliverableType(dt.id)}
+                      className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
+                        campDeliverableType === dt.id
+                          ? "bg-[#BC1224] dark:bg-[#E89609] text-white dark:text-[#111111] shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {dt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                {campDeliverableType === "per_creator"
+                  ? "Each selected creator will deliver the counts entered below."
+                  : "These counts represent the total deliverables across the entire campaign."}
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { id: "instagram", label: "Instagram" },

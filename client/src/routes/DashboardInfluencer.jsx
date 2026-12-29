@@ -70,6 +70,7 @@ import {
   Loader2,
   MessageSquare,
   MoreVertical,
+  Phone,
 } from "lucide-react";
 
 
@@ -87,6 +88,66 @@ const QuoraIcon = (props) => (
     <path d="M16.592 16.483c.783-.984 1.258-2.228 1.258-3.585 0-3.155-2.558-5.713-5.713-5.713S6.423 9.743 6.423 12.898s2.558 5.713 5.713 5.713c1.088 0 2.106-.305 2.975-.833l3.208 3.208c.28.28.73.28 1.01 0a.715.715 0 000-1.01l-2.737-2.493zm-4.455.518c-2.099 0-3.8-1.701-3.8-3.8 0-2.099 1.701-3.8 3.8-3.8s3.8 1.701 3.8 3.8c0 2.099-1.701 3.8-3.8 3.8z" />
   </svg>
 );
+
+const PLATFORM_PRICING_GROUPS = [
+  {
+    key: "instagram",
+    title: "Instagram",
+    items: [
+      "Reel",
+      "Story",
+      "Static Post",
+      "Carousel Post",
+      "Reel + Story Package",
+      "Reel + Post + Story Package",
+    ],
+  },
+  {
+    key: "youtube",
+    title: "YouTube",
+    items: [
+      "YouTube Shorts",
+      "Dedicated Video",
+      "Video Integration",
+      "Community Post",
+    ],
+  },
+  {
+    key: "facebook",
+    title: "Facebook",
+    items: [
+      "Facebook Reel",
+      "Facebook Post",
+      "Facebook Story",
+    ],
+  },
+  {
+    key: "linkedin",
+    title: "LinkedIn",
+    items: [
+      "LinkedIn Post",
+      "LinkedIn Video",
+      "LinkedIn Article",
+    ],
+  },
+  {
+    key: "other",
+    title: "Other Platforms",
+    items: [
+      "Snapchat Story",
+      "X (Twitter) Post",
+      "Pinterest Pin",
+      "Twitch Stream",
+      "Other (Custom Platform)",
+    ],
+  },
+];
+
+const PRICING_PREFERENCE_OPTIONS = [
+  "Fixed Pricing",
+  "Negotiable Pricing",
+  "Package Pricing",
+];
 
 function getCountdown(dueDateTimestamp) {
   const diff = dueDateTimestamp - Date.now();
@@ -746,6 +807,10 @@ export function DashboardInfluencer() {
     if (sectionParam) {
       setCreatorSubSection(sectionParam);
     }
+    if (searchParams.get("edit") === "1") {
+      setActiveTab("dashboard");
+      setIsEditingCreatorProfile(true);
+    }
   }, [searchParams]);
 
   // Instagram-style Portfolio States
@@ -907,6 +972,15 @@ export function DashboardInfluencer() {
   const [bio, setBio] = useState("");
   const [startingPrice, setStartingPrice] = useState(0);
   const [isBarterAllowed, setIsBarterAllowed] = useState(false);
+  const [pricingPreference, setPricingPreference] = useState("Fixed Pricing");
+  const [openPricingPlatforms, setOpenPricingPlatforms] = useState({
+    instagram: true,
+    youtube: false,
+    facebook: false,
+    linkedin: false,
+    other: false,
+  });
+  const [openToTravel, setOpenToTravel] = useState(false);
   const [tiers, setTiers] = useState([]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -1031,6 +1105,7 @@ export function DashboardInfluencer() {
       if (profile.bio !== undefined) setBio(profile.bio || "");
       if (profile.startingPrice !== undefined) setStartingPrice(profile.startingPrice || 0);
       if (profile.isBarterAllowed !== undefined) setIsBarterAllowed(!!profile.isBarterAllowed);
+      if (profile.pricingPreference !== undefined) setPricingPreference(profile.pricingPreference || "Fixed Pricing");
 
       // Social handles & followers from profile
       setInstaHandle(profile.instagramHandle || "");
@@ -1100,6 +1175,9 @@ const goToProfileStep = (step) => {
   setOpenSocialSection(step === 2);
   setOpenPortfolioSection(step === 3);
   setOpenPricingSection(step === 4);
+  if (step === 4) {
+    setOpenPricingPlatforms((prev) => ({ ...prev, instagram: true }));
+  }
 };
 const [discoverPage, setDiscoverPage] = useState(1);
 const CAMPAIGNS_PER_PAGE = 6;
@@ -1454,7 +1532,6 @@ const CAMPAIGNS_PER_PAGE = 6;
         updateLocalProfile(updated);
       }
       toast.success("Profile details saved successfully!");
-      setIsEditingCreatorProfile(false);
     } catch (err) {
       console.error(err);
       toast.error(err?.response?.data?.message || err?.message || "Failed to save profile details");
@@ -1692,12 +1769,24 @@ const CAMPAIGNS_PER_PAGE = 6;
           }))
         );
       }
+      const pricedValues = cleanTiers.map((t) => Number(t.price)).filter((p) => p > 0);
+      const nextStartingPrice = pricedValues.length > 0 ? Math.min(...pricedValues) : Number(startingPrice) || 0;
+      await upsertProfile({
+        role: "creator",
+        isBarterAllowed,
+        pricingPreference,
+        startingPrice: nextStartingPrice,
+      });
+      setStartingPrice(nextStartingPrice);
       setPricingRefreshKey((c) => c + 1);
       if (updateLocalProfile) {
         updateLocalProfile({
           ...profile,
           customPricingPackages: cleanTiers,
           pricingTiers: cleanTiers,
+          isBarterAllowed,
+          pricingPreference,
+          startingPrice: nextStartingPrice,
         });
       }
       if (fetchProfile) fetchProfile();
@@ -2131,7 +2220,7 @@ const CAMPAIGNS_PER_PAGE = 6;
       )}
 
       {/* COVER BANNER PREVIEW & PROFILE HEADER (Visible ONLY on Overview Dashboard) */}
-      {activeTab === "dashboard" ? (
+      {activeTab === "dashboard" && !isEditingCreatorProfile ? (
         <>
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <section className="relative group h-44 sm:h-56 md:h-64 overflow-hidden bg-muted w-full rounded-b-2xl sm:rounded-b-3xl rounded-t-none shadow-sm border border-border/50">
@@ -2474,7 +2563,7 @@ const CAMPAIGNS_PER_PAGE = 6;
         {/* Compact metrics moved inline next to three-dots menu */}
       </div>
       </>
-    ) : (
+    ) : activeTab !== "dashboard" ? (
         <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
           <button
             onClick={() => setActiveTab("dashboard")}
@@ -2483,10 +2572,10 @@ const CAMPAIGNS_PER_PAGE = 6;
             <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" /> Back to Dashboard
           </button>
         </div>
-      )}
+      ) : null}
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12">
-        <div className="mt-2 font-jakarta">
+      <div className={isEditingCreatorProfile && activeTab === "dashboard" ? "w-full min-h-[calc(100vh-105px)] pt-5 sm:pt-6" : "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12"}>
+        <div className={isEditingCreatorProfile && activeTab === "dashboard" ? "font-jakarta" : "mt-2 font-jakarta"}>
           <div className="w-full">
             {activeTab === "dashboard" ? (
               <div className="w-full space-y-8">
@@ -2588,104 +2677,81 @@ const CAMPAIGNS_PER_PAGE = 6;
                     </div>
                   </div>
                 ) : (
-                <div className="rounded-3xl border border-border/60 bg-card p-6 sm:p-8 shadow-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-outfit text-xl font-bold">Edit Profile</h2>
-                    <div className="flex items-center gap-2">
-                      {status !== "verified" ? (
-                        <Button
-                          size="sm"
-                          onClick={submitVerificationRequest}
-                          className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer"
-                        >
-                          <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
-                        </Button>
-                      ) : (
-                        <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs">
-                          <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
-                        </Badge>
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsEditingCreatorProfile(false)}
-                        className="rounded-full text-xs h-8 px-4 cursor-pointer"
-                      >
-                        Done
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="mt-5">
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
-                      <img src={
-                          resolveImageUrl(profile?.avatarUrl) ||
-                          profile?.avatar ||
-                          getGenderAvatar(profile?.fullName || displayName, creatorGender, "creator")
-                        }
-                        alt=""
-                        className="h-20 w-20 rounded-full border border-border object-cover bg-muted shrink-0"
-                       onError={(e) => { e.target.onerror = null; e.target.src = getGenderAvatar(profile?.fullName || displayName, creatorGender, "creator"); }} />
-                      <div className="flex flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-2 w-full sm:w-auto">
-                        <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-2 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-9">
-                          <Camera className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{uploadingAvatar ? "Uploading..." : "Photo"}</span>
-                          <input
-                            ref={avatarFileRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={onAvatarUpload}
-                            disabled={uploadingAvatar}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setIsAvatarPickerOpen(true)}
-                          className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-2 text-xs font-semibold hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:text-[#BC1224] dark:text-[#E89609] hover:bg-secondary transition-colors whitespace-nowrap h-9"
-                        >
-                          <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
-                          <span>Avatar</span>
-                        </button>
-                        <label className="flex-1 sm:flex-initial inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3 sm:px-4 py-2 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-9">
-                          <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{uploadingCover ? "Uploading..." : "Banner"}</span>
-                          <input
-                            ref={coverFileRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={onCoverUpload}
-                            disabled={uploadingCover}
-                          />
-                        </label>
+                <div className="w-full min-h-[calc(100vh-105px)] bg-card overflow-hidden">
+                  {/* SYMBIOSIS-STYLE RED LEFT SIDEBAR + RIGHT CONTENT (FULL PAGE) */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[calc(100vh-105px)]">
+                    {/* Left Category Sidebar */}
+                    <aside className="lg:col-span-3 xl:col-span-2 bg-[#8F0D1B] dark:bg-[#1B1B1B] text-white p-3.5 sm:p-5 flex flex-col justify-between">
+                      <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+                        {[
+                          { id: 0, label: "Basic Info", icon: User },
+                          { id: 5, label: "Content Niche", icon: Sparkles },
+                          { id: 2, label: "Social Media", icon: Share2 },
+                          { id: 3, label: "Portfolio", icon: ImageIcon },
+                          { id: 4, label: "Pricing", icon: IndianRupee },
+                          { id: 1, label: "KYC", icon: ShieldCheck },
+                        ].map((s) => {
+                          const isActive = profileStep === s.id;
+                          const Icon = s.icon;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => goToProfileStep(s.id)}
+                              className={cn(
+                                "shrink-0 lg:w-full flex items-center gap-3 text-left px-3.5 py-2.5 rounded-xl transition-all cursor-pointer",
+                                isActive
+                                  ? "bg-white text-[#8F0D1B] dark:bg-[#E89609] dark:text-[#111111] shadow-sm font-bold"
+                                  : "text-white/85 hover:bg-white/10 hover:text-white font-medium"
+                              )}
+                            >
+                              <Icon className="h-4 w-4 shrink-0" />
+                              <span className="text-xs sm:text-sm leading-tight whitespace-nowrap">
+                                {s.label}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
-                    </div>
-                  </div>
-                  {/* LINKEDIN-STYLE STEPPER */}
-                  <div className="mt-5 mb-4 flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {[
-                      { id: 0, label: "1. Basic Info" },
-                      { id: 1, label: "2. KYC" },
-                      { id: 2, label: "3. Socials" },
-                      { id: 3, label: "4. Portfolio" },
-                      { id: 4, label: "5. Pricing" },
-                    ].map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => goToProfileStep(s.id)}
-                        className={cn(
-                          "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
-                          profileStep === s.id
-                            ? "gradient-sunset text-white border-transparent shadow-sm"
-                            : "bg-card/60 text-muted-foreground border-border/70 hover:text-foreground hover:bg-secondary/50"
-                        )}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
+
+                      <div className="space-y-4">
+                        <div className="hidden lg:block">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingCreatorProfile(false);
+                              if (searchParams.get("edit") === "1") {
+                                const next = new URLSearchParams(searchParams);
+                                next.delete("edit");
+                                setSearchParams(next, { replace: true });
+                              }
+                            }}
+                            className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold py-2.5 px-3 transition-colors cursor-pointer"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                            Done Editing
+                          </button>
+                        </div>
+
+                        <div className="hidden lg:block rounded-2xl bg-black/25 border border-white/15 p-3.5 text-white">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-white/95">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
+                            <Phone className="h-3 w-3" />
+                          </span>
+                          Technical Support
+                        </div>
+                        <div className="mt-2.5 rounded-xl bg-black/30 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-white text-center">
+                          +91 89208 77101
+                        </div>
+                        <p className="mt-2 text-[10px] text-white/70 text-center">
+                          9:00 AM – 6:00 PM (Mon–Fri)
+                        </p>
+                      </div>
+                      </div>
+                    </aside>
+
+                    {/* Right Details Panel */}
+                    <div className="lg:col-span-9 xl:col-span-10 min-w-0 p-5 sm:p-8 lg:p-10 bg-card">
 
                   {/* 1. BASIC DETAILS ACCORDION */}
                   {profileStep === 0 && (
@@ -2700,14 +2766,113 @@ const CAMPAIGNS_PER_PAGE = 6;
                           <User className="h-4 w-4 text-primary" /> Basic Information
                         </h3>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Display name, handle, gender, category, location, phone, and starting price
+                          Display name, handle, gender, age, location, phone, and travel
                         </p>
                       </div>
-                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openBasicSection && "rotate-90 text-primary")} />
                     </button>
 
                     {openBasicSection && (
-                      <div className="p-4 pt-2 border-t border-border/40">
+                      <div className="p-4 pt-3 border-t border-border/40 space-y-5">
+                        {/* Profile Photo & Cover Banner Preview + Upload */}
+                        <div className="rounded-2xl border border-border/60 bg-background/60 overflow-hidden">
+                          <div className="relative h-28 sm:h-32 w-full bg-muted overflow-hidden">
+                            <img
+                              src={
+                                resolveImageUrl(profile?.coverUrl) ||
+                                profile?.cover ||
+                                "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=1200&q=80"
+                              }
+                              alt="Profile Banner"
+                              className="h-full w-full object-cover"
+                            />
+                            <label className="absolute right-3 bottom-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-black/70 hover:bg-black/85 text-white px-3 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors">
+                              <ImageIcon className="h-3.5 w-3.5" />
+                              <span>{uploadingCover ? "Uploading..." : "Change Banner"}</span>
+                              <input
+                                ref={coverFileRef}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={onCoverUpload}
+                                disabled={uploadingCover}
+                              />
+                            </label>
+                          </div>
+                          <div className="px-4 pb-4 -mt-8 relative flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                            <div className="flex items-end gap-3">
+                              <img
+                                src={
+                                  resolveImageUrl(profile?.avatarUrl) ||
+                                  profile?.avatar ||
+                                  getGenderAvatar(profile?.fullName || displayName, creatorGender, "creator")
+                                }
+                                alt=""
+                                className="h-16 w-16 sm:h-20 sm:w-20 rounded-full border-4 border-card object-cover bg-muted shrink-0 shadow-sm"
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = getGenderAvatar(profile?.fullName || displayName, creatorGender, "creator");
+                                }}
+                              />
+                              <div className="pb-1">
+                                <p className="text-xs font-bold text-foreground">Profile Photo &amp; Banner</p>
+                                <p className="text-[11px] text-muted-foreground">Upload a photo, pick an avatar, or update your cover banner</p>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold hover:bg-secondary transition-colors whitespace-nowrap h-8">
+                                <Camera className="h-3.5 w-3.5 text-muted-foreground" />
+                                <span>{uploadingAvatar ? "Uploading..." : "Photo"}</span>
+                                <input
+                                  ref={avatarFileRef}
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={onAvatarUpload}
+                                  disabled={uploadingAvatar}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => setIsAvatarPickerOpen(true)}
+                                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold hover:border-[#BC1224]/30 dark:border-[#E89609]/30 hover:text-[#BC1224] dark:text-[#E89609] hover:bg-secondary transition-colors whitespace-nowrap h-8"
+                              >
+                                <Sparkles className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" />
+                                <span>Avatar</span>
+                              </button>
+                              {status !== "verified" ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={submitVerificationRequest}
+                                  className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer h-8 px-3.5"
+                                >
+                                  <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
+                                </Button>
+                              ) : (
+                                <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
+                                  <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
+                                </Badge>
+                              )}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                              setIsEditingCreatorProfile(false);
+                              if (searchParams.get("edit") === "1") {
+                                const next = new URLSearchParams(searchParams);
+                                next.delete("edit");
+                                setSearchParams(next, { replace: true });
+                              }
+                            }}
+                                className="rounded-full text-xs h-8 px-4 cursor-pointer"
+                              >
+                                Done
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div>
                             <Label>Display name</Label>
@@ -2966,33 +3131,26 @@ const CAMPAIGNS_PER_PAGE = 6;
                             />
                           </div>
                           <div>
-                            <div className="flex items-center justify-between">
-                              <Label>Starting price (₹)</Label>
-                              <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-[#BC1224] dark:text-[#E89609] select-none">
-                                <input
-                                  type="checkbox"
-                                  checked={isBarterAllowed}
-                                  onChange={(e) => setIsBarterAllowed(e.target.checked)}
-                                  className="rounded border-border text-[#BC1224] dark:text-[#E89609] accent-[#BC1224] dark:accent-[#E89609] focus:ring-[#BC1224] dark:focus:ring-[#E89609] h-3.5 w-3.5"
-                                />
-                                <span>Barter Allowed</span>
-                              </label>
+                            <Label>Open to Travel?</Label>
+                            <div className="grid grid-cols-2 gap-2 mt-1.5">
+                              {[
+                                { value: true, label: "Yes" },
+                                { value: false, label: "No" },
+                              ].map((opt) => (
+                                <button
+                                  key={String(opt.value)}
+                                  type="button"
+                                  onClick={() => setOpenToTravel(opt.value)}
+                                  className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                                    openToTravel === opt.value
+                                      ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
+                                      : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
                             </div>
-                            <Input
-                              type="text"
-                              value={startingPrice}
-                              onChange={(e) => {
-                                const val = e.target.value.replace(/\D/g, "");
-                                setStartingPrice(val === "" ? "" : Number(val));
-                              }}
-                              placeholder={isBarterAllowed ? "0 (Barter accepted)" : "e.g. 5000"}
-                              className="mt-1.5"
-                            />
-                            {isBarterAllowed && (
-                              <p className="text-[11px] text-emerald-600 font-medium mt-1">
-                                ✓ Open to product perks, gifting, or service exchange (Barter deals).
-                              </p>
-                            )}
                           </div>
                           <div className="sm:col-span-2">
                             <Label>Bio</Label>
@@ -3009,7 +3167,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                           <Button
                             onClick={async () => {
                               await saveProfileDetails();
-                              goToProfileStep(1);
+                              goToProfileStep(5);
                             }}
                             disabled={saving}
                             className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9"
@@ -3019,6 +3177,123 @@ const CAMPAIGNS_PER_PAGE = 6;
                         </div>
                       </div>
                     )}
+                  </div>
+                  )}
+
+                  {profileStep === 5 && (
+                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all mb-4">
+                    <div className="p-4 border-b border-border/40">
+                      <h3 className="font-display text-base font-bold flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" /> Content Niche & Category
+                      </h3>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Select your content categories and describe your niche for brands
+                      </p>
+                    </div>
+                    <div className="p-4 space-y-4">
+                      <div className="flex flex-col gap-1.5">
+                        <Label>Content Niche / Categories</Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              className="flex min-h-[2.5rem] w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring text-left mt-1 cursor-pointer"
+                            >
+                              <div className="flex flex-wrap gap-1">
+                                {selectedCategories.length === 0 ? (
+                                  <span className="text-muted-foreground">
+                                    Select categories...
+                                  </span>
+                                ) : (
+                                  selectedCategories.map((cat) => (
+                                    <Badge
+                                      key={cat}
+                                      variant="secondary"
+                                      className="rounded-sm px-1.5 py-0.5 font-normal text-xs flex items-center gap-1"
+                                    >
+                                      {cat}
+                                      <span
+                                        role="button"
+                                        tabIndex={0}
+                                        className="rounded-full outline-none hover:bg-muted p-0.5 cursor-pointer"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleSelectCategory(cat);
+                                        }}
+                                      >
+                                        <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                                      </span>
+                                    </Badge>
+                                  ))
+                                )}
+                              </div>
+                              <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-2" />
+                            </div>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            className="w-[var(--radix-popover-trigger-width)] p-0"
+                            align="start"
+                          >
+                            <Command className="w-full">
+                              <CommandInput placeholder="Search categories..." className="h-9" />
+                              <CommandList>
+                                <CommandEmpty>No category found.</CommandEmpty>
+                                <CommandGroup className="max-h-64 overflow-auto">
+                                  {CATEGORY_OPTIONS.map((cat) => {
+                                    const isSelected = selectedCategories.includes(cat);
+                                    return (
+                                      <CommandItem
+                                        key={cat}
+                                        value={cat}
+                                        onSelect={() => handleSelectCategory(cat)}
+                                        className="cursor-pointer"
+                                      >
+                                        <div
+                                          className={cn(
+                                            "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                                            isSelected
+                                              ? "bg-primary text-primary-foreground"
+                                              : "opacity-50 [&_svg]:invisible"
+                                          )}
+                                        >
+                                          <Check className="h-3 w-3" />
+                                        </div>
+                                        <span>{cat}</span>
+                                      </CommandItem>
+                                    );
+                                  })}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+
+                      <div>
+                        <Label>Creator Bio</Label>
+                        <Textarea
+                          value={bio}
+                          onChange={(e) => setBio(e.target.value)}
+                          placeholder="Tell brands about your content style, audience, and past collaborations..."
+                          className="mt-1.5"
+                          rows={4}
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-2">
+                        <Button
+                          onClick={async () => {
+                            await saveProfileDetails();
+                            goToProfileStep(2);
+                          }}
+                          disabled={saving}
+                          className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9 cursor-pointer"
+                        >
+                          {saving ? "Saving..." : "Save & Continue →"}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                   )}
 
@@ -3042,7 +3317,6 @@ const CAMPAIGNS_PER_PAGE = 6;
                           Click to {openKycSection ? "collapse" : "view and upload Aadhaar or PAN card"}
                         </p>
                       </div>
-                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openKycSection && "rotate-90 text-[#BC1224] dark:text-[#E89609]")} />
                     </button>
 
                     {openKycSection && (
@@ -3586,7 +3860,6 @@ const CAMPAIGNS_PER_PAGE = 6;
                           Paste your real Instagram Reels, YouTube Shorts, or Facebook post links to display directly in your live Media Kit side-scroll
                         </p>
                       </div>
-                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openLiveFeedSection && "rotate-90 text-primary")} />
                     </button>
 
                     {openLiveFeedSection && (
@@ -3742,7 +4015,6 @@ const CAMPAIGNS_PER_PAGE = 6;
                           Showcase Posts, Reels, and Stories to brands with verified metrics, tags, and likes
                         </p>
                       </div>
-                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openPortfolioSection && "rotate-90 text-primary")} />
                     </button>
 
                     {openPortfolioSection && (
@@ -4037,120 +4309,294 @@ const CAMPAIGNS_PER_PAGE = 6;
                   </div>
                   )}
 
-                  {/* PRICING TIERS COLLAPSIBLE SECTION */}
+                  {/* PRICING & RATES (OPTION-WISE) */}
                   {profileStep === 4 && (
-                  <div className="rounded-2xl border border-border/70 overflow-hidden bg-card/60 transition-all">
-                    <button
-                      type="button"
-                      onClick={() => setOpenPricingSection(!openPricingSection)}
-                      className="w-full flex items-center justify-between p-4 text-left hover:bg-secondary/40 transition-colors"
-                    >
-                      <div>
-                        <h3 className="font-display text-base font-bold flex items-center gap-2">
-                          Pricing Tiers
-                          {tiers?.length > 0 && (
-                            <Badge variant="secondary" className="text-[10px] font-bold">
-                              {tiers.length} tier{tiers.length > 1 ? "s" : ""}
-                            </Badge>
-                          )}
-                        </h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Click to {openPricingSection ? "collapse" : "view and customize your pricing packages"}
-                        </p>
+                  <div className="space-y-6">
+                    <div className="rounded-2xl border border-border/70 bg-card/60 p-5 sm:p-6 space-y-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border/50">
+                        <div>
+                          <h3 className="font-display text-base sm:text-lg font-bold flex items-center gap-2">
+                            <IndianRupee className="h-4 w-4 text-[#BC1224] dark:text-[#E89609]" />
+                            Creator Pricing &amp; Rates
+                          </h3>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Select deliverables per platform and set your rate in ₹
+                          </p>
+                        </div>
+                        <Badge variant="secondary" className="text-[11px] font-semibold">
+                          {tiers?.length || 0} selected
+                        </Badge>
                       </div>
-                      <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform duration-200", openPricingSection && "rotate-90 text-primary")} />
-                    </button>
 
-                    {openPricingSection && (
-                      <div className="p-4 pt-2 border-t border-border/40">
-                        <div className="flex items-center justify-between mb-4">
-                          <p className="text-xs text-muted-foreground">Add and manage different collaboration packages.</p>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="rounded-full text-xs h-8"
-                            onClick={() =>
-                              setTiers([
-                                ...tiers,
-                                { name: "New tier", price: 0, sortOrder: tiers.length },
-                              ])
-                            }
-                          >
-                            <Plus className="mr-1 h-3 w-3" /> Add
-                          </Button>
-                        </div>
-                        <div className="space-y-3">
-                          {tiers.map((t, idx) => (
-                            <div key={idx} className="rounded-2xl border border-border p-4 bg-background/50">
-                              <div className="flex items-center justify-between gap-2">
-                                <Input
-                                  value={t.name}
-                                  onChange={(e) => {
-                                    const next = [...tiers];
-                                    next[idx] = { ...t, name: e.target.value };
-                                    setTiers(next);
-                                  }}
-                                  className="h-8 max-w-[60%] font-display font-semibold text-xs"
-                                />
-                                <span className="font-display font-bold text-sm">
-                                  {formatINR(t.price)}
-                                </span>
-                                <button
-                                  onClick={() => removeTier(idx)}
-                                  className="text-muted-foreground hover:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
+                      {/* 1-5 PLATFORM SECTIONS */}
+                      <div className="space-y-4">
+                        {PLATFORM_PRICING_GROUPS.map((group, groupIdx) => {
+                          const selectedCount = group.items.filter((itemLabel) =>
+                            tiers.some((t) => t.name === `${group.title} — ${itemLabel}` || t.name === itemLabel)
+                          ).length;
+                          const isOpen = !!openPricingPlatforms[group.key];
+
+                          return (
+                          <div key={group.key} className="rounded-2xl border border-border/60 bg-background/50 overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenPricingPlatforms((prev) => ({
+                                  ...prev,
+                                  [group.key]: !prev[group.key],
+                                }))
+                              }
+                              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-secondary/40 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-display text-sm font-bold text-foreground">
+                                  {groupIdx + 1}. {group.title}
+                                </h4>
+                                {selectedCount > 0 && (
+                                  <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]">
+                                    {selectedCount} selected
+                                  </Badge>
+                                )}
                               </div>
-                              <Input
-                                type="number"
-                                value={t.price}
-                                onChange={(e) => {
-                                  const next = [...tiers];
-                                  next[idx] = { ...t, price: Number(e.target.value) };
-                                  setTiers(next);
-                                }}
-                                className="mt-3 h-8 text-xs"
+                              <ChevronRight
+                                className={cn(
+                                  "h-4 w-4 text-muted-foreground transition-transform duration-200",
+                                  isOpen && "rotate-90 text-[#BC1224] dark:text-[#E89609]"
+                                )}
                               />
+                            </button>
+                            {isOpen && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 p-4 pt-2 border-t border-border/40">
+                              {group.items.map((itemLabel) => {
+                                const tierName = `${group.title} — ${itemLabel}`;
+                                const existingIdx = tiers.findIndex(
+                                  (t) => t.name === tierName || t.name === itemLabel
+                                );
+                                const isSelected = existingIdx !== -1;
+                                const currentPrice = isSelected ? tiers[existingIdx].price : "";
+
+                                return (
+                                  <div
+                                    key={tierName}
+                                    className={cn(
+                                      "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-all",
+                                      isSelected
+                                        ? "border-[#BC1224]/50 dark:border-[#E89609]/50 bg-[#BC1224]/5 dark:bg-[#E89609]/10"
+                                        : "border-border/70 bg-card hover:bg-secondary/40"
+                                    )}
+                                  >
+                                    <label className="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        onChange={(e) => {
+                                          if (e.target.checked) {
+                                            setTiers([
+                                              ...tiers,
+                                              { name: tierName, price: 0, sortOrder: tiers.length },
+                                            ]);
+                                          } else {
+                                            removeTier(existingIdx);
+                                          }
+                                        }}
+                                        className="h-4 w-4 rounded border-border accent-[#BC1224] dark:accent-[#E89609] cursor-pointer shrink-0"
+                                      />
+                                      <span className="text-xs sm:text-sm font-medium text-foreground truncate">
+                                        {itemLabel}
+                                      </span>
+                                    </label>
+                                    <div className="relative w-28 shrink-0">
+                                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold">
+                                        ₹
+                                      </span>
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        placeholder="0"
+                                        value={currentPrice}
+                                        onChange={(e) => {
+                                          const val = e.target.value === "" ? 0 : Number(e.target.value);
+                                          if (isSelected) {
+                                            const next = [...tiers];
+                                            next[existingIdx] = { ...next[existingIdx], price: val };
+                                            setTiers(next);
+                                          } else {
+                                            setTiers([
+                                              ...tiers,
+                                              { name: tierName, price: val, sortOrder: tiers.length },
+                                            ]);
+                                          }
+                                        }}
+                                        className="h-8 pl-6 pr-2 text-xs text-right font-semibold"
+                                      />
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
-                          ))}
-                        </div>
-                        <Button
-                          onClick={savePricing}
-                          className="btn-bouncy mt-4 w-full rounded-full gradient-sunset border-0 text-white shadow-glow font-bold text-xs h-10 cursor-pointer"
-                        >
-                          Save & Finish
-                        </Button>
+                            )}
+                          </div>
+                          );
+                        })}
                       </div>
-                    )}
+
+                      {/* CUSTOM PACKAGES (ANY EXTRA TIERS NOT IN PRESETS) */}
+                      {(() => {
+                        const presetNames = new Set(
+                          PLATFORM_PRICING_GROUPS.flatMap((g) =>
+                            g.items.flatMap((item) => [`${g.title} — ${item}`, item])
+                          )
+                        );
+                        const customTiers = tiers
+                          .map((t, idx) => ({ ...t, _idx: idx }))
+                          .filter((t) => !presetNames.has(t.name));
+
+                        return (
+                          <div className="rounded-2xl border border-border/60 bg-background/50 p-4 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className="font-display text-sm font-bold text-foreground">
+                                Custom Packages
+                              </h4>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="rounded-full text-xs h-8 cursor-pointer"
+                                onClick={() =>
+                                  setTiers([
+                                    ...tiers,
+                                    { name: "Custom Package", price: 0, sortOrder: tiers.length },
+                                  ])
+                                }
+                              >
+                                <Plus className="mr-1 h-3 w-3" /> Add Custom Package
+                              </Button>
+                            </div>
+                            {customTiers.length > 0 && (
+                              <div className="space-y-2.5">
+                                {customTiers.map((t) => (
+                                  <div key={t._idx} className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 rounded-xl border border-border bg-card p-2.5">
+                                    <Input
+                                      value={t.name}
+                                      onChange={(e) => {
+                                        const next = [...tiers];
+                                        next[t._idx] = { ...next[t._idx], name: e.target.value };
+                                        setTiers(next);
+                                      }}
+                                      placeholder="Package name"
+                                      className="h-8 flex-1 text-xs font-semibold"
+                                    />
+                                    <div className="relative w-28 shrink-0">
+                                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold">
+                                        ₹
+                                      </span>
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        value={t.price}
+                                        onChange={(e) => {
+                                          const next = [...tiers];
+                                          next[t._idx] = { ...next[t._idx], price: Number(e.target.value) };
+                                          setTiers(next);
+                                        }}
+                                        className="h-8 pl-6 pr-2 text-xs text-right font-semibold"
+                                      />
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeTier(t._idx)}
+                                      className="p-1.5 text-muted-foreground hover:text-destructive cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {/* 6. PRICING PREFERENCES */}
+                      <div className="rounded-2xl border border-border/60 bg-background/50 p-4 space-y-3">
+                        <h4 className="font-display text-sm font-bold text-foreground">
+                          Pricing Preferences
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {PRICING_PREFERENCE_OPTIONS.map((opt) => {
+                            const active = pricingPreference === opt;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setPricingPreference(opt)}
+                                className={cn(
+                                  "rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer text-left flex items-center gap-2",
+                                  active
+                                    ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]"
+                                    : "border-border bg-card text-foreground hover:bg-secondary/50"
+                                )}
+                              >
+                                <span className={cn(
+                                  "h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0",
+                                  active ? "border-[#BC1224] dark:border-[#E89609]" : "border-muted-foreground/50"
+                                )}>
+                                  {active && <span className="h-2 w-2 rounded-full bg-[#BC1224] dark:bg-[#E89609]" />}
+                                </span>
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 7. BARTER COLLABORATION */}
+                      <div className="rounded-2xl border border-border/60 bg-background/50 p-4 space-y-3">
+                        <h4 className="font-display text-sm font-bold text-foreground">
+                          Barter Collaboration
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {[
+                            { value: true, label: "Open to Barter" },
+                            { value: false, label: "Not Interested in Barter" },
+                          ].map((opt) => {
+                            const active = isBarterAllowed === opt.value;
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() => setIsBarterAllowed(opt.value)}
+                                className={cn(
+                                  "rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer text-left flex items-center gap-2",
+                                  active
+                                    ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]"
+                                    : "border-border bg-card text-foreground hover:bg-secondary/50"
+                                )}
+                              >
+                                <span className={cn(
+                                  "h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0",
+                                  active ? "border-[#BC1224] dark:border-[#E89609]" : "border-muted-foreground/50"
+                                )}>
+                                  {active && <span className="h-2 w-2 rounded-full bg-[#BC1224] dark:bg-[#E89609]" />}
+                                </span>
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={savePricing}
+                        className="btn-bouncy w-full rounded-full gradient-sunset border-0 text-white shadow-glow font-bold text-xs sm:text-sm h-10 cursor-pointer"
+                      >
+                        Save Pricing &amp; Preferences
+                      </Button>
+                    </div>
                   </div>
                   )}
-
-                  {/* STEPPER FOOTER NAVIGATION */}
-                  <div className="mt-5 flex items-center justify-between pt-4 border-t border-border/50">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={profileStep === 0}
-                      onClick={() => goToProfileStep(Math.max(0, profileStep - 1))}
-                      className="rounded-full text-xs h-8 px-4"
-                    >
-                      ← Previous
-                    </Button>
-                    <span className="text-xs text-muted-foreground font-medium">
-                      Step {profileStep + 1} of 5
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={profileStep === 4}
-                      onClick={() => goToProfileStep(Math.min(4, profileStep + 1))}
-                      className="rounded-full text-xs h-8 px-4"
-                    >
-                      Next →
-                    </Button>
+                    </div>
                   </div>
                 </div>
                 )}

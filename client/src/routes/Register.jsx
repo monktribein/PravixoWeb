@@ -4,6 +4,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
+import pLogoImg from "@/assets/pravixo-p-logo.png";
 
 import {
   Briefcase,
@@ -461,35 +462,34 @@ export default function Register() {
 
   if (signupCompleteRole) {
     const dashTarget =
-      signupCompleteRole === "creator" ? "/dashboard/influencer" : "/dashboard/customer";
+      signupCompleteRole === "creator" ? "/dashboard/creator" : "/dashboard/brand";
     return (
       <div className="relative grid min-h-[calc(100vh-64px)] place-items-center px-4 py-12">
-        <div className="w-full max-w-lg rounded-[12px] border border-border bg-card p-8 text-center space-y-5">
+        <div className="w-full max-w-lg rounded-3xl border border-border bg-card p-8 text-center space-y-5 shadow-elevated">
           <PravixoLogo className="mx-auto h-10 w-auto" />
           <div>
             <h2 className="font-display text-2xl font-semibold text-foreground">
               Welcome to Pravixo!
             </h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Your {signupCompleteRole === "creator" ? "Creator" : "Brand"} account is ready. Where would you like to start?
+              Your {signupCompleteRole === "creator" ? "Creator" : "Brand"} account is ready. Complete your details to get started.
             </p>
           </div>
-          <div className="grid gap-3 pt-2">
+          <div className="flex flex-col items-center gap-3 pt-2">
             <Button
+              type="button"
+              onClick={() => navigate(`${dashTarget}?edit=1`, { replace: true })}
+              className="rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] border-0 text-white dark:text-[#111111] font-bold h-11 px-8 cursor-pointer shadow-sm"
+            >
+              Fill the details →
+            </Button>
+            <button
               type="button"
               onClick={() => navigate(dashTarget, { replace: true })}
-              className="w-full rounded-full gradient-sunset border-0 text-white font-bold h-11 cursor-pointer"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground underline underline-offset-4 cursor-pointer"
             >
-              Go to My Dashboard →
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(`/how-it-works?role=${signupCompleteRole}`, { replace: true })}
-              className="w-full rounded-full border-border bg-background hover:bg-muted/50 text-foreground font-semibold h-11 cursor-pointer"
-            >
-              See How Pravixo Works ({signupCompleteRole === "creator" ? "Creator" : "Brand"} Flow & Earnings)
-            </Button>
+              Skip for now
+            </button>
           </div>
         </div>
       </div>
@@ -621,8 +621,12 @@ export default function Register() {
         {/* HEADER */}
 
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl gradient-sunset shadow-glow">
-            <Sparkles className="h-6 w-6 text-white" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-background p-2 shadow-sm">
+            <img
+              src={pLogoImg}
+              alt="Pravixo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <h1 className="font-display text-2xl font-bold">

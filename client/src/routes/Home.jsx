@@ -1291,7 +1291,7 @@ export default function Home() {
             >
               <div className="flex items-center gap-2 min-w-0">
                 <div className="shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2C2C2C] dark:text-white/60 block mb-0.5">
+                  <span className="text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] text-[#2C2C2C] dark:text-white/60 block mb-0.5">
                     What You Can Do
                   </span>
                   <img
@@ -1302,7 +1302,7 @@ export default function Home() {
                 </div>
                 <div className="min-w-0">
                   <div className="inline-block">
-                    <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
+                    <h3 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
                       For Brands
                     </h3>
                     <motion.div
@@ -1311,7 +1311,7 @@ export default function Home() {
                       className="h-0.5 w-full origin-left bg-[#BC1224] my-1"
                     />
                   </div>
-                  <p className="text-xs text-[#2C2C2C] dark:text-white/75 leading-snug">
+                  <p className="text-[13px] sm:text-sm text-[#2C2C2C] dark:text-white/75 leading-snug">
                     Find the right creators, launch campaigns, and bring ideas to life.
                   </p>
                 </div>
@@ -1332,7 +1332,7 @@ export default function Home() {
                 />
                 <div className="min-w-0">
                   <div className="inline-block">
-                    <h3 className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
+                    <h3 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#111111] dark:text-white group-hover:text-[#BC1224] transition-colors">
                       For Creators
                     </h3>
                     <motion.div
@@ -1341,7 +1341,7 @@ export default function Home() {
                       className="h-0.5 w-full origin-left bg-[#BC1224] my-1"
                     />
                   </div>
-                  <p className="text-xs text-[#2C2C2C] dark:text-white/75 leading-snug">
+                  <p className="text-[13px] sm:text-sm text-[#2C2C2C] dark:text-white/75 leading-snug">
                     Showcase your work, explore opportunities, and collaborate with leading brands.
                   </p>
                 </div>
@@ -1352,7 +1352,7 @@ export default function Home() {
             {/* How It Works Mini Timeline */}
             <div className="lg:col-span-4 pt-4 border-t border-[#111111]/12 dark:border-white/12 lg:pt-0 lg:border-t-0">
               <div className="inline-block mb-3.5">
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#111111] dark:text-white block">
+                <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#111111] dark:text-white block">
                   How It Works
                 </span>
                 <motion.div
@@ -1371,7 +1371,7 @@ export default function Home() {
                       className="relative z-10 flex flex-col items-center text-center gap-1.5 shrink-0 group cursor-pointer"
                     >
                       <span className="h-3 w-3 rounded-full bg-[#111111] dark:bg-[#E89609] transition-all duration-200 group-hover:scale-125 group-hover:bg-[#BC1224] dark:group-hover:bg-[#E89609] group-hover:ring-4 group-hover:ring-[#BC1224]/20 dark:group-hover:ring-[#E89609]/25" />
-                      <span className="text-[7.5px] sm:text-[8.5px] font-bold uppercase tracking-tight text-[#111111] dark:text-white/85 group-hover:text-[#BC1224] dark:group-hover:text-[#E89609] transition-colors whitespace-pre-line leading-tight">
+                      <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-tight text-[#111111] dark:text-white/85 group-hover:text-[#BC1224] dark:group-hover:text-[#E89609] transition-colors whitespace-pre-line leading-tight">
                         {step}
                       </span>
                     </motion.div>

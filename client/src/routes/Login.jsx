@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useAuth } from "@/components/auth/AuthProvider";
+import pLogoImg from "@/assets/pravixo-p-logo.png";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -97,8 +98,12 @@ export default function Login() {
 
       <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-elevated">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl gradient-sunset shadow-glow">
-            <Sparkles className="h-6 w-6 text-white" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-background p-2 shadow-sm">
+            <img
+              src={pLogoImg}
+              alt="Pravixo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <h1 className="font-display text-2xl font-bold">
