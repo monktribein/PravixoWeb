@@ -280,6 +280,23 @@ export function DashboardCustomer() {
   const [hiredCreatorsModalOpen, setHiredCreatorsModalOpen] = useState(false);
   const [campaignFilterStatus, setCampaignFilterStatus] = useState("ALL");
   const [showApprovedCollabsModal, setShowApprovedCollabsModal] = useState(false);
+  const [selectedCampaignForDetails, setSelectedCampaignForDetails] = useState(null);
+  const [campaignDetailsData, setCampaignDetailsData] = useState(null);
+  const [loadingCampaignDetails, setLoadingCampaignDetails] = useState(false);
+
+  const openCampaignDetailsModal = async (camp) => {
+    setSelectedCampaignForDetails(camp);
+    setCampaignDetailsData(null);
+    setLoadingCampaignDetails(true);
+    try {
+      const res = await api.get(`/campaigns/${camp._id}/details`);
+      setCampaignDetailsData(res?.data?.data || res?.data || null);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to load campaign details");
+    } finally {
+      setLoadingCampaignDetails(false);
+    }
+  };
 
   // Followers & Following view modal state
   const [followModalType, setFollowModalType] = useState(null); // 'followers' | 'following' | null
@@ -4368,20 +4385,32 @@ const [submittingVerification, setSubmittingVerification] =
                                 <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary animate-pulse" />
                                 <span>AI Matches</span>
                               </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="btn-bouncy h-7 sm:h-8 rounded-full text-[11px] sm:text-xs px-2.5 sm:px-3 flex items-center gap-1 font-bold border-border hover:border-[#BC1224]/40 dark:hover:border-[#E89609]/40 shrink-0"
+                                onClick={() => openCampaignDetailsModal(camp)}
+                              >
+                                <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                                <span>View Details</span>
+                              </Button>
                             </div>
                           );
                         })()}
 
                         <div className="flex items-center gap-1 shrink-0">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="btn-bouncy h-7 w-7 sm:h-8 sm:w-8 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground"
-                            onClick={() => openEditCampaignModal(camp)}
-                            title="Edit Campaign"
-                          >
-                            <Edit2 className="h-3.5 w-3.5" />
-                          </Button>
+                          {camp.status !== "APPROVED" && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="btn-bouncy h-7 w-7 sm:h-8 sm:w-8 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground"
+                              onClick={() => openEditCampaignModal(camp)}
+                              title="Edit Campaign"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -7333,6 +7362,286 @@ const [submittingVerification, setSubmittingVerification] =
               Close
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Campaign Full Details Modal */}
+      <Dialog
+        open={!!selectedCampaignForDetails}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedCampaignForDetails(null);
+            setCampaignDetailsData(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-4xl max-h-[88vh] flex flex-col rounded-3xl p-6 bg-card border-border">
+          <DialogHeader className="shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <DialogTitle className="font-display text-xl font-bold flex items-center gap-2">
+                <Eye className="h-5 w-5 text-[#BC1224] dark:text-[#E89609]" />
+                {selectedCampaignForDetails?.title || "Campaign Details"}
+              </DialogTitle>
+              <div className="flex items-center gap-1.5">
+                <Badge
+                  variant="secondary"
+                  className={cn(
+                    "rounded-full text-[10px] uppercase px-2.5 py-0.5 font-bold",
+                    selectedCampaignForDetails?.status === "APPROVED" && "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20",
+                    selectedCampaignForDetails?.status === "PENDING_VERIFICATION" && "bg-amber/10 text-amber border border-amber/20",
+                    selectedCampaignForDetails?.status === "REJECTED" && "bg-red-500/10 text-red-500 border border-red-500/20"
+                  )}
+                >
+                  {selectedCampaignForDetails?.status === "PENDING_VERIFICATION"
+                    ? "Under Review"
+                    : selectedCampaignForDetails?.status}
+                </Badge>
+                {(selectedCampaignForDetails?.isBarterAllowed || selectedCampaignForDetails?.deliverables?.isBarterAllowed) && (
+                  <Badge variant="outline" className="rounded-full text-[10px] text-[#BC1224] dark:text-[#E89609] border-[#BC1224]/30 dark:border-[#E89609]/30">
+                    Barter
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <DialogDescription className="text-xs text-muted-foreground mt-1">
+              Complete campaign overview, creator accept/reject status, and shared deliverables progress.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 flex-1 overflow-y-auto space-y-5 pr-1">
+            {loadingCampaignDetails ? (
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                Loading campaign details...
+              </div>
+            ) : (() => {
+              const campObj = campaignDetailsData?.campaign || selectedCampaignForDetails;
+              const conns = campaignDetailsData?.connections || [];
+              const accepted = conns.filter((c) => c.status === "approved");
+              const pending = conns.filter((c) => c.status === "pending");
+              const rejected = conns.filter((c) => c.status === "rejected" || c.status === "declined");
+              const totalShared = accepted.reduce((sum, c) => sum + (c.deliverablesTracking?.length || 0), 0);
+              const totalApprovedDelivs = accepted.reduce(
+                (sum, c) =>
+                  sum +
+                  (c.deliverablesTracking || []).filter(
+                    (d) => d.status === "APPROVED" || d.status === "COMPLETED"
+                  ).length,
+                0
+              );
+
+              return (
+                <>
+                  {/* Campaign Summary Grid */}
+                  <div className="rounded-2xl border border-border/70 bg-secondary/20 p-4 space-y-3">
+                    {campObj?.description && (
+                      <p className="text-xs text-foreground/85 whitespace-pre-line leading-relaxed">
+                        {campObj.description}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border/40 text-xs">
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">Total Budget</span>
+                        <span className="font-bold text-foreground">₹{Number(campObj?.totalBudget || 0).toLocaleString()}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">Per Creator</span>
+                        <span className="font-bold text-foreground">
+                          ₹{Number(campObj?.minBudgetPerCreator || 0).toLocaleString()} – ₹{Number(campObj?.maxBudgetPerCreator || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">Creators Needed</span>
+                        <span className="font-bold text-foreground">
+                          {campObj?.creatorsNeeded || campObj?.deliverables?.creatorsNeeded || "Any"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground block">Deliverable Mode</span>
+                        <span className="font-bold text-foreground">
+                          {(campObj?.deliverableType || campObj?.deliverables?.deliverableType) === "per_creator"
+                            ? "Per Creator"
+                            : "Total Deliverables"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Status Counters */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-center">
+                      <span className="text-lg font-bold text-emerald-600 block">{accepted.length}</span>
+                      <span className="text-[11px] font-semibold text-muted-foreground">Accepted</span>
+                    </div>
+                    <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3 text-center">
+                      <span className="text-lg font-bold text-amber-600 block">{pending.length}</span>
+                      <span className="text-[11px] font-semibold text-muted-foreground">Pending</span>
+                    </div>
+                    <div className="rounded-2xl border border-red-500/25 bg-red-500/5 p-3 text-center">
+                      <span className="text-lg font-bold text-red-500 block">{rejected.length}</span>
+                      <span className="text-[11px] font-semibold text-muted-foreground">Rejected</span>
+                    </div>
+                    <div className="rounded-2xl border border-[#BC1224]/25 dark:border-[#E89609]/25 bg-[#BC1224]/5 dark:bg-[#E89609]/5 p-3 text-center">
+                      <span className="text-lg font-bold text-[#BC1224] dark:text-[#E89609] block">
+                        {totalApprovedDelivs}/{totalShared}
+                      </span>
+                      <span className="text-[11px] font-semibold text-muted-foreground">Deliverables Approved</span>
+                    </div>
+                  </div>
+
+                  {/* Accepted Creators & Deliverables Shared */}
+                  <div className="space-y-2.5">
+                    <h4 className="font-display text-sm font-bold text-foreground">
+                      Accepted Creators &amp; Work Progress ({accepted.length})
+                    </h4>
+                    {accepted.length === 0 ? (
+                      <p className="text-xs text-muted-foreground rounded-xl border border-dashed border-border p-4 text-center">
+                        No creators accepted yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {accepted.map((c) => {
+                          const delivs = c.deliverablesTracking || [];
+                          const doneCount = delivs.filter((d) => d.status === "APPROVED" || d.status === "COMPLETED").length;
+                          return (
+                            <div key={c.id} className="rounded-2xl border border-border/70 bg-background/60 p-4 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5">
+                                  <img
+                                    src={resolveImageUrl(c.creatorAvatar) || getGenderAvatar(c.creatorName, "male", "creator")}
+                                    alt={c.creatorName}
+                                    className="h-9 w-9 rounded-full object-cover border border-border bg-muted"
+                                  />
+                                  <div>
+                                    <p className="text-xs font-bold text-foreground">{c.creatorName}</p>
+                                    <p className="text-[11px] text-muted-foreground">
+                                      {[c.creatorHandle, c.creatorCategory].filter(Boolean).join(" • ") || "Creator"}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {c.agreedAmount > 0 && (
+                                    <Badge variant="secondary" className="text-[10px] font-bold">
+                                      ₹{c.agreedAmount.toLocaleString()} • {c.paymentStatus}
+                                    </Badge>
+                                  )}
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      "text-[10px] font-bold",
+                                      c.allDeliverablesCompleted
+                                        ? "text-emerald-600 border-emerald-500/30 bg-emerald-500/10"
+                                        : "text-foreground border-border"
+                                    )}
+                                  >
+                                    {c.allDeliverablesCompleted
+                                      ? "All Work Completed ✓"
+                                      : `${doneCount}/${delivs.length} Deliverables Done`}
+                                  </Badge>
+                                </div>
+                              </div>
+
+                              {delivs.length > 0 ? (
+                                <div className="space-y-1.5 pt-2 border-t border-border/40">
+                                  {delivs.map((d, dIdx) => (
+                                    <div key={d.id || dIdx} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card border border-border/50 px-3 py-2 text-xs">
+                                      <div className="min-w-0">
+                                        <span className="font-semibold text-foreground">
+                                          {d.label || d.type || `Deliverable ${dIdx + 1}`}
+                                        </span>
+                                        {d.caption && (
+                                          <p className="text-[11px] text-muted-foreground truncate max-w-md">{d.caption}</p>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        {(d.submissionUrl || d.fileUrl || d.link) && (
+                                          <a
+                                            href={resolveImageUrl(d.submissionUrl || d.fileUrl || d.link)}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-[11px] font-semibold text-[#BC1224] dark:text-[#E89609] hover:underline flex items-center gap-1"
+                                          >
+                                            <ExternalLink className="h-3 w-3" /> View Shared Work
+                                          </a>
+                                        )}
+                                        <Badge variant="secondary" className="text-[10px] font-bold uppercase">
+                                          {d.status || "PENDING"}
+                                        </Badge>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-[11px] text-muted-foreground italic pt-1 border-t border-border/40">
+                                  No deliverables submitted yet.
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Pending & Rejected Lists */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <h4 className="font-display text-sm font-bold text-foreground">
+                        Pending ({pending.length})
+                      </h4>
+                      {pending.length === 0 ? (
+                        <p className="text-xs text-muted-foreground rounded-xl border border-dashed border-border p-3 text-center">
+                          No pending requests
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {pending.map((c) => (
+                            <div key={c.id} className="rounded-xl border border-border/70 bg-background/60 p-3 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-foreground truncate">{c.creatorName}</p>
+                                <p className="text-[11px] text-muted-foreground truncate">
+                                  {c.initiator === "creator" ? "Creator Applied" : "Brand Invited"}
+                                </p>
+                              </div>
+                              <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-500/30">
+                                Pending
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <h4 className="font-display text-sm font-bold text-foreground">
+                        Rejected / Declined ({rejected.length})
+                      </h4>
+                      {rejected.length === 0 ? (
+                        <p className="text-xs text-muted-foreground rounded-xl border border-dashed border-border p-3 text-center">
+                          No rejected requests
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {rejected.map((c) => (
+                            <div key={c.id} className="rounded-xl border border-border/70 bg-background/60 p-3 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-foreground truncate">{c.creatorName}</p>
+                                <p className="text-[11px] text-muted-foreground truncate">
+                                  {c.initiator === "creator" ? "Creator Application" : "Brand Invite"}
+                                </p>
+                              </div>
+                              <Badge variant="outline" className="text-[10px] text-red-500 border-red-500/30 capitalize">
+                                {c.status}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         </DialogContent>
       </Dialog>
 

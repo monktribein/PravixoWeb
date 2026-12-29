@@ -4,6 +4,7 @@ import {
   listCampaigns,
   getDiscoverableCampaigns,
   getCampaignById,
+  getCampaignFullDetails,
   getActiveCampaignsByBrand,
   createCampaign,
   joinCampaignRequest,
@@ -21,6 +22,7 @@ router.get("/brand/:brandId", listCampaigns);
 router.get("/brand/:brandId/active", getActiveCampaignsByBrand);
 
 // Campaign details
+router.get("/:id/details", protect, getCampaignFullDetails);
 router.get("/:id", getCampaignById);
 
 // Create campaign (protected brand)

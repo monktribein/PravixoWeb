@@ -693,6 +693,13 @@ export const updateCampaign = async (req, res) => {
 
     const existingCampaign = existingRes.rows[0];
 
+    if (existingCampaign.status === "APPROVED" && req.user?.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Approved campaigns cannot be edited.",
+      });
+    }
+
     const {
       title,
       name,
@@ -854,6 +861,84 @@ export const deleteCampaign = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to delete campaign.",
+    });
+  }
+};
+
+/**
+ * GET /api/v1/campaigns/:id/details
+ * Full campaign overview + all creator responses (accepted, pending, rejected) & deliverables tracking
+ */
+export const getCampaignFullDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id || !id.trim()) {
+      return res.status(400).json({ success: false, message: "Invalid campaign ID." });
+    }
+
+    const campRes = await query("SELECT * FROM campaigns WHERE id::text = $1", [id.trim()]);
+    if (campRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Campaign not found." });
+    }
+
+    const campaign = formatCampaign(campRes.rows[0]);
+
+    const connRes = await query(
+      `
+      SELECT
+        c.*,
+        p.full_name AS creator_name,
+        p.handle AS creator_handle,
+        p.avatar_url AS creator_avatar,
+        p.category AS creator_category,
+        p.location AS creator_location
+      FROM connections c
+      LEFT JOIN profiles p ON p.id = c.creator_id
+      WHERE c.campaign_id::text = $1
+      ORDER BY c.updated_at DESC, c.created_at DESC
+      `,
+      [id.trim()]
+    );
+
+    const connections = connRes.rows.map((row) => {
+      const tracking = Array.isArray(row.deliverables_tracking)
+        ? row.deliverables_tracking
+        : typeof row.deliverables_tracking === "string"
+        ? JSON.parse(row.deliverables_tracking || "[]")
+        : [];
+      return {
+        id: row.id,
+        status: row.status || "pending",
+        initiator: row.initiator || "brand",
+        creatorId: row.creator_id,
+        creatorName: row.creator_name || "Creator",
+        creatorHandle: row.creator_handle || "",
+        creatorAvatar: row.creator_avatar || "",
+        creatorCategory: row.creator_category || "",
+        creatorLocation: row.creator_location || "",
+        agreedAmount: Number(row.agreed_amount || row.proposed_rate || 0),
+        paymentStatus: row.payment_status || "UNPAID",
+        pitch: row.pitch || "",
+        deliverablesTracking: tracking,
+        allDeliverablesCompleted: Boolean(row.all_deliverables_completed),
+        workCompletedAt: row.work_completed_at || null,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      };
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        campaign,
+        connections,
+      },
+    });
+  } catch (err) {
+    console.error("[Campaign] getCampaignFullDetails error:", err);
+    return res.status(500).json({
+      success: false,
+      message: err?.message || "Failed to fetch campaign details.",
     });
   }
 };
