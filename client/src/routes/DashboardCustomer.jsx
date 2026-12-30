@@ -1255,9 +1255,9 @@ const [submittingVerification, setSubmittingVerification] =
   };
 
   // Profile Save
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
-    if (!profile) return;
+  const handleSaveProfile = async (e, nextStep = null) => {
+    e?.preventDefault?.();
+    if (!profile) return false;
     const hasAnySocial = [instaHandle, fbHandle, liHandle, ytHandle, quoraHandle, twHandle, snapchatHandle, pinterestHandle, otherSocialLinks].some(
       (h) => String(h || "").trim().length > 0
     );
@@ -1323,8 +1323,13 @@ const [submittingVerification, setSubmittingVerification] =
         localStorage.setItem(`pravixo_profile_saved_${profile._id}`, "1");
       }
       toast.success("Brand profile updated successfully!");
+      if (nextStep !== null && typeof goToBrandStep === "function") {
+        goToBrandStep(nextStep);
+      }
+      return true;
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || "Failed to update profile");
+      return false;
     } finally {
       setSavingProfile(false);
     }
@@ -2920,7 +2925,7 @@ const [submittingVerification, setSubmittingVerification] =
                       </div>
                     </div>
 
-                    <form onSubmit={handleSaveProfile} className="space-y-4">
+                    <form onSubmit={(e) => handleSaveProfile(e, 2)} className="space-y-4">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                           <Label htmlFor="fullName">Brand Name</Label>
@@ -3310,9 +3315,9 @@ const [submittingVerification, setSubmittingVerification] =
                         <Button
                           type="submit"
                           disabled={savingProfile}
-                          className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9"
+                          className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9 cursor-pointer"
                         >
-                          {savingProfile ? "Saving Details..." : "Save Basic Details"}
+                          {savingProfile ? "Saving Details..." : "Save & Continue →"}
                         </Button>
                       </div>
                     </form>
@@ -3720,11 +3725,11 @@ const [submittingVerification, setSubmittingVerification] =
                       </p>
                       <Button
                         type="button"
-                        onClick={handleSaveProfile}
+                        onClick={(e) => handleSaveProfile(e, 3)}
                         disabled={savingProfile}
                         className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-6 font-bold text-xs h-10 w-full sm:w-auto cursor-pointer"
                       >
-                        {savingProfile ? "Saving..." : "Save Social Handles"}
+                        {savingProfile ? "Saving..." : "Save & Continue →"}
                       </Button>
                     </div>
                   </div>
@@ -3862,11 +3867,11 @@ const [submittingVerification, setSubmittingVerification] =
                         <Button
                           type="button"
                           size="sm"
-                          onClick={handleSaveProfile}
+                          onClick={(e) => handleSaveProfile(e, 1)}
                           disabled={savingProfile}
                           className="rounded-full gradient-sunset border-0 text-white text-xs font-bold px-5 h-8 cursor-pointer"
                         >
-                          {savingProfile ? "Saving..." : "Save Brand Assets"}
+                          {savingProfile ? "Saving..." : "Save & Continue →"}
                         </Button>
                       </div>
                     </div>

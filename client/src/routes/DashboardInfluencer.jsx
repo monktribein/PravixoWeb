@@ -1682,9 +1682,11 @@ const CAMPAIGNS_PER_PAGE = 6;
       }
       if (fetchProfile) fetchProfile();
       toast.success("Social presence and live feeds saved!");
+      return true;
     } catch (err) {
       console.error(err);
       toast.error(err?.response?.data?.message || err?.message || "Failed to save social presence");
+      return false;
     }
   };
 
@@ -3916,7 +3918,10 @@ const CAMPAIGNS_PER_PAGE = 6;
                           </p>
                           <Button
                             type="button"
-                            onClick={() => saveSocialPresence()}
+                            onClick={async () => {
+                              const ok = await saveSocialPresence();
+                              if (ok) goToProfileStep(3);
+                            }}
                             disabled={saving}
                             className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-6 font-bold text-xs h-10 w-full sm:w-auto cursor-pointer"
                           >
@@ -3925,7 +3930,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 <RotateCw className="h-4 w-4 animate-spin" /> Saving...
                               </span>
                             ) : (
-                              "Save Social Presence"
+                              "Save & Continue →"
                             )}
                           </Button>
                         </div>
