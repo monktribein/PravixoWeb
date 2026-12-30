@@ -18,6 +18,7 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
   Upload,
   Play,
   Film,
@@ -1600,7 +1601,21 @@ export default function Messages() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-48px)] w-full max-w-full flex-col px-2 sm:px-4 py-1 sm:py-2">
+    <div className="mx-auto flex h-[calc(100vh-68px)] w-full max-w-full flex-col px-2 sm:px-4 pt-11 pb-2 sm:pb-3">
+      <div className="mb-2 flex items-center justify-between px-1 shrink-0">
+        <Link
+          to={
+            (profile?.role || user?.role) === "brand"
+              ? "/dashboard/brand"
+              : (profile?.role || user?.role) === "admin"
+              ? "/dashboard/admin"
+              : "/dashboard/creator"
+          }
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronLeft className="h-4 w-4" /> Back to Dashboard
+        </Link>
+      </div>
 
       {/* MAIN CHAT CONTAINER */}
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[330px_1fr] xl:grid-cols-[360px_1fr]">

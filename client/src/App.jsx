@@ -87,7 +87,7 @@ function Layout() {
     <div className="flex min-h-screen flex-col">
       <SiteNavbar />
       <ProfileCompletionPrompt />
-      <PravixoAssistant />
+      {!isMessagesPage && <PravixoAssistant />}
       {/* Spacer for fixed navbar */}
       <div className="h-16 shrink-0" />
 

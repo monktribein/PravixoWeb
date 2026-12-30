@@ -3816,17 +3816,6 @@ const CAMPAIGNS_PER_PAGE = 6;
                                               {Number(currentPlat.followers).toLocaleString()} fans
                                             </span>
                                           )}
-                                          {["instagram", "youtube", "facebook", "twitter"].includes(currentPlat.id) && (
-                                            <button
-                                              type="button"
-                                              disabled={syncingPlatform === currentPlat.id}
-                                              onClick={() => handleAutoFetchFollowers(currentPlat.id, currentPlat.handle, currentPlat.setFollowers)}
-                                              className="inline-flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-0.5 text-[10px] font-bold normal-case transition-colors cursor-pointer disabled:opacity-50"
-                                            >
-                                              <RotateCw className={cn("h-2.5 w-2.5", syncingPlatform === currentPlat.id && "animate-spin")} />
-                                              {syncingPlatform === currentPlat.id ? "Fetching..." : "Auto Fetch"}
-                                            </button>
-                                          )}
                                         </div>
                                       </Label>
                                       <Input
