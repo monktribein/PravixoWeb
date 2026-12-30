@@ -99,6 +99,7 @@ export const createCampaign = async (req, res) => {
                     quantity: Math.max(1, Number(p?.quantity) || 1),
                     value: Math.max(0, Number(p?.value) || 0),
                     notes: String(p?.notes || "").trim(),
+                    returnRequired: Boolean(p?.returnRequired),
                   }))
                   .filter((p) => p.name)
               : [],

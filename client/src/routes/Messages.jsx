@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
   MessageSquare,
@@ -48,6 +48,7 @@ import {
   ArrowUpRight,
   CreditCard,
 } from "lucide-react";
+import { SharedProductsBuilder } from "../components/common/SharedProductsBuilder";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -148,6 +149,7 @@ export default function Messages() {
   const [draftRemoteDeliveryDays, setDraftRemoteDeliveryDays] = useState("");
   const [draftOnsitePostShootDays, setDraftOnsitePostShootDays] = useState("");
   const [draftDeadline, setDraftDeadline] = useState("");
+  const [draftSharedProducts, setDraftSharedProducts] = useState([]);
 
   const openDraftOfferModal = () => {
     const latestOfferMsg = [...(messages || [])]
@@ -239,6 +241,31 @@ export default function Messages() {
       // 4. Parse Deadline
       const deadlineVal = sourceText.match(/Deadline:\s*([^\n]+)/i)?.[1]?.trim() || "";
       setDraftDeadline(deadlineVal);
+
+      // 5. Parse Products to Share
+      const prodLine = sourceText.match(/Products to Share:\s*([^\n]+)/i)?.[1]?.trim() || "";
+      if (prodLine) {
+        const parsedProds = prodLine.split(/,\s*(?=[^)]*(?:\(|$))/).map((entry) => {
+          const m = entry.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
+          const name = (m?.[1] || entry).trim();
+          const meta = m?.[2] || "";
+          const qtyMatch = meta.match(/Qty:\s*(\d+)/i);
+          const valMatch = meta.match(/₹([\d,]+)/i);
+          const returnRequired = /return after shoot/i.test(meta);
+          const cleanMeta = meta.replace(/\|\s*Return after shoot/i, "").trim();
+          const notesMatch = cleanMeta.match(/-\s*(.+)$/);
+          return {
+            name,
+            quantity: qtyMatch ? Number(qtyMatch[1]) : 1,
+            value: valMatch ? valMatch[1].replace(/,/g, "") : "",
+            notes: notesMatch ? notesMatch[1].trim() : "",
+            returnRequired,
+          };
+        }).filter((p) => p.name);
+        setDraftSharedProducts(parsedProds);
+      } else {
+        setDraftSharedProducts([]);
+      }
     }
 
     setDraftOfferModalOpen(true);
@@ -4449,7 +4476,7 @@ export default function Messages() {
 
       {/* Draft Offer Modal (Private Campaign Style for Brand & Creator) */}
       <Dialog open={draftOfferModalOpen} onOpenChange={setDraftOfferModalOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl">
+        <DialogContent className="w-[95vw] sm:max-w-3xl lg:max-w-4xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-7">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold">Draft Offer</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -4504,9 +4531,25 @@ export default function Messages() {
                 return /day/i.test(v) ? v : `${v} ${suffix}`;
               };
 
+              const validDraftProducts = (draftSharedProducts || []).filter((p) => String(p?.name || "").trim());
+              const draftProductsLine =
+                validDraftProducts.length > 0
+                  ? `Products to Share: ${validDraftProducts
+                      .map(
+                        (p) =>
+                          `${p.name.trim()} (Qty: ${p.quantity || 1}${
+                            Number(p.value) > 0 ? `, ₹${Number(p.value).toLocaleString()}` : ""
+                          }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""}${
+                            p.returnRequired ? " | Return after shoot" : ""
+                          })`
+                      )
+                      .join(", ")}`
+                  : null;
+
               const offerSummary = [
                 `Offer Drafted`,
                 `Deliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}`,
+                draftProductsLine,
                 modeLine,
                 draftWorkMode === "remote" && draftRemoteDeliveryDays.trim()
                   ? `Days After Product Delivery: ${formatDaysText(draftRemoteDeliveryDays, "days after delivery")}`
@@ -4667,6 +4710,11 @@ export default function Messages() {
                 />
               </div>
             </div>
+
+            <SharedProductsBuilder
+              products={draftSharedProducts}
+              onChange={setDraftSharedProducts}
+            />
 
             {/* Collaboration Mode: Remote vs Onsite */}
             <div>

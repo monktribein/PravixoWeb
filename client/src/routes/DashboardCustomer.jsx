@@ -1550,7 +1550,9 @@ const [submittingVerification, setSubmittingVerification] =
                 (p) =>
                   `${p.name.trim()} (Qty: ${p.quantity || 1}${
                     Number(p.value) > 0 ? `, ₹${Number(p.value).toLocaleString()}` : ""
-                  }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""})`
+                  }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""}${
+                    p.returnRequired ? " | Return after shoot" : ""
+                  })`
               )
               .join(", ")}`
           : null;
@@ -5433,7 +5435,7 @@ const [submittingVerification, setSubmittingVerification] =
 
       {/* CAMPAIGN DIALOG (CREATE/EDIT) */}
       <Dialog open={isCampaignModalOpen} onOpenChange={setIsCampaignModalOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-xl max-h-[90vh] overflow-hidden rounded-3xl border border-border bg-card p-4 sm:p-6 flex flex-col">
+        <DialogContent className="w-[95vw] sm:max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-8 flex flex-col">
           <DialogHeader>
             <DialogTitle className="font-display text-lg sm:text-xl font-bold">
               {editingCampaign ? "Edit Campaign" : "Create New Campaign"}
@@ -7499,6 +7501,33 @@ const [submittingVerification, setSubmittingVerification] =
                         </span>
                       </div>
                     </div>
+                    {Array.isArray(campObj?.deliverables?.products) && campObj.deliverables.products.length > 0 && (
+                      <div className="pt-2 border-t border-border/40 space-y-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                          Products to Share ({campObj.deliverables.products.length})
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {campObj.deliverables.products.map((prod, pIdx) => (
+                            <span
+                              key={pIdx}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1 text-[11px] font-medium"
+                            >
+                              <strong>{prod.name}</strong>
+                              <span className="text-muted-foreground">
+                                • Qty: {prod.quantity || 1}
+                                {Number(prod.value) > 0 ? ` • ₹${Number(prod.value).toLocaleString()}` : ""}
+                                {prod.notes ? ` • ${prod.notes}` : ""}
+                              </span>
+                              {prod.returnRequired && (
+                                <Badge variant="outline" className="text-[9px] text-[#BC1224] dark:text-[#E89609] border-[#BC1224]/30 dark:border-[#E89609]/30">
+                                  Return After Shoot
+                                </Badge>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Status Counters */}

@@ -1636,7 +1636,9 @@ export default function InfluencerDetails() {
                 (p) =>
                   `${p.name.trim()} (Qty: ${p.quantity || 1}${
                     Number(p.value) > 0 ? `, ₹${Number(p.value).toLocaleString()}` : ""
-                  }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""})`
+                  }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""}${
+                    p.returnRequired ? " | Return after shoot" : ""
+                  })`
               )
               .join(", ")}`
           : "";
@@ -3303,7 +3305,7 @@ export default function InfluencerDetails() {
         }
       >
 
-        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl">
+        <DialogContent className="w-[95vw] sm:max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-8">
 
           <DialogHeader>
 

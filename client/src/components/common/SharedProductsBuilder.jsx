@@ -11,7 +11,7 @@ export function SharedProductsBuilder({ products = [], onChange }) {
   const addProduct = () => {
     onChange([
       ...products,
-      { name: "", quantity: 1, value: "", notes: "" },
+      { name: "", quantity: 1, value: "", notes: "", returnRequired: false },
     ]);
   };
 
@@ -103,6 +103,17 @@ export function SharedProductsBuilder({ products = [], onChange }) {
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
+              </div>
+              <div className="sm:col-span-12 pt-1 border-t border-border/40">
+                <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-foreground select-none">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(prod.returnRequired)}
+                    onChange={(e) => updateProduct(idx, "returnRequired", e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-border accent-[#BC1224] dark:accent-[#E89609] cursor-pointer"
+                  />
+                  <span>Product must be returned back to brand after shoot (Paid collaboration)</span>
+                </label>
               </div>
             </div>
           ))}
