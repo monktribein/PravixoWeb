@@ -23,9 +23,10 @@ export default function ProfileCompletionPrompt() {
   const isProfileIncomplete = Boolean(
     profile &&
       isCreatorOrBrand &&
-      (!String(profile.bio || "").trim() ||
-        !String(profile.category || "").trim() ||
-        !String(profile.location || "").trim())
+      !String(profile.bio || "").trim() &&
+      !String(profile.category || "").trim() &&
+      !String(profile.location || "").trim() &&
+      !String(profile.phone || "").trim()
   );
 
   useEffect(() => {

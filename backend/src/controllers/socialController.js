@@ -880,11 +880,8 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
             signal: AbortSignal.timeout(8000),
           }
         );
-        if (apiRes.status === 404) {
-          return { exists: false, reason: `Instagram account @${username} does not exist.` };
-        }
         if (apiRes.ok) {
-          const json = await apiRes.json();
+          const json = await apiRes.json().catch(() => null);
           const userObj = json?.data?.user;
           if (userObj && userObj.username) {
             const count = userObj.edge_followed_by?.count;
@@ -914,7 +911,10 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
             const parsed = parseCompactCount(m[1]);
             return { exists: true, followers: parsed >= 0 ? parsed : null };
           }
-          if (new RegExp(`@${username}\\b`, "i").test(html) && /Instagram photos and videos/i.test(html)) {
+          if (
+            (new RegExp(`(?:@|&#064;)${username}\\b`, "i").test(html)) &&
+            /Instagram photos and videos/i.test(html)
+          ) {
             return { exists: true, followers: null };
           }
         }
