@@ -1550,30 +1550,33 @@ const CAMPAIGNS_PER_PAGE = 6;
   };
 
   const saveProfileDetails = async () => {
-    if (!profile || !hasValidMongoProfileId) return;
+    if (!profile || !hasValidMongoProfileId) return false;
 
-    const missing = getMissingProfileDetails();
-    if (!category.trim()) missing.push("category");
-    if (!location.trim()) missing.push("location");
-    if (!Number(startingPrice) && !isBarterAllowed) missing.push("starting price or barter option");
-    if (missing.length) {
-      toast.error(`Please complete your ${missing.join(", ")}.`);
-      return;
+    if (!fullName.trim()) {
+      toast.error("Please enter your display name.");
+      return false;
+    }
+    const cleanPhone = phone.replace(/\D/g, "");
+    if (cleanPhone && cleanPhone.length !== 10) {
+      toast.error("Please enter a valid 10-digit phone number.");
+      return false;
     }
 
     setSaving(true);
     try {
+      const cleanHandleVal = handle.trim().replace(/^@+/, "");
       const res = await updateProfile({
         id: mongoProfileId,
         fullName: fullName.trim(),
-        handle: `@${handle.trim().replace(/^@+/, "")}`,
+        handle: cleanHandleVal ? `@${cleanHandleVal}` : "",
         gender: gender,
         age: age ? Number(age) : null,
-        phone: phone.trim(),
+        phone: cleanPhone,
         bio: bio.trim(),
         category: category,
         location: location,
         fullAddress: fullAddress.trim(),
+        openToTravel: openToTravel,
         startingPrice: startingPrice || 0,
         isBarterAllowed: isBarterAllowed,
       });
@@ -1585,9 +1588,11 @@ const CAMPAIGNS_PER_PAGE = 6;
         localStorage.setItem(`pravixo_profile_saved_${mongoProfileId}`, "1");
       }
       toast.success("Profile details saved successfully!");
+      return true;
     } catch (err) {
       console.error(err);
       toast.error(err?.response?.data?.message || err?.message || "Failed to save profile details");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -3292,8 +3297,8 @@ const CAMPAIGNS_PER_PAGE = 6;
                         <div className="mt-4 flex justify-end gap-2">
                           <Button
                             onClick={async () => {
-                              await saveProfileDetails();
-                              goToProfileStep(5);
+                              const ok = await saveProfileDetails();
+                              if (ok) goToProfileStep(5);
                             }}
                             disabled={saving}
                             className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9"
@@ -3423,8 +3428,8 @@ const CAMPAIGNS_PER_PAGE = 6;
                       <div className="flex justify-end gap-2 pt-2">
                         <Button
                           onClick={async () => {
-                            await saveProfileDetails();
-                            goToProfileStep(2);
+                            const ok = await saveProfileDetails();
+                            if (ok) goToProfileStep(2);
                           }}
                           disabled={saving}
                           className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9 cursor-pointer"

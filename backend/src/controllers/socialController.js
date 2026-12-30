@@ -925,9 +925,10 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
         return { exists: false, reason: `Instagram account @${username} does not exist.` };
       }
 
-      // Cloud server IPs are often rate-limited / shown a login wall by Instagram without 404;
-      // allow valid-format handles to connect rather than blocking real creators.
-      return { exists: true, followers: null, blockedByPlatform: true };
+      return {
+        exists: false,
+        reason: `Could not verify Instagram account @${username}. Instagram blocked the automated check from the server — please use OAuth Connect to verify, or save your handle via "Save Social Presence".`,
+      };
     }
 
     if (plat === "youtube") {
