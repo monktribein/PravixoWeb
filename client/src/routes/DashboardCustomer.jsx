@@ -3921,18 +3921,6 @@ const [submittingVerification, setSubmittingVerification] =
                           ))}
                         </div>
                       )}
-
-                      <div className="flex justify-end">
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={(e) => handleSaveProfile(e, 1)}
-                          disabled={savingProfile}
-                          className="rounded-full gradient-sunset border-0 text-white text-xs font-bold px-5 h-8 cursor-pointer"
-                        >
-                          {savingProfile ? "Saving..." : "Save & Continue →"}
-                        </Button>
-                      </div>
                     </div>
                     {/* Format Tabs, View Switcher & Action Buttons */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -4057,7 +4045,7 @@ const [submittingVerification, setSubmittingVerification] =
                         const isReel = item.type === "reel";
                         const isStory = item.type === "story";
                         const isVideo = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(imageSrc || "");
-                        const likes = Array.isArray(item.likesBy) ? item.likesBy.length : 0;
+                        const likes = Array.isArray(item.likedByUsers) ? item.likedByUsers.length : 0;
                         const comments = item.commentsCount || (item.comments?.length || 0);
                         const views = item.viewsCount || (isReel ? 1200 : 0);
 
@@ -4210,6 +4198,17 @@ const [submittingVerification, setSubmittingVerification] =
                         </div>
                       );
                     })()}
+
+                    <div className="mt-5 pt-4 border-t border-border/50 flex justify-end">
+                      <Button
+                        type="button"
+                        onClick={(e) => handleSaveProfile(e, 1)}
+                        disabled={savingProfile}
+                        className="rounded-full gradient-sunset border-0 text-white text-xs font-bold px-6 h-9 cursor-pointer shadow-glow"
+                      >
+                        {savingProfile ? "Saving..." : "Save & Continue →"}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
