@@ -45,29 +45,9 @@ export const toggleFollow = async (req, res) => {
       });
     }
 
-    // Role check: Only Brand can follow Creator and Creator can follow Brand
-    const [followerProfileRes, targetProfileRes] = await Promise.all([
-      query(`SELECT role, full_name FROM profiles WHERE id = $1`, [resolvedFollowerId]),
-      query(`SELECT role FROM profiles WHERE id = $1`, [resolvedTargetId]),
-    ]);
-
+    // Fetch follower name for notification (any user can follow any other user except themselves)
+    const followerProfileRes = await query(`SELECT role, full_name FROM profiles WHERE id = $1`, [resolvedFollowerId]);
     const followerProfile = followerProfileRes.rows[0];
-    const targetProfile = targetProfileRes.rows[0];
-
-    if (followerProfile && targetProfile) {
-      if (followerProfile.role === "creator" && targetProfile.role === "creator") {
-        return res.status(400).json({
-          success: false,
-          message: "A creator cannot follow another creator. Creators can only follow Brands.",
-        });
-      }
-      if (followerProfile.role === "brand" && targetProfile.role === "brand") {
-        return res.status(400).json({
-          success: false,
-          message: "A brand cannot follow another brand. Brands can only follow Creators.",
-        });
-      }
-    }
 
     const newFollowRes = await query(
       `INSERT INTO follows (follower_id, following_id) VALUES ($1, $2) RETURNING *;`,

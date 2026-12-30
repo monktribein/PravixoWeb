@@ -2262,13 +2262,13 @@ export default function InfluencerDetails() {
                 <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </Button>
 
-              {/* FOLLOW BUTTON (Only shown across roles: Brand to Creator or Creator to Brand, or Guest) */}
+              {/* FOLLOW BUTTON (Shown for any other user's profile, hidden only on own profile) */}
               {(() => {
-                const myRole = myProfile?.role;
-                const targetRole = inf.role || (isBrand ? "brand" : "creator");
-                const isSameRole = myRole && targetRole && myRole === targetRole;
+                const isOwnProfile = Boolean(
+                  myProfile?._id && String(myProfile._id) === String(inf.id || inf._id)
+                );
 
-                if (isSameRole) return null;
+                if (isOwnProfile) return null;
 
                 return (
                   <Button
