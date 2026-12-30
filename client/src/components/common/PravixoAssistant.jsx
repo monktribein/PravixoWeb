@@ -673,7 +673,7 @@ export function PravixoAssistant() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         aria-label="Open Pravixo Assistant"
-        className="fixed bottom-6 right-[5.25rem] z-50 h-11 sm:h-12 px-3.5 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] shadow-lg flex items-center gap-2 cursor-pointer border border-white/15"
+        className="fixed bottom-6 right-6 z-50 h-11 sm:h-12 px-3.5 rounded-full bg-[#BC1224] hover:bg-[#9E0F1E] dark:bg-[#E89609] dark:hover:bg-[#D18406] text-white dark:text-[#111111] shadow-lg flex items-center gap-2 cursor-pointer border border-white/15"
       >
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white overflow-hidden shrink-0">
           <img src={pLogoImg} alt="" className="h-4 w-4 object-contain" />

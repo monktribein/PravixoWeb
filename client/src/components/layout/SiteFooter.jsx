@@ -34,10 +34,10 @@ export function SiteFooter() {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
           {/* Brand Column (with Bauhaus spotlight offset on desktop) */}
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.15 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-xs shrink-0 lg:pl-36"
           >
             <Link to="/" className="inline-flex items-center group">
@@ -101,10 +101,10 @@ export function SiteFooter() {
           <div className="grid flex-1 grid-cols-2 gap-8 sm:grid-cols-4 md:gap-8 lg:gap-10 lg:border-l lg:border-[#111111]/25 dark:lg:border-white/15 lg:pl-10 text-left">
             {/* Platform */}
             <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.15 }}
-              transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.45, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="inline-block mb-4">
                 <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
@@ -147,10 +147,10 @@ export function SiteFooter() {
 
             {/* Discover */}
             <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.15 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="inline-block mb-4">
                 <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
@@ -193,10 +193,10 @@ export function SiteFooter() {
 
             {/* Company */}
             <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.15 }}
-              transition={{ duration: 0.55, delay: 0.19, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.45, delay: 0.19, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="inline-block mb-4">
                 <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">
@@ -239,10 +239,10 @@ export function SiteFooter() {
 
             {/* Support */}
             <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.15 }}
-              transition={{ duration: 0.55, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.45, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="inline-block mb-4">
                 <h3 className="font-display text-xs font-extrabold tracking-[0.14em] uppercase text-[#111111] dark:text-white">

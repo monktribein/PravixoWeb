@@ -59,7 +59,7 @@ export function ScrollToTopButton() {
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.95 }}
           aria-label="Scroll to top"
-          className="fixed bottom-6 right-6 z-50 flex items-center justify-center p-1.5 rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 select-none group"
+          className="fixed bottom-[5.25rem] right-6 z-50 flex items-center justify-center p-1.5 rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 select-none group"
         >
           {/* Outer subtle ring in Brand Crimson */}
           <div className="absolute inset-0 rounded-full bg-[#BC1224]/10 dark:bg-[#BC1224]/20 border border-[#BC1224]/25 transition-colors duration-300 pointer-events-none" />

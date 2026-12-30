@@ -13,6 +13,7 @@ import {
   Clock,
   Trash2,
   ShieldCheck,
+  ChevronLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 import api from "../lib/api";
@@ -314,6 +315,20 @@ export default function Connections() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mb-3">
+        <Link
+          to={
+            (profile?.role || user?.role) === "brand"
+              ? "/dashboard/brand"
+              : (profile?.role || user?.role) === "admin"
+              ? "/dashboard/admin"
+              : "/dashboard/creator"
+          }
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronLeft className="h-4 w-4" /> Back to Dashboard
+        </Link>
+      </div>
       {/* HEADER */}
 
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
