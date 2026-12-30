@@ -891,21 +891,32 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
         }
       } catch {}
 
-      try {
-        const res = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
-          headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-            "Accept-Language": "en-US,en;q=0.9",
-          },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (res.status === 404) {
-          explicitlyNotFound = true;
-        } else if (res.ok) {
-          const html = await res.text();
-          if (/Page Not Found|Sorry, this page isn&#39;t available|Sorry, this page isn't available/i.test(html)) {
+      const igUserAgents = [
+        "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+        "Twitterbot/1.0",
+        "WhatsApp/2.23.20.0",
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      ];
+
+      for (const ua of igUserAgents) {
+        try {
+          const res = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+            headers: {
+              "User-Agent": ua,
+              "Accept-Language": "en-US,en;q=0.9",
+            },
+            signal: AbortSignal.timeout(7000),
+          });
+          if (res.status === 404) {
             explicitlyNotFound = true;
-          } else {
+            break;
+          }
+          if (res.ok) {
+            const html = await res.text();
+            if (/Page Not Found|Sorry, this page isn&#39;t available|Sorry, this page isn't available/i.test(html)) {
+              explicitlyNotFound = true;
+              break;
+            }
             const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+Followers/i);
             if (m && m[1]) {
               const parsed = parseCompactCount(m[1]);
@@ -913,13 +924,37 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
             }
             if (
               new RegExp(`(?:@|&#064;)${username}\\b`, "i").test(html) &&
-              /Instagram photos and videos/i.test(html)
+              /Instagram (?:photos and videos|profile)/i.test(html)
             ) {
               return { exists: true, followers: null };
             }
           }
-        }
-      } catch {}
+        } catch {}
+      }
+
+      if (!explicitlyNotFound) {
+        try {
+          const embedRes = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/embed/`, {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+              "Accept-Language": "en-US,en;q=0.9",
+            },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (embedRes.ok) {
+            const embedHtml = await embedRes.text();
+            if (/EmbedIsBroken|link may be broken|Page Not Found|Sorry, this page isn't available/i.test(embedHtml)) {
+              explicitlyNotFound = true;
+            } else if (/followers_count|edge_followed_by|followers|EmbeddedMedia/i.test(embedHtml)) {
+              const fm =
+                embedHtml.match(/"(?:edge_followed_by|followers_count|follower_count)"\s*:\s*\{?\s*(?:"count"\s*:\s*)?(\d+)/i) ||
+                embedHtml.match(/([0-9][0-9.,]*\s*[KMB]?)\s+followers/i);
+              const parsed = fm && fm[1] ? parseCompactCount(fm[1]) : null;
+              return { exists: true, followers: parsed !== null && parsed >= 0 ? parsed : null };
+            }
+          }
+        } catch {}
+      }
 
       if (explicitlyNotFound) {
         return { exists: false, reason: `Instagram account @${username} does not exist.` };
@@ -927,7 +962,7 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
 
       return {
         exists: false,
-        reason: `Could not verify Instagram account @${username}. Instagram blocked the automated check from the server — please use OAuth Connect to verify, or save your handle via "Save Social Presence".`,
+        reason: `Could not verify Instagram account @${username} right now. Please check the username is public and try again, or save it via "Save Social Presence".`,
       };
     }
 
