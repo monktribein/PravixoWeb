@@ -2237,18 +2237,6 @@ export default function InfluencerDetails() {
                 </Button>
               )}
 
-              <div className="hidden md:flex items-center gap-1.5 mr-1">
-                {statCards.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="flex items-center gap-1 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px]"
-                  >
-                    <span className="font-bold text-foreground">{stat.value}</span>
-                    <span className="text-muted-foreground">{stat.label.replace("Est. ", "").replace("Total ", "")}</span>
-                  </div>
-                ))}
-              </div>
-
               {inf.role !== "brand" && inf.handle && (
                 <Link to={`/c/${inf.handle.replace("@", "")}`} target="_blank" rel="noopener noreferrer" className="shrink-0">
                   <Button
@@ -2281,52 +2269,21 @@ export default function InfluencerDetails() {
 
                 if (isSameRole) return null;
 
-                const highestSocialFollowers = Math.max(
-                  Number(inf.instagramFollowers || 0),
-                  Number(inf.youtubeFollowers || 0),
-                  Number(inf.facebookFollowers || 0),
-                  Number(inf.linkedinFollowers || 0),
-                  Number(inf.twitterFollowers || 0),
-                  Number(inf.quoraFollowers || 0),
-                  Number(inf.socialLinks?.snapchatFollowers || 0),
-                  Number(inf.socialLinks?.pinterestFollowers || 0),
-                  0
-                );
                 return (
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="flex items-center gap-4 pr-1">
-                      <div className="leading-tight text-left">
-                        <div className="font-display text-sm sm:text-base font-bold text-foreground">
-                          {followFollowersCount || 0}
-                        </div>
-                        <div className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">
-                          Pravixo followers
-                        </div>
-                      </div>
-                      <div className="leading-tight text-left">
-                        <div className="font-display text-sm sm:text-base font-bold text-foreground">
-                          {formatFollowers(highestSocialFollowers)}
-                        </div>
-                        <div className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">
-                          Social followers
-                        </div>
-                      </div>
-                    </div>
-                    <Button
-                      variant={isFollowing ? "outline" : "default"}
-                      size="sm"
-                      onClick={handleToggleFollow}
-                      disabled={followingLoading}
-                      className={`rounded-full px-3 sm:px-4 h-8 sm:h-9 flex items-center gap-1 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap ${
-                        isFollowing
-                          ? "border-primary/50 text-primary hover:bg-primary/10"
-                          : "gradient-sunset border-0 text-white shadow-glow"
-                      }`}
-                    >
-                      <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      <span>{isFollowing ? "Following" : "Follow"}</span>
-                    </Button>
-                  </div>
+                  <Button
+                    variant={isFollowing ? "outline" : "default"}
+                    size="sm"
+                    onClick={handleToggleFollow}
+                    disabled={followingLoading}
+                    className={`rounded-full px-3 sm:px-4 h-8 sm:h-9 flex items-center gap-1 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap ${
+                      isFollowing
+                        ? "border-primary/50 text-primary hover:bg-primary/10"
+                        : "gradient-sunset border-0 text-white shadow-glow"
+                    }`}
+                  >
+                    <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span>{isFollowing ? "Following" : "Follow"}</span>
+                  </Button>
                 );
               })()}
 
@@ -2481,6 +2438,47 @@ export default function InfluencerDetails() {
 
               </div>
             )}
+
+            {/* CLEAN PROFILE STATS STRIP (Pravixo Followers, Social Followers, Avg Views, Avg Reach, Portfolio) */}
+            {(() => {
+              const highestSocial = Math.max(
+                Number(inf.instagramFollowers || 0),
+                Number(inf.youtubeFollowers || 0),
+                Number(inf.facebookFollowers || 0),
+                Number(inf.linkedinFollowers || 0),
+                Number(inf.twitterFollowers || 0),
+                Number(inf.quoraFollowers || 0),
+                Number(inf.socialLinks?.snapchatFollowers || 0),
+                Number(inf.socialLinks?.pinterestFollowers || 0),
+                0
+              );
+              const pmValues = Object.values(inf.socialLinks?.platformMetrics || {});
+              const avgViews = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgViews || 0)), 0);
+              const avgReach = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgReach || 0)), 0);
+              const items = [
+                { label: "Pravixo followers", value: String(followFollowersCount || 0) },
+                { label: "Social followers", value: formatFollowers(highestSocial) },
+                { label: "Avg views", value: avgViews > 0 ? formatFollowers(avgViews) : "—" },
+                { label: "Avg reach", value: avgReach > 0 ? formatFollowers(avgReach) : "—" },
+                { label: "Posts & Media", value: String(portfolio?.length || 0) },
+              ];
+              return (
+                <div className="rounded-2xl border border-border/70 bg-card/80 shadow-xs overflow-hidden">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                    {items.map((item) => (
+                      <div key={item.label} className="px-4 py-3.5 text-center">
+                        <div className="font-display text-lg sm:text-xl font-bold text-foreground leading-tight">
+                          {item.value}
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+                          {item.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* CONNECTED CHANNELS ROW (For both Creator & Brand profiles) */}
             {socialCards.length > 0 && (
