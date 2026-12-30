@@ -300,6 +300,14 @@ export function DashboardInfluencer() {
   const navigate = useNavigate();
   const { profile, user, loading, updateProfile: updateLocalProfile, fetchProfile } = useAuth();
 
+  useEffect(() => {
+    if (loading) return;
+    const activeRole = profile?.role || user?.role;
+    if (activeRole === "brand") {
+      navigate("/dashboard/brand", { replace: true });
+    }
+  }, [loading, profile?.role, user?.role, navigate]);
+
   const fileRef = useRef(null);
   const avatarFileRef = useRef(null);
   const coverFileRef = useRef(null);
