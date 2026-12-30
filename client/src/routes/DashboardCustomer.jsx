@@ -1892,8 +1892,8 @@ const [submittingVerification, setSubmittingVerification] =
         filePreview: null,
         caption: "",
         brandTag: "",
-        likesCount: 120,
-        viewsCount: 1500,
+        likesCount: 0,
+        viewsCount: 0,
       });
     } catch (err) {
       console.error("Create portfolio item error:", err);
@@ -4057,7 +4057,7 @@ const [submittingVerification, setSubmittingVerification] =
                         const isReel = item.type === "reel";
                         const isStory = item.type === "story";
                         const isVideo = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(imageSrc || "");
-                        const likes = item.likesCount || 0;
+                        const likes = Array.isArray(item.likesBy) ? item.likesBy.length : 0;
                         const comments = item.commentsCount || (item.comments?.length || 0);
                         const views = item.viewsCount || (isReel ? 1200 : 0);
 
@@ -8919,7 +8919,7 @@ const [submittingVerification, setSubmittingVerification] =
                 </div>
 
                 <p className="text-xs font-bold text-foreground">
-                  {(Number(selectedPortfolioPost.likesCount) || 0).toLocaleString()} likes
+                  {Array.isArray(selectedPortfolioPost.likesBy) ? selectedPortfolioPost.likesBy.length : 0} likes
                 </p>
 
                 {/* Add Comment Input */}

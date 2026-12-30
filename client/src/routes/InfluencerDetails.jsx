@@ -2634,7 +2634,7 @@ export default function InfluencerDetails() {
                         const isReel = item.type === "reel";
                         const isStory = item.type === "story";
                         const isVideo = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(imageSrc || "");
-                        const likes = item.likesCount || 0;
+                        const likes = Array.isArray(item.likesBy) ? item.likesBy.length : 0;
                         const comments = item.commentsCount || (item.comments?.length || 0);
                         const views = item.viewsCount || (isReel ? 1200 : 0);
 
@@ -4112,7 +4112,7 @@ export default function InfluencerDetails() {
                     const isReel = item.type === "reel";
                     const isStory = item.type === "story";
                     const isVideo = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(imageSrc || "");
-                    const likes = item.likesCount || 0;
+                    const likes = Array.isArray(item.likesBy) ? item.likesBy.length : 0;
                     const comments = item.commentsCount || (item.comments?.length || 0);
                     const views = item.viewsCount || (isReel ? 1200 : 0);
 
