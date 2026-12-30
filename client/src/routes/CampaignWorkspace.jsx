@@ -1190,7 +1190,7 @@ export default function CampaignWorkspace() {
                             </div>
                             <p className="text-muted-foreground">{pl.handle}</p>
                             <p>Followers: <strong>{pl.followers !== null ? Number(pl.followers).toLocaleString() : "Not provided"}</strong></p>
-                            <p>Avg Views: <strong>{pl.avgViews !== null ? Number(pl.avgViews).toLocaleString() : "Not provided"}</strong></p>
+                            <p>Avg Likes: <strong>{pl.avgViews !== null ? Number(pl.avgViews).toLocaleString() : "Not provided"}</strong></p>
                             <p>Engagement: <strong>{pl.engagementRate !== null ? `${pl.engagementRate}%` : "Not provided"}</strong></p>
                           </div>
                         ))}

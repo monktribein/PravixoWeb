@@ -2486,7 +2486,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                   <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
                     <Eye className="w-3.5 h-3.5 text-amber-500" />
                     <span>{fmt(avgViews)}</span>
-                    <span className="text-muted-foreground font-normal">Avg Views</span>
+                    <span className="text-muted-foreground font-normal">Avg Likes</span>
                   </div>
                   <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
                     <TrendingUp className="w-3.5 h-3.5 text-sky-500" />
@@ -3492,20 +3492,15 @@ const CAMPAIGNS_PER_PAGE = 6;
                         </p>
                       </div>
                       <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                        {status !== "verified" ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={submitVerificationRequest}
-                            className="rounded-full gradient-sunset text-white text-xs font-bold shadow-glow border-0 flex items-center gap-1 cursor-pointer h-8 px-3.5"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5" /> Request Verification
-                          </Button>
-                        ) : (
+                        {status === "verified" ? (
                           <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
                             <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Account
                           </Badge>
-                        )}
+                        ) : profile?.verificationStatus === "pending" ? (
+                          <Badge className="rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
+                            <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Under Verification
+                          </Badge>
+                        ) : null}
                       </div>
                     </button>
 
@@ -3567,10 +3562,19 @@ const CAMPAIGNS_PER_PAGE = 6;
                             </div>
                           </div>
 
-                          <div className="md:col-span-2 flex justify-end">
+                          <div className="md:col-span-2 flex flex-wrap items-center justify-end gap-3">
                             <Button onClick={handleVerificationSubmit} disabled={submittingVerification || (!aadharFile && !panFile)} className="rounded-full bg-primary text-primary-foreground px-6 font-semibold">
                               {submittingVerification ? "Uploading..." : "Save Documents"}
                             </Button>
+                            {status !== "verified" && (
+                              <Button
+                                type="button"
+                                onClick={submitVerificationRequest}
+                                className="rounded-full gradient-sunset text-white font-bold shadow-glow border-0 flex items-center gap-1.5 cursor-pointer px-6"
+                              >
+                                <ShieldCheck className="h-4 w-4" /> Request Verification
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -3877,7 +3881,7 @@ const CAMPAIGNS_PER_PAGE = 6;
 
                                     <div className="space-y-1.5">
                                       <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                        Average Views
+                                        Average Likes
                                       </Label>
                                       <Input
                                         type="number"

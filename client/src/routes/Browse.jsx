@@ -1188,7 +1188,7 @@ export default function Browse() {
                             <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
                               {item.avgViews > 0 && (
                                 <span>
-                                  <strong className="text-foreground">{formatFollowers(item.avgViews)}</strong> avg views
+                                  <strong className="text-foreground">{formatFollowers(item.avgViews)}</strong> avg likes
                                 </span>
                               )}
                               {item.avgReach > 0 && (

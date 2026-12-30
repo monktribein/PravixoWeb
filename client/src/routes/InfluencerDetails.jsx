@@ -2452,7 +2452,7 @@ export default function InfluencerDetails() {
               </div>
             )}
 
-            {/* CLEAN PROFILE STATS STRIP (Pravixo Followers, Social Followers, Avg Views, Avg Reach, Portfolio) */}
+            {/* CLEAN PROFILE STATS STRIP (Pravixo Followers, Social Followers, Avg Likes, Avg Reach, Portfolio) */}
             {(() => {
               const highestSocial = Math.max(
                 Number(inf.instagramFollowers || 0),
@@ -2471,7 +2471,7 @@ export default function InfluencerDetails() {
               const items = [
                 { label: "Pravixo followers", value: String(followFollowersCount || 0) },
                 { label: "Social followers", value: formatFollowers(highestSocial) },
-                { label: "Avg views", value: avgViews > 0 ? formatFollowers(avgViews) : "—" },
+                { label: "Avg likes", value: avgViews > 0 ? formatFollowers(avgViews) : "—" },
                 { label: "Avg reach", value: avgReach > 0 ? formatFollowers(avgReach) : "—" },
                 { label: "Posts & Media", value: String(portfolio?.length || 0) },
               ];

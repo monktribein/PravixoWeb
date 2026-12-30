@@ -894,7 +894,7 @@ export default function CreatorMediaKit() {
           <div className="p-5 rounded-2xl bg-card border border-border relative overflow-hidden group hover:border-purple-500/40 shadow-sm transition-all">
             <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all" />
             <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Avg Views / Reel</span>
+              <span className="text-xs font-semibold uppercase tracking-wider">Avg Likes / Post</span>
               <Eye className="w-4 h-4 text-purple-500" />
             </div>
             <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-300 font-display">

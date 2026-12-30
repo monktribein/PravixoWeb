@@ -2112,7 +2112,7 @@ const [submittingVerification, setSubmittingVerification] =
         : String(n || 0);
     return [
       { label: "Social Followers", value: fmt(highestSocial) },
-      ...(avgViews > 0 ? [{ label: "Avg Views", value: fmt(avgViews) }] : []),
+      ...(avgViews > 0 ? [{ label: "Avg Likes", value: fmt(avgViews) }] : []),
       ...(avgReach > 0 ? [{ label: "Avg Reach", value: fmt(avgReach) }] : []),
       { label: "Campaigns Posted", value: totalCamps.toString() },
       { label: "Creators Hired", value: hiredCount.toString() },
@@ -3678,7 +3678,7 @@ const [submittingVerification, setSubmittingVerification] =
 
                                 <div className="space-y-1.5">
                                   <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                    Average Views
+                                    Average Likes
                                   </Label>
                                   <Input
                                     type="number"
