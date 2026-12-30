@@ -135,22 +135,24 @@ export const sendRequest = async (req, res) => {
       await query("DELETE FROM connections WHERE id = $1", [existingRes.rows[0].id]);
     }
 
+    const actualSender = senderId ? await findProfile(senderId) : brandProfile;
+    const isBrandSender =
+      String(actualSender?.id || brandProfile.id) === String(brandProfile.id);
+    const senderProfileId = actualSender?.id || brandProfile.id;
+
     // Insert new connection
     const insertRes = await query(
       `INSERT INTO connections (
          creator_id, brand_id, campaign_id, pitch, status, 
-         creator_notification_seen, created_at, updated_at
-       ) VALUES ($1, $2, $3, $4, 'pending', false, NOW(), NOW())
+         proposed_by, creator_notification_seen, created_at, updated_at
+       ) VALUES ($1, $2, $3, $4, 'pending', $5, false, NOW(), NOW())
        RETURNING *`,
-      [creatorProfile.id, brandProfile.id, validCampaignId, pitch]
+      [creatorProfile.id, brandProfile.id, validCampaignId, pitch, senderProfileId]
     );
 
     const connection = formatConnection(insertRes.rows[0]);
 
     // Notify the recipient (Creator or Brand) in the Notification Bell
-    const actualSender = senderId ? await findProfile(senderId) : brandProfile;
-    const isBrandSender =
-      String(actualSender?.id || brandProfile.id) === String(brandProfile.id);
     const recipientId = isBrandSender ? creatorProfile.id : brandProfile.id;
     const senderName = actualSender?.fullName || brandProfile?.fullName || "Someone";
     const notifText = isBrandSender
@@ -595,7 +597,12 @@ export const getRequestsForBrand = async (req, res) => {
 
     const reqRes = await query(
       `SELECT * FROM connections 
-       WHERE brand_id::text = $1 AND status = 'pending'
+       WHERE brand_id::text = $1
+         AND status = 'pending'
+         AND (
+           (proposed_by IS NOT NULL AND proposed_by::text <> $1)
+           OR (proposed_by IS NULL AND campaign_id IS NOT NULL)
+         )
        ORDER BY created_at DESC`,
       [brandUuid]
     );

@@ -1,4 +1,4 @@
-﻿import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../components/auth/AuthProvider";
 import { Badge } from "../components/ui/Badge";
@@ -632,6 +632,26 @@ export default function Connections() {
               const raw = String(conn?.pitch || "");
               const voiceUrl = raw.match(/Voice Note:\s*([^\n]+)/i)?.[1]?.trim();
               const deliv = raw.match(/Deliverables:\s*([^\n]+)/i)?.[1];
+              const productsLine = raw.match(/Products to Share:\s*([^\n]+)/i)?.[1];
+              const parsedProducts = productsLine
+                ? productsLine.split(/,\s*(?=[^)]*(?:\(|$))/).map((entry) => {
+                    const m = entry.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
+                    const name = (m?.[1] || entry).trim();
+                    const meta = m?.[2] || "";
+                    const qtyMatch = meta.match(/Qty:\s*(\d+)/i);
+                    const valMatch = meta.match(/₹([\d,]+)/i);
+                    const returnRequired = /return after shoot/i.test(meta);
+                    const cleanMeta = meta.replace(/\|\s*Return after shoot/i, "").trim();
+                    const notesMatch = cleanMeta.match(/-\s*(.+)$/);
+                    return {
+                      name,
+                      quantity: qtyMatch ? Number(qtyMatch[1]) : 1,
+                      value: valMatch ? valMatch[1].replace(/,/g, "") : "",
+                      notes: notesMatch ? notesMatch[1].trim() : "",
+                      returnRequired,
+                    };
+                  }).filter((p) => p.name)
+                : [];
               const mode = raw.match(/Work Mode:\s*([^\n]+)/i)?.[1];
               const remoteDelivery = raw.match(/(?:Days After Product Delivery|Estimated Delivery):\s*([^\n]+)/i)?.[1];
               const onsiteDateTime = raw.match(/Onsite Date & Time:\s*([^\n]+)/i)?.[1];
@@ -715,6 +735,37 @@ export default function Connections() {
                                   </div>
                                 ))}
                               </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Products to Share */}
+                        {parsedProducts.length > 0 && (
+                          <div className="space-y-1.5">
+                            <span className="text-xs font-semibold text-foreground block">
+                              Products to Share ({parsedProducts.length})
+                            </span>
+                            <div className="rounded-xl border border-border/70 bg-secondary/20 p-3 space-y-2">
+                              {parsedProducts.map((prod, idx) => (
+                                <div
+                                  key={idx}
+                                  className="rounded-lg border border-input bg-background px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2"
+                                >
+                                  <div>
+                                    <span className="font-bold text-foreground">{prod.name}</span>
+                                    <span className="text-muted-foreground ml-2">
+                                      Qty: {prod.quantity}
+                                      {prod.value ? ` • ₹${Number(prod.value).toLocaleString()}` : ""}
+                                      {prod.notes ? ` • ${prod.notes}` : ""}
+                                    </span>
+                                  </div>
+                                  {prod.returnRequired && (
+                                    <span className="rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30 bg-[#BC1224]/10 dark:bg-[#E89609]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#BC1224] dark:text-[#E89609]">
+                                      Return After Shoot
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           </div>
                         )}

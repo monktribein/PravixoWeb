@@ -67,10 +67,19 @@ export function SharedProductsBuilder({ products = [], onChange }) {
               <div className="sm:col-span-2 space-y-0.5">
                 <span className="text-[10px] text-muted-foreground block">Quantity</span>
                 <Input
-                  type="number"
-                  min="1"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="1"
                   value={prod.quantity}
-                  onChange={(e) => updateProduct(idx, "quantity", Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "");
+                    updateProduct(idx, "quantity", digits === "" ? "" : Number(digits));
+                  }}
+                  onBlur={() => {
+                    if (!prod.quantity || Number(prod.quantity) < 1) {
+                      updateProduct(idx, "quantity", 1);
+                    }
+                  }}
                   className="h-8 text-xs rounded-lg"
                 />
               </div>
