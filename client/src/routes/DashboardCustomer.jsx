@@ -8569,46 +8569,45 @@ const [submittingVerification, setSubmittingVerification] =
       {/* 1. ADD TO BRAND SHOWCASE MODAL (IMAGE 2 MATCHING) */}
       {/* ========================================================= */}
       <Dialog open={showAddPortfolioModal} onOpenChange={setShowAddPortfolioModal}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-6 bg-card border-border">
+        <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto rounded-3xl p-6 bg-card border-border">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
-              <span className="p-1 rounded-md bg-[#BC1224] dark:bg-[#E89609] text-white">
-                <Camera className="h-4 w-4" />
+              <span className="p-1.5 rounded-lg bg-[#BC1224] dark:bg-[#E89609] text-white">
+                <Upload className="h-4 w-4" />
               </span>
-              Add to Brand Creative Showcase
+              Upload Media
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Upload past campaign creatives, promotional reels, and brand assets to showcase to creators.
+              Upload a demo image or video to your brand portfolio.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            {/* Format Selection Buttons */}
+            {/* Media Type Selection */}
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Deliverable Format *
+                Media Type *
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "post", label: "Post (1:1)", icon: Camera, color: "text-blue-500" },
-                  { id: "reel", label: "Reel / Video", icon: Film, color: "text-[#BC1224] dark:text-[#E89609]" },
-                  { id: "story", label: "Story", icon: Sparkles, color: "text-amber-500" },
+                  { id: "post", label: "Image", icon: Camera, color: "text-blue-500" },
+                  { id: "reel", label: "Video", icon: Film, color: "text-[#BC1224] dark:text-[#E89609]" },
                 ].map((fmt) => {
                   const Icon = fmt.icon;
-                  const isSelected = newPortfolioForm.type === fmt.id;
+                  const isSelected = fmt.id === "reel" ? newPortfolioForm.type === "reel" : newPortfolioForm.type !== "reel";
                   return (
                     <button
                       key={fmt.id}
                       type="button"
                       onClick={() => setNewPortfolioForm((f) => ({ ...f, type: fmt.id }))}
                       className={cn(
-                        "flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                        "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
                         isSelected
                           ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-foreground ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40"
                           : "border-border bg-card hover:bg-secondary/50 text-muted-foreground"
                       )}
                     >
-                      <Icon className={cn("h-5 w-5 mb-1.5", fmt.color)} />
+                      <Icon className={cn("h-4 w-4", fmt.color)} />
                       {fmt.label}
                     </button>
                   );
@@ -8619,7 +8618,7 @@ const [submittingVerification, setSubmittingVerification] =
             {/* Media Upload Box */}
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Media File (Photo or Video) *
+                File ({newPortfolioForm.type === "reel" ? "Video" : "Image"}) *
               </label>
               {newPortfolioForm.filePreview ? (
                 <div className="relative rounded-xl overflow-hidden border border-border bg-black max-h-56 flex items-center justify-center group">
@@ -8647,7 +8646,7 @@ const [submittingVerification, setSubmittingVerification] =
               ) : (
                 <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-xl p-6 cursor-pointer hover:bg-secondary/30 transition-colors">
                   <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                  <span className="text-xs font-semibold text-foreground">Click to upload photo or reel video</span>
+                  <span className="text-xs font-semibold text-foreground">Click to upload image or video</span>
                   <span className="text-[10px] text-muted-foreground mt-0.5">JPG, PNG, WEBP, MP4, MOV (up to 50MB)</span>
                   <input
                     type="file"
@@ -8657,74 +8656,39 @@ const [submittingVerification, setSubmittingVerification] =
                       const file = e.target.files?.[0];
                       if (!file) return;
                       const preview = URL.createObjectURL(file);
-                      setNewPortfolioForm((f) => ({ ...f, file, filePreview: preview }));
+                      const isVid = file.type?.startsWith("video/");
+                      setNewPortfolioForm((f) => ({
+                        ...f,
+                        type: isVid ? "reel" : "post",
+                        file,
+                        filePreview: preview,
+                      }));
                     }}
                   />
                 </label>
               )}
             </div>
 
-            {/* Brand Collaboration Tag */}
+            {/* Optional Title / Note */}
             <div>
               <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Brand Collaborator / Handle (Optional)
-              </label>
-              <Input
-                placeholder="e.g. @zara, @nike, @myntra"
-                value={newPortfolioForm.brandTag}
-                onChange={(e) => setNewPortfolioForm((f) => ({ ...f, brandTag: e.target.value }))}
-                className="text-xs rounded-xl"
-              />
-            </div>
-
-            {/* Caption & Hashtags */}
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                Caption & Hashtags (Optional)
+                Title / Note (Optional)
               </label>
               <Textarea
-                placeholder="Write a caption... e.g. 'Excited to launch our new collection! ✨ #brand #campaign'"
+                placeholder="Short description for this demo image or video..."
                 value={newPortfolioForm.caption}
                 onChange={(e) => setNewPortfolioForm((f) => ({ ...f, caption: e.target.value }))}
-                className="text-xs rounded-xl min-h-[70px]"
+                className="text-xs rounded-xl min-h-[64px]"
               />
-            </div>
-
-            {/* Engagement Metrics Showcase */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Likes Count
-                </label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={newPortfolioForm.likesCount}
-                  onChange={(e) => setNewPortfolioForm((f) => ({ ...f, likesCount: e.target.value }))}
-                  className="text-xs rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                  Views / Reach Count
-                </label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={newPortfolioForm.viewsCount}
-                  onChange={(e) => setNewPortfolioForm((f) => ({ ...f, viewsCount: e.target.value }))}
-                  className="text-xs rounded-xl"
-                />
-              </div>
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+          <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setShowAddPortfolioModal(false)}
-              className="rounded-full text-xs"
+              className="rounded-full text-xs cursor-pointer"
             >
               Cancel
             </Button>
