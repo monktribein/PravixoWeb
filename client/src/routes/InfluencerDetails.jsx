@@ -1922,18 +1922,7 @@ export default function InfluencerDetails() {
   // PORTFOLIO
   // ===================================================
 
-  const portfolio =
-    portfolioImages.length
-      ? portfolioImages
-      : [
-        inf.cover,
-        ...influencers
-          .slice(0, 5)
-          .map(
-            (item) =>
-              item.cover
-          ),
-      ].filter(Boolean);
+  const portfolio = portfolioImages;
 
   // ===================================================
   // SOCIAL PLATFORMS
@@ -2080,7 +2069,7 @@ export default function InfluencerDetails() {
           label:
             "Total Posts & Reels",
           value: String(
-            portfolioImages.length
+            portfolio?.length || portfolioImages?.length || 0
           ),
         },
       ];
@@ -3796,21 +3785,31 @@ export default function InfluencerDetails() {
           >
             {/* Left Side: Media Display */}
             <div className="w-full md:w-3/5 bg-black flex items-center justify-center relative shrink-0 min-h-[200px] max-h-[42vh] sm:max-h-[50vh] md:max-h-none md:min-h-[500px]">
-              {selectedPortfolioPost.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(selectedPortfolioPost.imageUrl || selectedPortfolioPost.url || "") ? (
-                <video
-                  src={resolveImageUrl(selectedPortfolioPost.imageUrl || selectedPortfolioPost.url)}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="max-h-[42vh] sm:max-h-[50vh] md:max-h-[70vh] w-full h-full object-contain"
-                />
-              ) : (
-                <img
-                  src={resolveImageUrl(selectedPortfolioPost.imageUrl || selectedPortfolioPost.url)}
-                  alt={selectedPortfolioPost.caption || "Portfolio deliverable"}
-                  className="max-h-[42vh] sm:max-h-[50vh] md:max-h-[70vh] w-full h-full object-contain"
-                />
-              )}
+              {(() => {
+                const postMediaUrl = resolveImageUrl(
+                  typeof selectedPortfolioPost === "string"
+                    ? selectedPortfolioPost
+                    : selectedPortfolioPost.imageUrl || selectedPortfolioPost.url
+                );
+                const isPostVideo =
+                  selectedPortfolioPost.mediaType === "video" ||
+                  /\.(mp4|mov|avi|webm)$/i.test(postMediaUrl || "");
+                return isPostVideo ? (
+                  <video
+                    src={postMediaUrl}
+                    controls
+                    autoPlay
+                    playsInline
+                    className="max-h-[42vh] sm:max-h-[50vh] md:max-h-[70vh] w-full h-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={postMediaUrl}
+                    alt={selectedPortfolioPost.caption || "Portfolio deliverable"}
+                    className="max-h-[42vh] sm:max-h-[50vh] md:max-h-[70vh] w-full h-full object-contain"
+                  />
+                );
+              })()}
 
               {/* Format Badge Overlay */}
               <div className="absolute top-3 left-3 z-10">
