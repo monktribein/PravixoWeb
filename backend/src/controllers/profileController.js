@@ -737,6 +737,7 @@ export const updateProfile = async (req, res) => {
       website: "website",
       companySize: "company_size",
       isBarterAllowed: "is_barter_allowed",
+      socialLinks: "social_links",
     };
 
     const setClauses = [];

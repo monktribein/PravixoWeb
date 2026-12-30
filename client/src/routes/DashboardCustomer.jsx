@@ -56,6 +56,7 @@ import {
   Mic,
   Square,
   Phone,
+  RotateCw,
 } from "lucide-react";
 
 
@@ -65,6 +66,8 @@ import {
   FaLinkedin,
   FaYoutube,
   FaTwitter,
+  FaSnapchatGhost,
+  FaPinterest,
 } from "react-icons/fa";
 
 import { Button } from "@/components/ui/Button";
@@ -871,6 +874,14 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
   const [bio, setBio] = useState("");
   const [website, setWebsite] = useState("");
   const [companySize, setCompanySize] = useState("");
+  const [businessEmail, setBusinessEmail] = useState("");
+  const [contactPersonName, setContactPersonName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [businessType, setBusinessType] = useState("");
+  const [country, setCountry] = useState("India");
+  const [stateName, setStateName] = useState("");
+  const [city, setCity] = useState("");
+  const [pinCode, setPinCode] = useState("");
   const [startingPrice, setStartingPrice] = useState(0);
   const [isBarterAllowed, setIsBarterAllowed] = useState(false);
 
@@ -887,6 +898,17 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
   const [quoraFollowers, setQuoraFollowers] = useState(0);
   const [twHandle, setTwHandle] = useState("");
   const [twFollowers, setTwFollowers] = useState(0);
+  const [snapchatHandle, setSnapchatHandle] = useState("");
+  const [snapchatFollowers, setSnapchatFollowers] = useState(0);
+  const [pinterestHandle, setPinterestHandle] = useState("");
+  const [pinterestFollowers, setPinterestFollowers] = useState(0);
+  const [otherSocialLinks, setOtherSocialLinks] = useState("");
+
+  // Brand Assets state (Section 3)
+  const [brandAssets, setBrandAssets] = useState([]);
+  const [newAssetCategory, setNewAssetCategory] = useState("High-resolution Brand Logo");
+  const [newAssetTitle, setNewAssetTitle] = useState("");
+  const [newAssetUrl, setNewAssetUrl] = useState("");
 
   // State for preferences
   const [niches, setNiches] = useState("");
@@ -1080,6 +1102,15 @@ const [submittingVerification, setSubmittingVerification] =
       setBio(profile.bio || "");
       setWebsite(profile.website || "");
       setCompanySize(profile.companySize || "");
+      setPhone(String(profile.phone || "").replace(/\D/g, "").slice(-10));
+      const sl = profile.socialLinks || {};
+      setBusinessEmail(sl.businessEmail || profile.email || "");
+      setContactPersonName(sl.contactPersonName || "");
+      setBusinessType(sl.businessType || "");
+      setCountry(sl.country || "India");
+      setStateName(sl.state || "");
+      setCity(sl.city || "");
+      setPinCode(sl.pinCode || "");
       setStartingPrice(Number(profile.startingPrice ?? 0));
       setIsBarterAllowed(Boolean(profile.isBarterAllowed));
 
@@ -1096,6 +1127,12 @@ const [submittingVerification, setSubmittingVerification] =
       setQuoraFollowers(profile.quoraFollowers || 0);
       setTwHandle(profile.twitterHandle || "");
       setTwFollowers(profile.twitterFollowers || 0);
+      setSnapchatHandle(sl.snapchatHandle || "");
+      setSnapchatFollowers(Number(sl.snapchatFollowers || 0));
+      setPinterestHandle(sl.pinterestHandle || "");
+      setPinterestFollowers(Number(sl.pinterestFollowers || 0));
+      setOtherSocialLinks(sl.otherSocialLinks || "");
+      setBrandAssets(Array.isArray(sl.brandAssets) ? sl.brandAssets : []);
 
       // Preferences
       setNiches(profile.prefNiches || "");
@@ -1140,15 +1177,97 @@ const [submittingVerification, setSubmittingVerification] =
     setLocation(updated.join(", "));
   };
 
+  const [socialConnections, setSocialConnections] = useState([]);
+  const [syncingPlatform, setSyncingPlatform] = useState(null);
+  const [socialRefreshKey, setSocialRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!profile?._id) return;
+    api
+      .get(`/social/connections/${profile._id}`)
+      .then((res) => {
+        const list = res?.data?.data || res?.data || [];
+        if (Array.isArray(list)) setSocialConnections(list);
+      })
+      .catch(() => {});
+  }, [profile?._id, socialRefreshKey]);
+
+  const handleQuickVerify = async (platform, handleVal, followersVal) => {
+    if (!profile?._id) return;
+    if (!handleVal?.trim()) {
+      toast.error(`Please enter your ${platform} handle first.`);
+      return;
+    }
+    setSyncingPlatform(platform);
+    const toastId = toast.loading(`Verifying ${platform.toUpperCase()} account & auditing metrics...`);
+    try {
+      const res = await api.post("/social/verify-connect", {
+        profileId: profile._id,
+        ownerType: "brand",
+        platform,
+        handle: handleVal.trim(),
+        followers: Number(followersVal) || undefined,
+      });
+      if (res?.data?.success || res?.data?._id || res?.data?.data) {
+        toast.success(`✓ ${platform.toUpperCase()} verified and live metrics imported!`, { id: toastId });
+        setSocialRefreshKey((k) => k + 1);
+        if (fetchProfile) fetchProfile();
+      } else {
+        toast.error(res?.data?.message || "Verification failed.", { id: toastId });
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to verify social platform", { id: toastId });
+    } finally {
+      setSyncingPlatform(null);
+    }
+  };
+
+  const handleLiveReSync = async (connId, platform) => {
+    if (!connId) return;
+    setSyncingPlatform(platform);
+    const toastId = toast.loading(`Syncing live ${platform} analytics...`);
+    try {
+      const res = await api.post(`/social/sync/${connId}`);
+      if (res?.data?.success || res?.data?.data) {
+        toast.success(`${platform.toUpperCase()} stats refreshed!`, { id: toastId });
+        setSocialRefreshKey((k) => k + 1);
+        if (fetchProfile) fetchProfile();
+      } else {
+        toast.error("Sync failed", { id: toastId });
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Sync failed", { id: toastId });
+    } finally {
+      setSyncingPlatform(null);
+    }
+  };
+
+  const handleDisconnect = async (connId, platform) => {
+    if (!connId) return;
+    try {
+      await api.delete(`/social/disconnect/${connId}`);
+      toast.success(`Disconnected ${platform}`);
+      setSocialRefreshKey((k) => k + 1);
+      if (fetchProfile) fetchProfile();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to disconnect");
+    }
+  };
+
   // Profile Save
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     if (!profile) return;
-    const hasAnySocial = [instaHandle, fbHandle, liHandle, ytHandle, quoraHandle, twHandle].some(
+    const hasAnySocial = [instaHandle, fbHandle, liHandle, ytHandle, quoraHandle, twHandle, snapchatHandle, pinterestHandle, otherSocialLinks].some(
       (h) => String(h || "").trim().length > 0
     );
     if (brandStep === 2 && !hasAnySocial) {
       toast.error("Please add at least one social media platform handle.");
+      return;
+    }
+    const cleanPhone = phone.replace(/\D/g, "");
+    if (cleanPhone && cleanPhone.length !== 10) {
+      toast.error("Please enter a valid 10-digit contact number.");
       return;
     }
     setSavingProfile(true);
@@ -1160,6 +1279,7 @@ const [submittingVerification, setSubmittingVerification] =
         category: category || undefined,
         location: location || undefined,
         fullAddress: fullAddress || undefined,
+        phone: cleanPhone || undefined,
         bio: bio || undefined,
         website: website || undefined,
         companySize: companySize || undefined,
@@ -1178,6 +1298,22 @@ const [submittingVerification, setSubmittingVerification] =
         quoraFollowers: quoraFollowers,
         twitterHandle: twHandle || undefined,
         twitterFollowers: twFollowers,
+        socialLinks: {
+          ...(profile?.socialLinks || {}),
+          businessEmail: businessEmail.trim(),
+          contactPersonName: contactPersonName.trim(),
+          businessType,
+          country: country.trim(),
+          state: stateName.trim(),
+          city: city.trim(),
+          pinCode: pinCode.replace(/\D/g, "").slice(0, 6),
+          snapchatHandle: snapchatHandle.trim(),
+          snapchatFollowers: Number(snapchatFollowers || 0),
+          pinterestHandle: pinterestHandle.trim(),
+          pinterestFollowers: Number(pinterestFollowers || 0),
+          otherSocialLinks: otherSocialLinks.trim(),
+          brandAssets,
+        },
       });
       const updated = res?.data || res?.profile || res;
       if (updated && updateLocalProfile) {
@@ -2611,10 +2747,10 @@ const [submittingVerification, setSubmittingVerification] =
                 <aside className="lg:col-span-3 xl:col-span-2 bg-[#8F0D1B] dark:bg-[#1B1B1B] text-white p-3.5 sm:p-5 flex flex-col justify-between">
                   <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
                     {[
-                      { id: 0, label: "Basic Info", icon: Building2 },
+                      { id: 0, label: "Basic Details", icon: Building2 },
                       { id: 2, label: "Social Media", icon: Share2 },
-                      { id: 3, label: "Brand Gallery", icon: ImageIcon },
-                      { id: 1, label: "KYC", icon: ShieldCheck },
+                      { id: 3, label: "Brand Assets", icon: ImageIcon },
+                      { id: 1, label: "KYC & Verification", icon: ShieldCheck },
                     ].map((s) => {
                       const isActive = brandStep === s.id;
                       const Icon = s.icon;
@@ -2787,7 +2923,7 @@ const [submittingVerification, setSubmittingVerification] =
                     <form onSubmit={handleSaveProfile} className="space-y-4">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <Label htmlFor="fullName">Company Name</Label>
+                          <Label htmlFor="fullName">Brand Name</Label>
                           <Input
                             id="fullName"
                             value={fullName}
@@ -2798,12 +2934,12 @@ const [submittingVerification, setSubmittingVerification] =
                           />
                         </div>
                         <div>
-                          <Label htmlFor="handle">Handle</Label>
+                          <Label htmlFor="handle">Brand Username</Label>
                           <Input
                             id="handle"
                             value={handle}
                             onChange={(e) => setHandle(e.target.value)}
-                            placeholder="e.g., nikeindia"
+                            placeholder="e.g., @nikeindia"
                             className="mt-1.5 rounded-xl"
                           />
                         </div>
@@ -2990,12 +3126,121 @@ const [submittingVerification, setSubmittingVerification] =
                         </div>
 
                         <div>
-                          <Label htmlFor="website">Website Link</Label>
+                          <Label htmlFor="website">Website URL</Label>
                           <Input
                             id="website"
                             value={website}
                             onChange={(e) => setWebsite(e.target.value)}
-                            placeholder="e.g., https://www.nike.com/in"
+                            placeholder="e.g., https://www.yourbrand.com"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="businessEmail">Business Email</Label>
+                          <Input
+                            id="businessEmail"
+                            type="email"
+                            value={businessEmail}
+                            onChange={(e) => setBusinessEmail(e.target.value)}
+                            placeholder="e.g., partnerships@yourbrand.com"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="contactPersonName">Contact Person Name</Label>
+                          <Input
+                            id="contactPersonName"
+                            value={contactPersonName}
+                            onChange={(e) => setContactPersonName(e.target.value)}
+                            placeholder="e.g., Riya Sharma"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="brandPhone">Contact Number</Label>
+                          <Input
+                            id="brandPhone"
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={10}
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                            placeholder="e.g., 9876543210"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="businessType">Business Type</Label>
+                          <select
+                            id="businessType"
+                            value={businessType}
+                            onChange={(e) => setBusinessType(e.target.value)}
+                            className="flex h-10 w-full rounded-xl border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring mt-1.5 cursor-pointer"
+                          >
+                            <option value="">Select business type...</option>
+                            {[
+                              "D2C / E-Commerce",
+                              "Fashion & Apparel",
+                              "Beauty & Personal Care",
+                              "FMCG / Food & Beverage",
+                              "SaaS / Tech",
+                              "Retail / Offline Store",
+                              "Agency / Marketing",
+                              "Healthcare & Wellness",
+                              "Other",
+                            ].map((bt) => (
+                              <option key={bt} value={bt}>{bt}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <Label htmlFor="brandCountry">Country</Label>
+                          <Input
+                            id="brandCountry"
+                            value={country}
+                            onChange={(e) => setCountry(e.target.value)}
+                            placeholder="e.g., India"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="brandState">State</Label>
+                          <Input
+                            id="brandState"
+                            value={stateName}
+                            onChange={(e) => setStateName(e.target.value)}
+                            placeholder="e.g., Maharashtra"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="brandCity">City</Label>
+                          <Input
+                            id="brandCity"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            placeholder="e.g., Mumbai"
+                            className="mt-1.5 rounded-xl"
+                          />
+                        </div>
+
+                        <div>
+                          <Label htmlFor="brandPinCode">PIN Code</Label>
+                          <Input
+                            id="brandPinCode"
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={pinCode}
+                            onChange={(e) => setPinCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                            placeholder="e.g., 400001"
                             className="mt-1.5 rounded-xl"
                           />
                         </div>
@@ -3250,9 +3495,37 @@ const [submittingVerification, setSubmittingVerification] =
                           iconColor: "text-sky-400",
                           handle: twHandle,
                           setHandle: setTwHandle,
-                          placeholder: "@brandhandle",
+                          placeholder: "https://x.com/brandhandle",
                           followers: twFollowers,
                           setFollowers: setTwFollowers,
+                          prefix: "@",
+                        },
+                        {
+                          id: "snapchat",
+                          name: "Snapchat",
+                          icon: FaSnapchatGhost,
+                          gradient: "from-yellow-400/15 via-amber-400/10 to-transparent",
+                          badgeColor: "text-amber-600 bg-amber-500/10 border-amber-500/20",
+                          iconColor: "text-amber-500",
+                          handle: snapchatHandle,
+                          setHandle: setSnapchatHandle,
+                          placeholder: "https://snapchat.com/add/brand",
+                          followers: snapchatFollowers,
+                          setFollowers: setSnapchatFollowers,
+                          prefix: "@",
+                        },
+                        {
+                          id: "pinterest",
+                          name: "Pinterest",
+                          icon: FaPinterest,
+                          gradient: "from-rose-500/15 via-red-500/10 to-transparent",
+                          badgeColor: "text-rose-600 bg-rose-500/10 border-rose-500/20",
+                          iconColor: "text-rose-600",
+                          handle: pinterestHandle,
+                          setHandle: setPinterestHandle,
+                          placeholder: "https://pinterest.com/brand",
+                          followers: pinterestFollowers,
+                          setFollowers: setPinterestFollowers,
                           prefix: "@",
                         },
                         {
@@ -3264,7 +3537,7 @@ const [submittingVerification, setSubmittingVerification] =
                           iconColor: "text-rose-600",
                           handle: quoraHandle,
                           setHandle: setQuoraHandle,
-                          placeholder: "brand-profile",
+                          placeholder: "https://quora.com/profile/brand",
                           followers: quoraFollowers,
                           setFollowers: setQuoraFollowers,
                           prefix: "q/",
@@ -3273,7 +3546,9 @@ const [submittingVerification, setSubmittingVerification] =
 
                       const currentPlat = platformsList.find((p) => p.id === activeSocialTab) || platformsList[0];
                       const Icon = currentPlat.icon;
-                      const hasData = Boolean(currentPlat.handle || currentPlat.followers > 0);
+                      const conn = socialConnections.find((c) => c.platform === currentPlat.id);
+                      const isVerified = Boolean(conn?.verified);
+                      const hasData = Boolean(currentPlat.handle || currentPlat.followers > 0 || conn);
 
                       return (
                         <div className="space-y-4">
@@ -3327,9 +3602,15 @@ const [submittingVerification, setSubmittingVerification] =
                                     </p>
                                   </div>
                                 </div>
-                                <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0", currentPlat.badgeColor)}>
-                                  {hasData ? "Connected" : "Not Set"}
-                                </span>
+                                {isVerified ? (
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                                    <ShieldCheck className="h-3.5 w-3.5" /> Verified
+                                  </span>
+                                ) : (
+                                  <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0", currentPlat.badgeColor)}>
+                                    {hasData ? "Connected" : "Not Set"}
+                                  </span>
+                                )}
                               </div>
 
                               <div className="grid gap-4 sm:grid-cols-2">
@@ -3348,6 +3629,11 @@ const [submittingVerification, setSubmittingVerification] =
                                 <div className="space-y-1.5">
                                   <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between gap-2">
                                     <span>Followers / Audience Count</span>
+                                    {Number(currentPlat.followers) > 0 && (
+                                      <span className="text-primary font-bold lowercase">
+                                        {Number(currentPlat.followers).toLocaleString()} fans
+                                      </span>
+                                    )}
                                   </Label>
                                   <Input
                                     type="number"
@@ -3359,11 +3645,74 @@ const [submittingVerification, setSubmittingVerification] =
                                   />
                                 </div>
                               </div>
+
+                              <div className="pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
+                                  {isVerified ? (
+                                    <>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        className="text-xs h-9 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1.5 shadow-xs transition-all cursor-pointer"
+                                        disabled={syncingPlatform === currentPlat.id}
+                                        onClick={() => handleQuickVerify(currentPlat.id, currentPlat.handle, currentPlat.followers)}
+                                      >
+                                        <ShieldCheck className="h-4 w-4" />
+                                        {syncingPlatform === currentPlat.id ? "Updating..." : "Update Verified Stats"}
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="text-xs h-9 px-4 rounded-full border-sky-500/30 bg-sky-500/5 hover:bg-sky-500/15 text-sky-500 gap-1.5 font-semibold transition-all cursor-pointer"
+                                        disabled={syncingPlatform === currentPlat.id}
+                                        onClick={() => handleLiveReSync(conn?._id, currentPlat.id)}
+                                      >
+                                        <RotateCw className={cn("h-3.5 w-3.5", syncingPlatform === currentPlat.id && "animate-spin")} />
+                                        {syncingPlatform === currentPlat.id ? "Syncing..." : "Live Sync"}
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="text-xs h-9 px-3 text-red-500/80 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-all cursor-pointer"
+                                        onClick={() => handleDisconnect(conn?._id, currentPlat.id)}
+                                      >
+                                        Disconnect
+                                      </Button>
+                                    </>
+                                  ) : (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      className="text-xs h-9 px-4 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 shadow-xs transition-all cursor-pointer"
+                                      disabled={syncingPlatform === currentPlat.id}
+                                      onClick={() => handleQuickVerify(currentPlat.id, currentPlat.handle, currentPlat.followers)}
+                                    >
+                                      <ShieldCheck className="h-4 w-4" />
+                                      {syncingPlatform === currentPlat.id ? "Auditing..." : "Quick Verify"}
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
                             </div>
                           </div>
                         </div>
                       );
                     })()}
+
+                    <div className="pt-2">
+                      <Label htmlFor="otherSocialLinks" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        Other Social Media Links
+                      </Label>
+                      <Input
+                        id="otherSocialLinks"
+                        value={otherSocialLinks}
+                        onChange={(e) => setOtherSocialLinks(e.target.value)}
+                        placeholder="e.g., https://threads.net/@brand, https://linktr.ee/brand"
+                        className="mt-1.5 h-10 text-sm rounded-2xl bg-background/70"
+                      />
+                    </div>
 
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border/40">
                       <p className="text-xs text-muted-foreground text-center sm:text-left">
@@ -3393,21 +3742,134 @@ const [submittingVerification, setSubmittingVerification] =
                 >
                   <div>
                     <h3 className="font-display text-base font-bold flex items-center gap-2">
-                      Brand Creative Showcase & Feed
-                      {portfolioImages?.length > 0 && (
+                      Brand Assets &amp; Creative Showcase
+                      {(portfolioImages?.length > 0 || brandAssets?.length > 0) && (
                         <Badge variant="secondary" className="text-[10px] font-bold bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] border border-[#BC1224]/30 dark:border-[#E89609]/30">
-                          {portfolioImages.length} {portfolioImages.length > 1 ? "media items" : "media item"}
+                          {(portfolioImages?.length || 0) + (brandAssets?.length || 0)} items
                         </Badge>
                       )}
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Showcase past campaigns, Posts, Reels, and product advertisements to creators
+                      High-res Logo, Catalogue, Product Images/Videos, Brand Guidelines (PDF), Presentation (PDF/PPT), Campaign Creatives &amp; Documents
                     </p>
                   </div>
                 </button>
 
                 {openPortfolioSection && (
                   <div className="p-4 pt-2 border-t border-border/40">
+                    {/* Categorized Brand Assets Builder */}
+                    <div className="mb-5 rounded-2xl border border-border/70 bg-background/60 p-4 space-y-3">
+                      <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+                        Brand Assets Library
+                      </p>
+                      <div className="grid gap-2.5 sm:grid-cols-3">
+                        <select
+                          value={newAssetCategory}
+                          onChange={(e) => setNewAssetCategory(e.target.value)}
+                          className="h-9 rounded-xl border border-input bg-background px-3 text-xs font-medium"
+                        >
+                          {[
+                            "High-resolution Brand Logo",
+                            "Brand Catalogue",
+                            "Product Images",
+                            "Product Videos",
+                            "Brand Guidelines (PDF)",
+                            "Brand Presentation (PDF/PPT)",
+                            "Previous Campaign Creatives",
+                            "Promotional Materials",
+                            "Other Brand Documents",
+                          ].map((cat) => (
+                            <option key={cat} value={cat}>{cat}</option>
+                          ))}
+                        </select>
+                        <Input
+                          value={newAssetTitle}
+                          onChange={(e) => setNewAssetTitle(e.target.value)}
+                          placeholder="Asset title (e.g. Summer 2026 Catalogue)"
+                          className="h-9 rounded-xl text-xs"
+                        />
+                        <div className="flex gap-2">
+                          <Input
+                            value={newAssetUrl}
+                            onChange={(e) => setNewAssetUrl(e.target.value)}
+                            placeholder="Paste file / Drive / PDF link..."
+                            className="h-9 rounded-xl text-xs"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              if (!newAssetUrl.trim()) {
+                                toast.error("Please paste an asset URL or Drive link.");
+                                return;
+                              }
+                              const nextAssets = [
+                                ...brandAssets,
+                                {
+                                  id: `${Date.now()}`,
+                                  category: newAssetCategory,
+                                  title: newAssetTitle.trim() || newAssetCategory,
+                                  url: newAssetUrl.trim(),
+                                },
+                              ];
+                              setBrandAssets(nextAssets);
+                              setNewAssetTitle("");
+                              setNewAssetUrl("");
+                              toast.success("Asset added! Click Save Brand Assets below to persist.");
+                            }}
+                            className="h-9 px-3 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                          >
+                            + Add
+                          </Button>
+                        </div>
+                      </div>
+
+                      {brandAssets.length > 0 && (
+                        <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                          {brandAssets.map((asset) => (
+                            <div
+                              key={asset.id}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-card px-3 py-2 text-xs"
+                            >
+                              <div className="min-w-0">
+                                <span className="inline-block text-[10px] font-bold text-[#BC1224] dark:text-[#E89609] uppercase">
+                                  {asset.category}
+                                </span>
+                                <p className="font-semibold truncate text-foreground">{asset.title}</p>
+                                <a
+                                  href={asset.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-[11px] text-blue-600 hover:underline truncate block"
+                                >
+                                  {asset.url}
+                                </a>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setBrandAssets(brandAssets.filter((a) => a.id !== asset.id))}
+                                className="text-red-500 hover:bg-red-500/10 rounded-full p-1 cursor-pointer shrink-0"
+                                title="Remove asset"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex justify-end">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleSaveProfile}
+                          disabled={savingProfile}
+                          className="rounded-full gradient-sunset border-0 text-white text-xs font-bold px-5 h-8 cursor-pointer"
+                        >
+                          {savingProfile ? "Saving..." : "Save Brand Assets"}
+                        </Button>
+                      </div>
+                    </div>
                     {/* Format Tabs, View Switcher & Action Buttons */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                       <div className="flex items-center gap-1.5 p-1 bg-muted/40 rounded-xl border border-border/50 text-xs overflow-x-auto">

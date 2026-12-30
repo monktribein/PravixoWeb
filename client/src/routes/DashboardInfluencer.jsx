@@ -3877,16 +3877,6 @@ const CAMPAIGNS_PER_PAGE = 6;
                                             <ShieldCheck className="h-4 w-4" />
                                             {syncingPlatform === currentPlat.id ? "Auditing..." : "Quick Verify"}
                                           </Button>
-                                          {currentPlat.oauth && (
-                                            <Button
-                                              size="sm"
-                                              variant="outline"
-                                              className="text-xs h-9 px-4 border-border hover:border-primary/40 text-muted-foreground hover:text-foreground rounded-full transition-all cursor-pointer"
-                                              onClick={() => handleOAuthConnect(currentPlat.id)}
-                                            >
-                                              OAuth Connect
-                                            </Button>
-                                          )}
                                         </>
                                       )}
                                     </div>
