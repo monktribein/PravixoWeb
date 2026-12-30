@@ -854,6 +854,147 @@ export const fetchPublicPlatformFollowers = async (req, res) => {
   }
 };
 
+const verifyPublicAccountExists = async (platform, rawHandle) => {
+  const plat = String(platform || "").toLowerCase();
+  const username = extractUsernameFromHandle(rawHandle);
+  if (!username || username.length < 2) {
+    return { exists: false, reason: "Please enter a valid handle or profile URL." };
+  }
+  if (/^(.)\1{4,}$/i.test(username)) {
+    return { exists: false, reason: `Handle "@${username}" is not a valid ${plat} account.` };
+  }
+
+  try {
+    if (plat === "instagram") {
+      if (!/^[a-zA-Z0-9._]{2,30}$/.test(username)) {
+        return { exists: false, reason: "Invalid Instagram username format." };
+      }
+      try {
+        const apiRes = await fetch(
+          `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
+          {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+              "x-ig-app-id": "936619743392459",
+            },
+            signal: AbortSignal.timeout(8000),
+          }
+        );
+        if (apiRes.status === 404) {
+          return { exists: false, reason: `Instagram account @${username} does not exist.` };
+        }
+        if (apiRes.ok) {
+          const json = await apiRes.json();
+          const userObj = json?.data?.user;
+          if (userObj && userObj.username) {
+            const count = userObj.edge_followed_by?.count;
+            return { exists: true, followers: typeof count === "number" ? count : null };
+          }
+        }
+      } catch {}
+
+      try {
+        const res = await fetch(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.status === 404) {
+          return { exists: false, reason: `Instagram account @${username} does not exist.` };
+        }
+        if (res.ok) {
+          const html = await res.text();
+          if (/Page Not Found|Sorry, this page isn&#39;t available|Sorry, this page isn't available/i.test(html)) {
+            return { exists: false, reason: `Instagram account @${username} does not exist.` };
+          }
+          const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+Followers/i);
+          if (m && m[1]) {
+            const parsed = parseCompactCount(m[1]);
+            return { exists: true, followers: parsed >= 0 ? parsed : null };
+          }
+          if (new RegExp(`@${username}\\b`, "i").test(html) && /Instagram photos and videos/i.test(html)) {
+            return { exists: true, followers: null };
+          }
+        }
+      } catch {}
+
+      return {
+        exists: false,
+        reason: `Could not verify Instagram account @${username}. Please ensure the username exists and is public, or connect via Instagram OAuth.`,
+      };
+    }
+
+    if (plat === "youtube") {
+      const ytTarget = /^https?:\/\//i.test(String(rawHandle || "").trim())
+        ? String(rawHandle).trim()
+        : `https://www.youtube.com/@${encodeURIComponent(username)}`;
+      const res = await fetch(ytTarget, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) {
+        return { exists: false, reason: `YouTube channel "${username}" was not found.` };
+      }
+      const html = await res.text();
+      if (!/"channelId"\s*:\s*"UC/i.test(html) && !/subscriberCountText/i.test(html)) {
+        return { exists: false, reason: `YouTube channel "${username}" could not be verified.` };
+      }
+      const m =
+        html.match(/"subscriberCountText":\{"simpleText":"([0-9.,]+\s*[KMB]?)\s+subscribers?"/i) ||
+        html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+subscribers?/i);
+      const parsed = m && m[1] ? parseCompactCount(m[1]) : null;
+      return { exists: true, followers: parsed };
+    }
+
+    if (plat === "twitter" || plat === "x") {
+      const res = await fetch(
+        `https://cdn.syndication.twimg.com/widgets/followbutton/info.json?screen_names=${encodeURIComponent(username)}`,
+        { signal: AbortSignal.timeout(8000) }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0 && data[0]?.screen_name) {
+          return { exists: true, followers: typeof data[0].followers_count === "number" ? data[0].followers_count : null };
+        }
+      }
+      return { exists: false, reason: `X / Twitter account @${username} was not found.` };
+    }
+
+    if (plat === "facebook") {
+      const res = await fetch(`https://www.facebook.com/${encodeURIComponent(username)}`, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.status === 404) {
+        return { exists: false, reason: `Facebook account "${username}" was not found.` };
+      }
+      if (res.ok) {
+        const html = await res.text();
+        if (/This content isn't available|Page Not Found/i.test(html)) {
+          return { exists: false, reason: `Facebook account "${username}" was not found.` };
+        }
+        const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+(?:followers|likes)/i);
+        if (m && m[1]) {
+          return { exists: true, followers: parseCompactCount(m[1]) };
+        }
+      }
+      return { exists: false, reason: `Could not verify Facebook account "${username}". Please connect via Facebook OAuth.` };
+    }
+
+    return { exists: true, followers: null };
+  } catch (err) {
+    return { exists: false, reason: `Verification check failed for @${username}: ${err.message}` };
+  }
+};
+
 export const verifyAndConnectPlatform = async (req, res) => {
   try {
     const {
@@ -883,7 +1024,37 @@ export const verifyAndConnectPlatform = async (req, res) => {
 
     const cleanHandle = String(handle).trim().replace(/^@/, "");
     const normalizedPlatform = platform.toLowerCase();
-    let parsedFollowers = Number(followers) > 0 ? Number(followers) : 0;
+
+    // Enforce 1 social username = 1 profile
+    const dupConnRes = await query(
+      `SELECT profile_id FROM social_connections
+       WHERE profile_id <> $1
+         AND LOWER(platform) = $2
+         AND LOWER(LTRIM(TRIM(COALESCE(handle, '')), '@')) = LOWER($3)
+       LIMIT 1`,
+      [resolvedId, normalizedPlatform, cleanHandle]
+    );
+    if (dupConnRes.rows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `This ${normalizedPlatform} handle (@${cleanHandle}) is already linked to another Pravixo profile.`,
+      });
+    }
+
+    const check = await verifyPublicAccountExists(normalizedPlatform, cleanHandle);
+    if (!check.exists) {
+      return res.status(400).json({
+        success: false,
+        message: check.reason || `Could not verify ${normalizedPlatform} account @${cleanHandle}.`,
+      });
+    }
+
+    let parsedFollowers =
+      check.followers !== null && check.followers !== undefined
+        ? Number(check.followers)
+        : Number(followers) > 0
+        ? Number(followers)
+        : 0;
     if (parsedFollowers === 0) {
       const realFetched = await fetchPublicFollowers(normalizedPlatform, cleanHandle);
       if (realFetched !== null && realFetched > 0) {

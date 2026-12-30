@@ -618,6 +618,64 @@ export const updateProfile = async (req, res) => {
       });
     }
 
+    // Enforce unique Pravixo handle (1 username = 1 profile)
+    if (req.body.handle !== undefined) {
+      const cleanHandle = String(req.body.handle || "").trim().replace(/^@+/, "");
+      if (cleanHandle) {
+        const dupHandle = await query(
+          `SELECT id FROM profiles
+           WHERE id::text <> $1 AND user_id::text <> $1
+             AND LOWER(LTRIM(TRIM(COALESCE(handle, '')), '@')) = LOWER($2)
+           LIMIT 1`,
+          [String(id), cleanHandle]
+        );
+        if (dupHandle.rows.length > 0) {
+          return res.status(409).json({
+            success: false,
+            message: `Username "@${cleanHandle}" is already taken by another profile.`,
+          });
+        }
+      }
+    }
+
+    // Enforce unique social handles across profiles (1 social username = 1 profile)
+    const socialChecks = [
+      { key: "instagramHandle", col: "instagram_handle", plat: "instagram", label: "Instagram" },
+      { key: "youtubeHandle", col: "youtube_handle", plat: "youtube", label: "YouTube" },
+      { key: "facebookHandle", col: "facebook_handle", plat: "facebook", label: "Facebook" },
+      { key: "linkedinHandle", col: "linkedin_handle", plat: "linkedin", label: "LinkedIn" },
+      { key: "twitterHandle", col: "twitter_handle", plat: "twitter", label: "X / Twitter" },
+      { key: "quoraHandle", col: "quora_handle", plat: "quora", label: "Quora" },
+    ];
+    for (const sc of socialChecks) {
+      if (req.body[sc.key] !== undefined) {
+        const cleanSocial = String(req.body[sc.key] || "").trim().replace(/^@+/, "");
+        if (cleanSocial) {
+          const dupSocial = await query(
+            `SELECT id FROM profiles
+             WHERE id::text <> $1 AND user_id::text <> $1
+               AND LOWER(LTRIM(TRIM(COALESCE(${sc.col}, '')), '@')) = LOWER($2)
+             LIMIT 1`,
+            [String(id), cleanSocial]
+          );
+          const dupConn = await query(
+            `SELECT profile_id FROM social_connections
+             WHERE profile_id::text <> $1
+               AND platform = $2
+               AND LOWER(LTRIM(TRIM(COALESCE(handle, '')), '@')) = LOWER($3)
+             LIMIT 1`,
+            [String(id), sc.plat, cleanSocial]
+          );
+          if (dupSocial.rows.length > 0 || dupConn.rows.length > 0) {
+            return res.status(409).json({
+              success: false,
+              message: `This ${sc.label} handle (@${cleanSocial}) is already linked to another Pravixo profile.`,
+            });
+          }
+        }
+      }
+    }
+
     // Auto-fetch real public followers if handle is provided and followers count is 0/omitted
     const autoFetchPlatforms = [
       { plat: "instagram", hKey: "instagramHandle", fKey: "instagramFollowers" },
@@ -734,7 +792,7 @@ export const updateProfile = async (req, res) => {
 
     const updatedRow = updateRes.rows[0];
 
-    // Ensure social_connections table is automatically updated if instagram handle or followers are updated
+    // Ensure social_connections table is automatically synced (unverified until verified via OAuth or live check)
     if (req.body.instagramHandle !== undefined || req.body.instagramFollowers !== undefined) {
       const igHandle = String(req.body.instagramHandle ?? updatedRow.instagram_handle ?? "").trim().replace(/^@/, "");
       const igFollowers = Number(req.body.instagramFollowers ?? updatedRow.instagram_followers ?? 0);
@@ -745,14 +803,17 @@ export const updateProfile = async (req, res) => {
             owner_type, sync_status, verified, updated_at
           ) VALUES (
             $1, 'instagram', $2, $3, $3, 0, 0,
-            $4, 'success', TRUE, NOW()
+            $4, 'pending', FALSE, NOW()
           )
           ON CONFLICT (profile_id, platform) DO UPDATE SET
             handle = EXCLUDED.handle,
             followers = EXCLUDED.followers,
             subscribers = EXCLUDED.subscribers,
-            sync_status = 'success',
-            verified = TRUE,
+            verified = CASE
+              WHEN LOWER(COALESCE(social_connections.handle, '')) = LOWER(EXCLUDED.handle)
+              THEN social_connections.verified
+              ELSE FALSE
+            END,
             updated_at = NOW()`,
           [updatedRow.id, igHandle, igFollowers, updatedRow.role || "creator"]
         ).catch((err) => console.warn("Auto-sync social_connections warning:", err.message));
