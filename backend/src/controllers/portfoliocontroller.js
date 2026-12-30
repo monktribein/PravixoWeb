@@ -214,8 +214,8 @@ export const toggleLike = async (req, res) => {
     }
 
     const item = formatPortfolio(itemRes.rows[0]);
-    let likedUsers = item.likedByUsers || [];
-    let likesCount = item.likesCount || 0;
+    let likedUsers = Array.isArray(item.likedByUsers) ? [...item.likedByUsers] : [];
+    let likesCount = likedUsers.length;
     let isLiked = false;
 
     if (userId) {
@@ -223,13 +223,12 @@ export const toggleLike = async (req, res) => {
       const userIdx = likedUsers.findIndex((u) => String(u) === userStr);
       if (userIdx > -1) {
         likedUsers.splice(userIdx, 1);
-        likesCount = Math.max(0, likesCount - 1);
         isLiked = false;
       } else {
         likedUsers.push(userStr);
-        likesCount = likesCount + 1;
         isLiked = true;
       }
+      likesCount = likedUsers.length;
     } else {
       likesCount = likesCount + 1;
       isLiked = true;
@@ -247,6 +246,7 @@ export const toggleLike = async (req, res) => {
       data: {
         likesCount,
         isLiked,
+        likedByUsers: likedUsers,
       },
     });
   } catch (error) {

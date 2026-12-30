@@ -712,19 +712,31 @@ export default function InfluencerDetails() {
     if (!post?._id) return;
     try {
       const res = await api.post(`/portfolio/${post._id}/like`);
-      const likesCount = res?.data?.data?.likesCount;
-      const isLiked = res?.data?.data?.isLiked;
+      const data = res?.data?.data || {};
+      const likedByUsers = Array.isArray(data.likedByUsers)
+        ? data.likedByUsers
+        : Array.isArray(post.likedByUsers)
+        ? post.likedByUsers
+        : [];
+      const likesCount =
+        typeof data.likesCount === "number" ? data.likesCount : likedByUsers.length;
+      const isLiked = Boolean(data.isLiked);
 
-      setSelectedPortfolioPost((prev) => prev ? {
-        ...prev,
-        likesCount,
-        isLiked,
-      } : null);
+      setSelectedPortfolioPost((prev) =>
+        prev
+          ? {
+              ...prev,
+              likesCount,
+              isLiked,
+              likedByUsers,
+            }
+          : null
+      );
 
       setPortfolioImages((prev) =>
         prev.map((item) =>
           item._id === post._id
-            ? { ...item, likesCount, isLiked }
+            ? { ...item, likesCount, isLiked, likedByUsers }
             : item
         )
       );
@@ -2634,7 +2646,7 @@ export default function InfluencerDetails() {
                         const isReel = item.type === "reel";
                         const isStory = item.type === "story";
                         const isVideo = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(imageSrc || "");
-                        const likes = Array.isArray(item.likesBy) ? item.likesBy.length : 0;
+                        const likes = Array.isArray(item.likedByUsers) ? item.likedByUsers.length : 0;
                         const comments = item.commentsCount || (item.comments?.length || 0);
                         const views = item.viewsCount || (isReel ? 1200 : 0);
 
@@ -3960,7 +3972,20 @@ export default function InfluencerDetails() {
                       onClick={() => handleTogglePortfolioLike(selectedPortfolioPost)}
                       className="text-foreground hover:text-rose-500 transition-colors cursor-pointer"
                     >
-                      <Heart className={cn("h-5 w-5", selectedPortfolioPost.isLiked ? "fill-rose-500 text-rose-500" : "")} />
+                      <Heart
+                        className={cn(
+                          "h-5 w-5",
+                          selectedPortfolioPost.isLiked ||
+                            (Array.isArray(selectedPortfolioPost.likedByUsers) &&
+                              (user?.id || user?._id || myProfile?.userId) &&
+                              selectedPortfolioPost.likedByUsers.some(
+                                (uid) =>
+                                  String(uid) === String(user?.id || user?._id || myProfile?.userId)
+                              ))
+                            ? "fill-rose-500 text-rose-500"
+                            : ""
+                        )}
+                      />
                     </button>
                     <button
                       type="button"
@@ -3980,8 +4005,8 @@ export default function InfluencerDetails() {
                 </div>
 
                 <p className="text-xs font-bold text-foreground">
-                  {Array.isArray(selectedPortfolioPost.likesBy)
-                    ? selectedPortfolioPost.likesBy.length
+                  {Array.isArray(selectedPortfolioPost.likedByUsers)
+                    ? selectedPortfolioPost.likedByUsers.length
                     : 0} likes
                 </p>
 
@@ -4112,7 +4137,7 @@ export default function InfluencerDetails() {
                     const isReel = item.type === "reel";
                     const isStory = item.type === "story";
                     const isVideo = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(imageSrc || "");
-                    const likes = Array.isArray(item.likesBy) ? item.likesBy.length : 0;
+                    const likes = Array.isArray(item.likedByUsers) ? item.likedByUsers.length : 0;
                     const comments = item.commentsCount || (item.comments?.length || 0);
                     const views = item.viewsCount || (isReel ? 1200 : 0);
 
