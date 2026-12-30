@@ -1183,6 +1183,9 @@ const [submittingVerification, setSubmittingVerification] =
       if (updated && updateLocalProfile) {
         updateLocalProfile(updated);
       }
+      if (profile._id) {
+        localStorage.setItem(`pravixo_profile_saved_${profile._id}`, "1");
+      }
       toast.success("Brand profile updated successfully!");
     } catch (err) {
       const error = err ;
@@ -1658,7 +1661,7 @@ const [submittingVerification, setSubmittingVerification] =
             avatar: fav.avatarUrl || fav.avatar,
             category: fav.category,
             followers: fav.followers,
-            gender: fav.gender || "",
+            gender: fav.gender === "prefer_not_to_say" ? "" : (fav.gender || ""),
             role: fav.role || "creator",
           };
         } else {
@@ -1689,7 +1692,7 @@ const [submittingVerification, setSubmittingVerification] =
       niches: p.niches || [],
       budget: p.budget || 0,
       region: p.region || "",
-      gender: p.gender || "",
+      gender: p.gender === "prefer_not_to_say" ? "" : (p.gender || ""),
       role: p.role || "creator",
     })) : [];
 

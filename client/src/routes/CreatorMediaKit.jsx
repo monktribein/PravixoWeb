@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
@@ -446,7 +446,7 @@ export default function CreatorMediaKit() {
   }
 
   const creatorRole = creator.role || "creator";
-  const creatorGender = creator.gender || "male";
+  const creatorGender = creator.gender === "prefer_not_to_say" ? "" : (creator.gender || "male");
   const creatorDisplayName =
     creator.fullName?.split(" ")[0] ||
     creator.handle?.replace(/^@/, "") ||

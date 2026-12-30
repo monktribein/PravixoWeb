@@ -977,6 +977,7 @@ export function DashboardInfluencer() {
   const [age, setAge] = useState("");
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
   const [location, setLocation] = useState("");
   const [fullAddress, setFullAddress] = useState("");
   const [bio, setBio] = useState("");
@@ -1109,7 +1110,15 @@ export function DashboardInfluencer() {
       if (profile.gender !== undefined) setGender(profile.gender || "male");
       if (profile.age !== undefined) setAge(profile.age || "");
       if (profile.phone !== undefined) setPhone(profile.phone || "");
-      if (profile.category !== undefined) setCategory(profile.category || "");
+      if (profile.category !== undefined) {
+        const catStr = profile.category || "";
+        setCategory(catStr);
+        const otherEntry = catStr
+          .split(",")
+          .map((c) => c.trim())
+          .find((c) => c.toLowerCase().startsWith("other:"));
+        setCustomCategory(otherEntry ? otherEntry.slice(6).trim() : "");
+      }
       if (profile.location !== undefined) setLocation(profile.location || "");
       if (profile.fullAddress !== undefined) setFullAddress(profile.fullAddress || "");
       if (profile.bio !== undefined) setBio(profile.bio || "");
@@ -1416,14 +1425,39 @@ const CAMPAIGNS_PER_PAGE = 6;
         .filter(Boolean)
     : [];
 
+  const hasOtherCategory = selectedCategories.some(
+    (c) => c === "Other" || c.toLowerCase().startsWith("other:")
+  );
+
   const handleSelectCategory = (val) => {
     let updated;
-    if (selectedCategories.includes(val)) {
+    if (val === "Other") {
+      if (hasOtherCategory) {
+        updated = selectedCategories.filter(
+          (c) => c !== "Other" && !c.toLowerCase().startsWith("other:")
+        );
+        setCustomCategory("");
+      } else {
+        const otherVal = customCategory.trim() ? `Other: ${customCategory.trim()}` : "Other";
+        updated = [...selectedCategories, otherVal];
+      }
+    } else if (selectedCategories.includes(val)) {
       updated = selectedCategories.filter((c) => c !== val);
     } else {
       updated = [...selectedCategories, val];
     }
     setCategory(updated.join(", "));
+  };
+
+  const handleCustomCategoryChange = (rawVal) => {
+    const sanitized = rawVal.replace(/,/g, " ");
+    setCustomCategory(sanitized);
+    const trimmed = sanitized.trim();
+    const otherToken = trimmed ? `Other: ${trimmed}` : "Other";
+    const withoutOther = selectedCategories.filter(
+      (c) => c !== "Other" && !c.toLowerCase().startsWith("other:")
+    );
+    setCategory([...withoutOther, otherToken].join(", "));
   };
 
   const selectedLocations = location
@@ -1459,7 +1493,13 @@ const CAMPAIGNS_PER_PAGE = 6;
       setHandle(profile.handle?.replace("@", "") || "");
       setGender(profile.gender || "male");
       setPhone(profile.phone || "");
-      setCategory(profile.category || "");
+      const loadedCat = profile.category || "";
+      setCategory(loadedCat);
+      const otherItem = loadedCat
+        .split(",")
+        .map((c) => c.trim())
+        .find((c) => c.toLowerCase().startsWith("other:"));
+      setCustomCategory(otherItem ? otherItem.slice(6).trim() : "");
       setLocation(profile.location || "");
       setBio(profile.bio || "");
       setStartingPrice(Number(profile.startingPrice ?? 0));
@@ -1541,6 +1581,9 @@ const CAMPAIGNS_PER_PAGE = 6;
       if (updated && updateLocalProfile) {
         updateLocalProfile(updated);
       }
+      if (mongoProfileId) {
+        localStorage.setItem(`pravixo_profile_saved_${mongoProfileId}`, "1");
+      }
       toast.success("Profile details saved successfully!");
     } catch (err) {
       console.error(err);
@@ -1578,6 +1621,9 @@ const CAMPAIGNS_PER_PAGE = 6;
       const updated = res?.data || res?.profile || res;
       if (updated && updateLocalProfile) {
         updateLocalProfile(updated);
+      }
+      if (mongoProfileId) {
+        localStorage.setItem(`pravixo_profile_saved_${mongoProfileId}`, "1");
       }
       toast.success("Profile saved successfully!");
       if (!profile?.verificationStatus || profile.verificationStatus === "unverified" || profile.verificationStatus === "rejected") {
@@ -2895,26 +2941,67 @@ const CAMPAIGNS_PER_PAGE = 6;
                           </div>
                           <div>
                             <Label>Gender</Label>
-                            <div className="grid grid-cols-3 gap-2 mt-1.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1.5">
                               {[
                                 { value: "male", label: "Male" },
                                 { value: "female", label: "Female" },
+                                { value: "lgbtq+", label: "LGBTQ+" },
                                 { value: "other", label: "Other" },
-                              ].map((item) => (
-                                <button
-                                  key={item.value}
-                                  type="button"
-                                  onClick={() => setGender(item.value)}
-                                  className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-                                    gender === item.value
-                                      ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
-                                      : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
-                                  }`}
-                                >
-                                  {item.label}
-                                </button>
-                              ))}
+                                { value: "prefer_not_to_say", label: "Prefer not to say" },
+                              ].map((item) => {
+                                const isSelected =
+                                  item.value === "lgbtq+"
+                                    ? gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")
+                                    : gender === item.value;
+                                return (
+                                  <button
+                                    key={item.value}
+                                    type="button"
+                                    onClick={() => {
+                                      if (item.value === "lgbtq+") {
+                                        if (!String(gender).startsWith("lgbtq+:")) {
+                                          setGender("lgbtq+");
+                                        }
+                                      } else {
+                                        setGender(item.value);
+                                      }
+                                    }}
+                                    className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                                      isSelected
+                                        ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
+                                        : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                    }`}
+                                  >
+                                    {item.label}
+                                  </button>
+                                );
+                              })}
                             </div>
+                            {(gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")) && (
+                              <div className="mt-2">
+                                <select
+                                  value={String(gender).startsWith("lgbtq+") ? gender : "lgbtq+"}
+                                  onChange={(e) => setGender(e.target.value)}
+                                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-ring"
+                                >
+                                  <option value="lgbtq+">LGBTQ+ (General)</option>
+                                  <option value="lgbtq+: lesbian">Lesbian</option>
+                                  <option value="lgbtq+: gay">Gay</option>
+                                  <option value="lgbtq+: bisexual">Bisexual</option>
+                                  <option value="lgbtq+: transgender">Transgender</option>
+                                  <option value="lgbtq+: queer">Queer</option>
+                                  <option value="lgbtq+: non-binary">Non-binary</option>
+                                  <option value="lgbtq+: pansexual">Pansexual</option>
+                                  <option value="lgbtq+: asexual">Asexual</option>
+                                  <option value="lgbtq+: intersex">Intersex</option>
+                                </select>
+                              </div>
+                            )}
+                            {gender === "prefer_not_to_say" && (
+                              <p className="text-[11px] text-muted-foreground mt-1.5">
+                                Your gender is hidden from your public profile.
+                              </p>
+                            )}
                           </div>
                           <div>
                             <Label htmlFor="influencer-age">Age</Label>
@@ -2957,12 +3044,16 @@ const CAMPAIGNS_PER_PAGE = 6;
                                             className="rounded-full outline-none hover:bg-muted p-0.5 cursor-pointer"
                                             onClick={(e) => {
                                               e.stopPropagation();
-                                              handleSelectCategory(cat);
+                                              handleSelectCategory(
+                                                cat.toLowerCase().startsWith("other:") ? "Other" : cat
+                                              );
                                             }}
                                             onKeyDown={(e) => {
                                               if (e.key === "Enter" || e.key === " ") {
                                                 e.stopPropagation();
-                                                handleSelectCategory(cat);
+                                                handleSelectCategory(
+                                                  cat.toLowerCase().startsWith("other:") ? "Other" : cat
+                                                );
                                               }
                                             }}
                                           >
@@ -2989,7 +3080,9 @@ const CAMPAIGNS_PER_PAGE = 6;
                                     <CommandGroup className="max-h-64 overflow-auto">
                                       {CATEGORY_OPTIONS.map((cat) => {
                                         const isSelected =
-                                          selectedCategories.includes(cat);
+                                          cat === "Other"
+                                            ? hasOtherCategory
+                                            : selectedCategories.includes(cat);
                                         return (
                                           <CommandItem
                                             key={cat}
@@ -3016,6 +3109,14 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 </Command>
                               </PopoverContent>
                             </Popover>
+                            {hasOtherCategory && (
+                              <Input
+                                value={customCategory}
+                                onChange={(e) => handleCustomCategoryChange(e.target.value)}
+                                placeholder="Specify your custom category (e.g. Pet Care, Parenting)..."
+                                className="mt-1.5"
+                              />
+                            )}
                           </div>
                           <div className="flex flex-col gap-1.5">
                             <Label>Location</Label>
@@ -3221,7 +3322,9 @@ const CAMPAIGNS_PER_PAGE = 6;
                                         className="rounded-full outline-none hover:bg-muted p-0.5 cursor-pointer"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          handleSelectCategory(cat);
+                                          handleSelectCategory(
+                                            cat.toLowerCase().startsWith("other:") ? "Other" : cat
+                                          );
                                         }}
                                       >
                                         <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
@@ -3243,7 +3346,10 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 <CommandEmpty>No category found.</CommandEmpty>
                                 <CommandGroup className="max-h-64 overflow-auto">
                                   {CATEGORY_OPTIONS.map((cat) => {
-                                    const isSelected = selectedCategories.includes(cat);
+                                    const isSelected =
+                                      cat === "Other"
+                                        ? hasOtherCategory
+                                        : selectedCategories.includes(cat);
                                     return (
                                       <CommandItem
                                         key={cat}
@@ -3270,6 +3376,14 @@ const CAMPAIGNS_PER_PAGE = 6;
                             </Command>
                           </PopoverContent>
                         </Popover>
+                        {hasOtherCategory && (
+                          <Input
+                            value={customCategory}
+                            onChange={(e) => handleCustomCategoryChange(e.target.value)}
+                            placeholder="Specify your custom category (e.g. Pet Care, Parenting)..."
+                            className="mt-1.5"
+                          />
+                        )}
                       </div>
 
                       <div>

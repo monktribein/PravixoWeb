@@ -932,7 +932,7 @@ export default function InfluencerDetails() {
             rating: profile.rating ?? 5,
             reviews: profile.reviewsCount ?? 0,
             available: true,
-            gender: profile.gender || "",
+            gender: profile.gender === "prefer_not_to_say" ? "" : (profile.gender || ""),
             avatar: resolveImageUrl(profile.avatarUrl) || profile.avatar || getGenderAvatar(profile.fullName || profile.name || "Creator", profile.gender, profile.role),
             cover: resolveImageUrl(profile.coverUrl) || profile.cover || fallbackCover,
             portfolioImages: portfolio,

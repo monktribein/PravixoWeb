@@ -733,29 +733,66 @@ export default function Register() {
           {role === "creator" && (
             <div>
               <Label>Gender</Label>
-              <div className="grid grid-cols-3 gap-2 mt-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1.5">
                 {[
                   { value: "male", label: "Male" },
                   { value: "female", label: "Female" },
+                  { value: "lgbtq+", label: "LGBTQ+" },
                   { value: "other", label: "Other" },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => {
-                      setGender(item.value);
+                  { value: "prefer_not_to_say", label: "Prefer not to say" },
+                ].map((item) => {
+                  const isSelected =
+                    item.value === "lgbtq+"
+                      ? gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")
+                      : gender === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => {
+                        if (item.value === "lgbtq+") {
+                          if (!String(gender).startsWith("lgbtq+:")) {
+                            setGender("lgbtq+");
+                          }
+                        } else {
+                          setGender(item.value);
+                        }
+                        setSelectedAvatar("");
+                      }}
+                      className={`py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
+                        isSelected
+                          ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary"
+                          : "border-border bg-card/50 text-muted-foreground hover:bg-secondary"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {(gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")) && (
+                <div className="mt-2">
+                  <select
+                    value={String(gender).startsWith("lgbtq+") ? gender : "lgbtq+"}
+                    onChange={(e) => {
+                      setGender(e.target.value);
                       setSelectedAvatar("");
                     }}
-                    className={`py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
-                      gender === item.value
-                        ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary"
-                        : "border-border bg-card/50 text-muted-foreground hover:bg-secondary"
-                    }`}
+                    className="flex h-9 w-full rounded-xl border border-border bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                   >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+                    <option value="lgbtq+">LGBTQ+ (General)</option>
+                    <option value="lgbtq+: lesbian">Lesbian</option>
+                    <option value="lgbtq+: gay">Gay</option>
+                    <option value="lgbtq+: bisexual">Bisexual</option>
+                    <option value="lgbtq+: transgender">Transgender</option>
+                    <option value="lgbtq+: queer">Queer</option>
+                    <option value="lgbtq+: non-binary">Non-binary</option>
+                    <option value="lgbtq+: pansexual">Pansexual</option>
+                    <option value="lgbtq+: asexual">Asexual</option>
+                    <option value="lgbtq+: intersex">Intersex</option>
+                  </select>
+                </div>
+              )}
             </div>
           )}
 

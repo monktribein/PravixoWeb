@@ -826,7 +826,7 @@ export default function Home() {
         rating: p.rating ?? 5.0,
         reviews: p.reviewsCount ?? 0,
         available: true,
-        gender: p.gender || "",
+        gender: p.gender === "prefer_not_to_say" ? "" : (p.gender || ""),
         avatar: resolveImageUrl(p.avatarUrl || p.avatar || p.profileImage) ||
           getGenderAvatar(p.fullName || p.name || "Creator", p.gender, "creator"),
         cover: resolveImageUrl(p.coverUrl || p.cover || p.bannerUrl) ||
@@ -873,7 +873,7 @@ export default function Home() {
         rating: p.rating ?? 5.0,
         reviews: p.reviewsCount ?? 0,
         available: true,
-        gender: p.gender || "",
+        gender: p.gender === "prefer_not_to_say" ? "" : (p.gender || ""),
         avatar: resolveImageUrl(p.avatarUrl || p.avatar || p.profileImage) ||
           getGenderAvatar(p.fullName || p.name || "Brand", p.gender, "brand"),
         cover: resolveImageUrl(p.coverUrl || p.cover || p.bannerUrl) ||

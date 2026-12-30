@@ -14,9 +14,11 @@ export default function ProfileCompletionPrompt() {
 
   const role = profile?.role || user?.role;
   const isCreatorOrBrand = role === "creator" || role === "brand";
+  const profileId = profile?._id || user?.id || user?._id || "";
   const storageKey = user
-    ? `pravixo_remind_details_${profile?._id || user.id || user._id || "user"}`
+    ? `pravixo_remind_details_${profileId || "user"}`
     : "";
+  const savedKey = profileId ? `pravixo_profile_saved_${profileId}` : "";
 
   const isProfileIncomplete = Boolean(
     profile &&
@@ -43,9 +45,11 @@ export default function ProfileCompletionPrompt() {
       return;
     }
 
+    const alreadySaved =
+      savedKey && localStorage.getItem(savedKey) === "1";
     const remindedThisSession =
       storageKey && sessionStorage.getItem(storageKey) === "1";
-    if (remindedThisSession) {
+    if (alreadySaved || remindedThisSession) {
       setOpen(false);
       return;
     }
@@ -55,7 +59,7 @@ export default function ProfileCompletionPrompt() {
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [authLoading, user, isProfileIncomplete, pathname, search, storageKey]);
+  }, [authLoading, user, isProfileIncomplete, pathname, search, storageKey, savedKey]);
 
   const handleRemindLater = () => {
     if (storageKey) {

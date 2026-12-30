@@ -235,7 +235,7 @@ export default function Browse() {
           reviews:
             p.reviewsCount ?? 0,
           available: true,
-          gender: p.gender || "",
+          gender: p.gender === "prefer_not_to_say" ? "" : (p.gender || ""),
           createdAt: p.createdAt,
           isRecentlyJoined: isRecent,
           avatar:

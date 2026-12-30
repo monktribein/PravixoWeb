@@ -16,9 +16,12 @@ export const registerController = async (req, res) => {
     const { name, fullName, email, password, role, gender, avatarUrl } = req.body;
 
     const finalName = (fullName || name || "").trim();
-    const finalGender = ["male", "female", "other"].includes(gender?.toLowerCase())
-      ? gender.toLowerCase()
-      : "";
+    const normalizedGender = (gender || "").toLowerCase().trim();
+    const finalGender =
+      ["male", "female", "lgbtq+", "other", "prefer_not_to_say"].includes(normalizedGender) ||
+      normalizedGender.startsWith("lgbtq+:")
+        ? normalizedGender.slice(0, 50)
+        : "";
 
     if (!finalName || !email || !password || !role) {
       return res.status(400).json({ success: false, message: "Name, email, password and role are required." });
