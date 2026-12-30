@@ -836,8 +836,8 @@ export function DashboardInfluencer() {
     filePreview: null,
     caption: "",
     brandTag: "",
-    likesCount: 120,
-    viewsCount: 1500,
+    likesCount: 0,
+    viewsCount: 0,
   });
   const [uploadingPortfolioItem, setUploadingPortfolioItem] = useState(false);
 
@@ -2450,27 +2450,52 @@ const CAMPAIGNS_PER_PAGE = 6;
 
           {/* Compact Inline Metrics + Three-Dots Action Menu */}
           <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2.5 sm:pt-4">
-            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
-              <Users className="w-3.5 h-3.5 text-indigo-500" />
-              <span>
-                {creatorTotalFollowers > 0
-                  ? creatorTotalFollowers >= 1000
-                    ? `${(creatorTotalFollowers / 1000).toFixed(1).replace(/\.0$/, "")}K`
-                    : creatorTotalFollowers
-                  : profile?.instagramFollowers || "0"}
-              </span>
-              <span className="text-muted-foreground font-normal">Reach</span>
-            </div>
-            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
-              <Eye className="w-3.5 h-3.5 text-amber-500" />
-              <span>{Number(profile?.profileViews || 0).toLocaleString()}</span>
-              <span className="text-muted-foreground font-normal">Views</span>
-            </div>
-            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
-              <MousePointerClick className="w-3.5 h-3.5 text-purple-500" />
-              <span>{Number(profile?.clicks || 0).toLocaleString()}</span>
-              <span className="text-muted-foreground font-normal">Clicks</span>
-            </div>
+            {(() => {
+              const highestSocial = Math.max(
+                Number(profile?.instagramFollowers || 0),
+                Number(profile?.youtubeFollowers || 0),
+                Number(profile?.facebookFollowers || 0),
+                Number(profile?.linkedinFollowers || 0),
+                Number(profile?.twitterFollowers || 0),
+                Number(profile?.quoraFollowers || 0),
+                Number(profile?.socialLinks?.snapchatFollowers || 0),
+                Number(profile?.socialLinks?.pinterestFollowers || 0),
+                0
+              );
+              const pmValues = Object.values(profile?.socialLinks?.platformMetrics || {});
+              const avgViews = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgViews || 0)), 0);
+              const avgReach = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgReach || 0)), 0);
+              const fmt = (n) =>
+                n >= 1000000
+                  ? `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M`
+                  : n >= 1000
+                  ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`
+                  : String(n || 0);
+              return (
+                <>
+                  <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+                    <Users className="w-3.5 h-3.5 text-primary" />
+                    <span>{Number(followCounts?.followers || 0).toLocaleString()}</span>
+                    <span className="text-muted-foreground font-normal">Pravixo</span>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+                    <Users className="w-3.5 h-3.5 text-indigo-500" />
+                    <span>{fmt(highestSocial)}</span>
+                    <span className="text-muted-foreground font-normal">Social</span>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+                    <Eye className="w-3.5 h-3.5 text-amber-500" />
+                    <span>{fmt(avgViews)}</span>
+                    <span className="text-muted-foreground font-normal">Avg Views</span>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+                    <TrendingUp className="w-3.5 h-3.5 text-sky-500" />
+                    <span>{fmt(avgReach)}</span>
+                    <span className="text-muted-foreground font-normal">Avg Reach</span>
+                  </div>
+                </>
+              );
+            })()}
             <button
               type="button"
               onClick={() => setShowCampaignBreakdownDialog(true)}

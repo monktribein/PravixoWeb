@@ -948,6 +948,7 @@ export default function InfluencerDetails() {
             quoraFollowers: Number(profile.quoraFollowers || 0),
             twitterHandle: profile.twitterHandle,
             twitterFollowers: Number(profile.twitterFollowers || 0),
+            socialLinks: profile.socialLinks || {},
             pricingTiers: livePricingTiers,
             verificationStatus: profile.verificationStatus,
             website: profile.website,
@@ -3976,14 +3977,12 @@ export default function InfluencerDetails() {
                       <Share2 className="h-5 w-5" />
                     </button>
                   </div>
-
-                  <span className="text-[11px] font-bold text-muted-foreground">
-                    {selectedPortfolioPost.viewsCount ? `${selectedPortfolioPost.viewsCount.toLocaleString()} views` : ""}
-                  </span>
                 </div>
 
                 <p className="text-xs font-bold text-foreground">
-                  {(selectedPortfolioPost.likesCount || 0).toLocaleString()} likes
+                  {Array.isArray(selectedPortfolioPost.likesBy)
+                    ? selectedPortfolioPost.likesBy.length
+                    : 0} likes
                 </p>
 
                 {/* Add Comment Input */}

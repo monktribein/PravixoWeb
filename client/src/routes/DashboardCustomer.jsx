@@ -683,8 +683,8 @@ export function DashboardCustomer() {
     filePreview: null,
     caption: "",
     brandTag: "",
-    likesCount: 120,
-    viewsCount: 1500,
+    likesCount: 0,
+    viewsCount: 0,
   });
   const [selectedPortfolioPost, setSelectedPortfolioPost] = useState(null);
   const [portfolioCommentText, setPortfolioCommentText] = useState("");
@@ -2090,13 +2090,36 @@ const [submittingVerification, setSubmittingVerification] =
       conversations?.filter((c) => c.status === "completed").length || 0;
     const successRateVal =
       hiredCount > 0 ? `${Math.round((completedCount / hiredCount) * 100)}%` : "—";
+    const highestSocial = Math.max(
+      Number(profile?.instagramFollowers || 0),
+      Number(profile?.youtubeFollowers || 0),
+      Number(profile?.facebookFollowers || 0),
+      Number(profile?.linkedinFollowers || 0),
+      Number(profile?.twitterFollowers || 0),
+      Number(profile?.quoraFollowers || 0),
+      Number(profile?.socialLinks?.snapchatFollowers || 0),
+      Number(profile?.socialLinks?.pinterestFollowers || 0),
+      0
+    );
+    const pmValues = Object.values(profile?.socialLinks?.platformMetrics || {});
+    const avgViews = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgViews || 0)), 0);
+    const avgReach = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgReach || 0)), 0);
+    const fmt = (n) =>
+      n >= 1000000
+        ? `${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M`
+        : n >= 1000
+        ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`
+        : String(n || 0);
     return [
+      { label: "Social Followers", value: fmt(highestSocial) },
+      ...(avgViews > 0 ? [{ label: "Avg Views", value: fmt(avgViews) }] : []),
+      ...(avgReach > 0 ? [{ label: "Avg Reach", value: fmt(avgReach) }] : []),
       { label: "Campaigns Posted", value: totalCamps.toString() },
       { label: "Creators Hired", value: hiredCount.toString() },
       { label: "Active Campaigns", value: activeCamps.toString() },
       { label: "Success Rate", value: successRateVal },
     ];
-  }, [campaigns, conversations]);
+  }, [campaigns, conversations, profile]);
 
   const recent = [
     "fashion creators in Mumbai",
