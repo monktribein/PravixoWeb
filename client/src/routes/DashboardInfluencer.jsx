@@ -303,10 +303,11 @@ export function DashboardInfluencer() {
   useEffect(() => {
     if (loading) return;
     const activeRole = profile?.role || user?.role;
-    if (activeRole === "brand" && searchParams.get("tab") !== "campaigns") {
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (activeRole === "brand" && tabParam !== "campaigns") {
       navigate("/dashboard/brand", { replace: true });
     }
-  }, [loading, profile?.role, user?.role, searchParams, navigate]);
+  }, [loading, profile?.role, user?.role, navigate]);
 
   const fileRef = useRef(null);
   const avatarFileRef = useRef(null);
