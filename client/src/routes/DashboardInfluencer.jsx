@@ -303,10 +303,10 @@ export function DashboardInfluencer() {
   useEffect(() => {
     if (loading) return;
     const activeRole = profile?.role || user?.role;
-    if (activeRole === "brand") {
+    if (activeRole === "brand" && searchParams.get("tab") !== "campaigns") {
       navigate("/dashboard/brand", { replace: true });
     }
-  }, [loading, profile?.role, user?.role, navigate]);
+  }, [loading, profile?.role, user?.role, searchParams, navigate]);
 
   const fileRef = useRef(null);
   const avatarFileRef = useRef(null);
@@ -5382,7 +5382,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                   >
                                     View Details
                                   </Button>
-                                  {userCompletedCampaignIds.has(String(camp._id)) ? (
+                                  {(profile?.role || user?.role) === "brand" ? null : userCompletedCampaignIds.has(String(camp._id)) ? (
                                     <Button
                                       size="sm"
                                       disabled
@@ -8601,7 +8601,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                   <Button variant="outline" className="flex-1 rounded-full text-xs" onClick={() => setSelectedCampaignDetail(null)}>
                     Close
                   </Button>
-                  {userCompletedCampaignIds.has(String(selectedCampaignDetail._id)) ? (
+                  {(profile?.role || user?.role) === "brand" ? null : userCompletedCampaignIds.has(String(selectedCampaignDetail._id)) ? (
                     <Button disabled className="flex-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-bold">Completed ✓</Button>
                   ) : userApprovedCampaignIds.has(String(selectedCampaignDetail._id)) ? (
                     <Button disabled className="flex-1 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-xs font-bold">Approved ✓</Button>
