@@ -2078,30 +2078,6 @@ export default function InfluencerDetails() {
       : [
         {
           label:
-            "Total Followers",
-          value:
-            formatFollowers(
-              totalFollowers
-            ),
-        },
-        {
-          label:
-            "Est. Total Reach",
-          value:
-            formatFollowers(
-              estimatedReach
-            ),
-        },
-        {
-          label:
-            "Total Views",
-          value:
-            formatFollowers(
-              totalViewsValue
-            ),
-        },
-        {
-          label:
             "Total Posts & Reels",
           value: String(
             portfolioImages.length
@@ -2513,9 +2489,6 @@ export default function InfluencerDetails() {
                       className={cn("h-4 w-4", social.iconClass)}
                     />
                     <span className="text-foreground">{social.label}</span>
-                    <span className="font-bold text-primary">
-                      {formatFollowers(social.followers || 0)}
-                    </span>
                     {social.isVerified && (
                       <ShieldCheck className="h-3.5 w-3.5 text-sky-500" title="Verified Live Metric" />
                     )}
