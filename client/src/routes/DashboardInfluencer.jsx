@@ -2473,11 +2473,16 @@ const CAMPAIGNS_PER_PAGE = 6;
                   : String(n || 0);
               return (
                 <>
-                  <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => openFollowModal("followers")}
+                    className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 hover:bg-secondary/70 px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
+                    title="Click to see who followed you"
+                  >
                     <Users className="w-3.5 h-3.5 text-primary" />
                     <span>{Number(followCounts?.followers || 0).toLocaleString()}</span>
                     <span className="text-muted-foreground font-normal">Pravixo</span>
-                  </div>
+                  </button>
                   <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px] font-semibold">
                     <Users className="w-3.5 h-3.5 text-indigo-500" />
                     <span>{fmt(highestSocial)}</span>

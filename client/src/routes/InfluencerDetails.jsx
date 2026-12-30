@@ -29,6 +29,7 @@ import {
   Square,
 } from "lucide-react";
 import { SharedProductsBuilder } from "../components/common/SharedProductsBuilder";
+import { FollowersModal } from "../components/common/FollowersModal";
 
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -711,16 +712,28 @@ export default function InfluencerDetails() {
   const handleTogglePortfolioLike = async (post) => {
     if (!post?._id) return;
     try {
+      const currentUid = String(
+        myProfile?._id || myProfile?.id || user?.id || user?._id || myProfile?.userId || ""
+      );
       const res = await api.post(`/portfolio/${post._id}/like`);
       const data = res?.data?.data || {};
-      const likedByUsers = Array.isArray(data.likedByUsers)
-        ? data.likedByUsers
-        : Array.isArray(post.likedByUsers)
-        ? post.likedByUsers
-        : [];
+      const isLiked = Boolean(data.isLiked);
+
+      let likedByUsers;
+      if (Array.isArray(data.likedByUsers)) {
+        likedByUsers = data.likedByUsers;
+      } else {
+        const prevList = Array.isArray(post.likedByUsers) ? [...post.likedByUsers] : [];
+        if (currentUid) {
+          const withoutMe = prevList.filter((uid) => String(uid) !== currentUid);
+          likedByUsers = isLiked ? [...withoutMe, currentUid] : withoutMe;
+        } else {
+          likedByUsers = isLiked ? [...prevList, "guest"] : prevList.slice(0, -1);
+        }
+      }
+
       const likesCount =
         typeof data.likesCount === "number" ? data.likesCount : likedByUsers.length;
-      const isLiked = Boolean(data.isLiked);
 
       setSelectedPortfolioPost((prev) =>
         prev
@@ -741,7 +754,8 @@ export default function InfluencerDetails() {
         )
       );
     } catch (err) {
-      console.error(err);
+      console.error("Portfolio like error:", err);
+      toast.error(err?.response?.data?.message || "Failed to update like.");
     }
   };
 
@@ -819,6 +833,7 @@ export default function InfluencerDetails() {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followFollowersCount, setFollowFollowersCount] = useState(0);
   const [followingLoading, setFollowingLoading] = useState(false);
+  const [showFollowersModal, setShowFollowersModal] = useState(false);
 
   useEffect(() => {
     if (!profileId) return;
@@ -851,16 +866,6 @@ export default function InfluencerDetails() {
     }
     if (myProfile._id === profileId) {
       toast.error("You cannot follow your own profile.");
-      return;
-    }
-    const currentRole = myProfile.role;
-    const targetRole = inf?.role || (isBrand ? "brand" : "creator");
-    if (currentRole === "creator" && targetRole === "creator") {
-      toast.error("A creator cannot follow another creator. Creators can only follow Brands.");
-      return;
-    }
-    if (currentRole === "brand" && targetRole === "brand") {
-      toast.error("A brand cannot follow another brand. Brands can only follow Creators.");
       return;
     }
 
@@ -2469,7 +2474,11 @@ export default function InfluencerDetails() {
               const avgViews = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgViews || 0)), 0);
               const avgReach = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgReach || 0)), 0);
               const items = [
-                { label: "Pravixo followers", value: String(followFollowersCount || 0) },
+                {
+                  label: "Pravixo followers",
+                  value: String(followFollowersCount || 0),
+                  onClick: () => setShowFollowersModal(true),
+                },
                 { label: "Social followers", value: formatFollowers(highestSocial) },
                 { label: "Avg likes", value: avgViews > 0 ? formatFollowers(avgViews) : "—" },
                 { label: "Avg reach", value: avgReach > 0 ? formatFollowers(avgReach) : "—" },
@@ -2478,17 +2487,41 @@ export default function InfluencerDetails() {
               return (
                 <div className="rounded-2xl border border-border/70 bg-card/80 shadow-xs overflow-hidden">
                   <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
-                    {items.map((item) => (
-                      <div key={item.label} className="px-4 py-3.5 text-center">
-                        <div className="font-display text-lg sm:text-xl font-bold text-foreground leading-tight">
-                          {item.value}
+                    {items.map((item) =>
+                      item.onClick ? (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={item.onClick}
+                          className="px-4 py-3.5 text-center transition-colors hover:bg-secondary/50 cursor-pointer"
+                          title={`Click to view ${item.label.toLowerCase()}`}
+                        >
+                          <div className="font-display text-lg sm:text-xl font-bold text-foreground leading-tight">
+                            {item.value}
+                          </div>
+                          <div className="mt-0.5 text-[11px] font-medium text-primary underline decoration-primary/40 underline-offset-2">
+                            {item.label}
+                          </div>
+                        </button>
+                      ) : (
+                        <div key={item.label} className="px-4 py-3.5 text-center">
+                          <div className="font-display text-lg sm:text-xl font-bold text-foreground leading-tight">
+                            {item.value}
+                          </div>
+                          <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+                            {item.label}
+                          </div>
                         </div>
-                        <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                          {item.label}
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    )}
                   </div>
+                  <FollowersModal
+                    open={showFollowersModal}
+                    onOpenChange={setShowFollowersModal}
+                    profileId={inf.id || inf._id || profileId}
+                    mode="followers"
+                    title="Pravixo Followers"
+                  />
                 </div>
               );
             })()}
@@ -3977,11 +4010,16 @@ export default function InfluencerDetails() {
                           "h-5 w-5",
                           selectedPortfolioPost.isLiked ||
                             (Array.isArray(selectedPortfolioPost.likedByUsers) &&
-                              (user?.id || user?._id || myProfile?.userId) &&
-                              selectedPortfolioPost.likedByUsers.some(
-                                (uid) =>
-                                  String(uid) === String(user?.id || user?._id || myProfile?.userId)
-                              ))
+                              selectedPortfolioPost.likedByUsers.some((uid) => {
+                                const s = String(uid);
+                                return (
+                                  (myProfile?._id && s === String(myProfile._id)) ||
+                                  (myProfile?.id && s === String(myProfile.id)) ||
+                                  (myProfile?.userId && s === String(myProfile.userId)) ||
+                                  (user?.id && s === String(user.id)) ||
+                                  (user?._id && s === String(user._id))
+                                );
+                              }))
                             ? "fill-rose-500 text-rose-500"
                             : ""
                         )}

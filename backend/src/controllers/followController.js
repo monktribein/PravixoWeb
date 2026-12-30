@@ -64,7 +64,9 @@ export const toggleFollow = async (req, res) => {
           resolvedTargetId,
           resolvedFollowerId,
           `${followerProfile?.full_name || "A user"} started following your profile!`,
-          `/influencer/${resolvedFollowerId}`,
+          followerProfile?.role === "brand" || followerProfile?.role === "customer"
+            ? `/brand/${resolvedFollowerId}`
+            : `/influencer/${resolvedFollowerId}`,
         ]
       );
     } catch (err) {
