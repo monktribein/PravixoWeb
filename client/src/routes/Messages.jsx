@@ -1895,46 +1895,75 @@ export default function Messages() {
                     <ArrowLeft className="h-5 w-5" />
                   </button>
 
-                  {/* AVATAR */}
-                  <img
-                    src={getConversationAvatar(otherProfile, activeConversation.conversationType)}
-                    alt={
-                      isOtherAdmin
-                        ? "Pravixo Admin"
-                        : (otherProfile?.fullName || "User")
-                    }
-                    className="h-11 w-11 rounded-2xl object-cover bg-muted border border-border/60"
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = isOtherAdmin
-                        ? logoImg
-                        : getGenderAvatar(otherProfile?.fullName || "User", otherProfile?.gender || "female", otherProfile?.role || "creator");
-                    }}
-                  />
-
-                  {/* NAME */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h2 className="truncate font-display font-semibold">
-                        {isOtherAdmin
-                          ? "Pravixo Admin"
-                          : otherProfile?.fullName || "Unknown User"}
-                      </h2>
-                      {isOtherAdmin && (
-                        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary border border-primary/20">
-                          🛡️ Pravixo Team
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">
-                      {isOtherAdmin
-                        ? "Official Support & Platform Coordination"
-                        : activeConversation.status === "active"
-                        ? "Active conversation"
-                        : activeConversation.status}
-                    </p>
-                  </div>
+                  {/* AVATAR + NAME (click to open profile) */}
+                  {!isOtherAdmin && (otherProfile?._id || otherProfile?.id) ? (
+                    <Link
+                      to={`/influencer/${otherProfile._id || otherProfile.id}`}
+                      className="flex items-center gap-3 min-w-0 flex-1 group cursor-pointer"
+                      title="View Profile"
+                    >
+                      <img
+                        src={getConversationAvatar(otherProfile, activeConversation.conversationType)}
+                        alt={otherProfile?.fullName || "User"}
+                        className="h-11 w-11 rounded-2xl object-cover bg-muted border border-border/60 shrink-0 transition-transform group-hover:scale-105"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = getGenderAvatar(otherProfile?.fullName || "User", otherProfile?.gender || "female", otherProfile?.role || "creator");
+                        }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <h2 className="truncate font-display font-semibold group-hover:text-primary transition-colors">
+                            {otherProfile?.fullName || "Unknown User"}
+                          </h2>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {activeConversation.status === "active"
+                            ? "Active conversation"
+                            : activeConversation.status}
+                        </p>
+                      </div>
+                    </Link>
+                  ) : (
+                    <>
+                      <img
+                        src={getConversationAvatar(otherProfile, activeConversation.conversationType)}
+                        alt={
+                          isOtherAdmin
+                            ? "Pravixo Admin"
+                            : (otherProfile?.fullName || "User")
+                        }
+                        className="h-11 w-11 rounded-2xl object-cover bg-muted border border-border/60"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = isOtherAdmin
+                            ? logoImg
+                            : getGenderAvatar(otherProfile?.fullName || "User", otherProfile?.gender || "female", otherProfile?.role || "creator");
+                        }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <h2 className="truncate font-display font-semibold">
+                            {isOtherAdmin
+                              ? "Pravixo Admin"
+                              : otherProfile?.fullName || "Unknown User"}
+                          </h2>
+                          {isOtherAdmin && (
+                            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary border border-primary/20">
+                              🛡️ Pravixo Team
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {isOtherAdmin
+                            ? "Official Support & Platform Coordination"
+                            : activeConversation.status === "active"
+                            ? "Active conversation"
+                            : activeConversation.status}
+                        </p>
+                      </div>
+                    </>
+                  )}
 
                   <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     {(() => {

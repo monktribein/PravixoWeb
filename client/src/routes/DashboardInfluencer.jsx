@@ -1007,6 +1007,7 @@ export function DashboardInfluencer() {
   const [submittingVerification, setSubmittingVerification] = useState(false);
 
   // Social states
+  const [platformMetrics, setPlatformMetrics] = useState({});
   const [instaHandle, setInstaHandle] = useState("");
   const [instaFollowers, setInstaFollowers] = useState(0);
   const [fbHandle, setFbHandle] = useState("");
@@ -1129,6 +1130,7 @@ export function DashboardInfluencer() {
       // Social handles & followers from profile
       setInstaHandle(profile.instagramHandle || "");
       setInstaFollowers(profile.instagramFollowers || 0);
+      setPlatformMetrics(profile?.socialLinks?.platformMetrics || {});
       setFbHandle(profile.facebookHandle || "");
       setFbFollowers(profile.facebookFollowers || 0);
       setLiHandle(profile.linkedinHandle || "");
@@ -1507,6 +1509,7 @@ const CAMPAIGNS_PER_PAGE = 6;
       // Socials
       setInstaHandle(profile.instagramHandle || "");
       setInstaFollowers(profile.instagramFollowers || 0);
+      setPlatformMetrics(profile?.socialLinks?.platformMetrics || {});
       setFbHandle(profile.facebookHandle || "");
       setFbFollowers(profile.facebookFollowers || 0);
       setLiHandle(profile.linkedinHandle || "");
@@ -1675,6 +1678,10 @@ const CAMPAIGNS_PER_PAGE = 6;
         twitterHandle: twHandle,
         twitterFollowers: twFollowers,
         customSocialFeeds: feedsToSave,
+        socialLinks: {
+          ...(profile?.socialLinks || {}),
+          platformMetrics,
+        },
       });
       const updated = res?.data || res?.profile || res;
       if (updated && updateLocalProfile) {
@@ -3857,6 +3864,50 @@ const CAMPAIGNS_PER_PAGE = 6;
                                         className="h-10 text-sm rounded-2xl bg-background/70 border-border/80 focus:bg-background focus:border-primary transition-all font-medium"
                                       />
                                     </div>
+
+                                    <div className="space-y-1.5">
+                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                        Average Views
+                                      </Label>
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        value={platformMetrics?.[currentPlat.id]?.avgViews ?? ""}
+                                        onChange={(e) =>
+                                          setPlatformMetrics((prev) => ({
+                                            ...prev,
+                                            [currentPlat.id]: {
+                                              ...(prev[currentPlat.id] || {}),
+                                              avgViews: e.target.value === "" ? "" : Number(e.target.value),
+                                            },
+                                          }))
+                                        }
+                                        placeholder="e.g. 15000"
+                                        className="h-10 text-sm rounded-2xl bg-background/70 border-border/80 focus:bg-background focus:border-primary transition-all font-medium"
+                                      />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                        Average Reach
+                                      </Label>
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        value={platformMetrics?.[currentPlat.id]?.avgReach ?? ""}
+                                        onChange={(e) =>
+                                          setPlatformMetrics((prev) => ({
+                                            ...prev,
+                                            [currentPlat.id]: {
+                                              ...(prev[currentPlat.id] || {}),
+                                              avgReach: e.target.value === "" ? "" : Number(e.target.value),
+                                            },
+                                          }))
+                                        }
+                                        placeholder="e.g. 25000"
+                                        className="h-10 text-sm rounded-2xl bg-background/70 border-border/80 focus:bg-background focus:border-primary transition-all font-medium"
+                                      />
+                                    </div>
                                   </div>
 
                                   <div className="pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-3">
@@ -4167,7 +4218,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                           )}
                         </h3>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Showcase Posts, Reels, and Stories to brands with verified metrics, tags, and likes
+                          Upload your demo images and videos to showcase your work
                         </p>
                       </div>
                     </button>
@@ -4191,39 +4242,27 @@ const CAMPAIGNS_PER_PAGE = 6;
                             </button>
                             <button
                               type="button"
-                              onClick={() => setPortfolioTab("post")}
+                              onClick={() => setPortfolioTab("image")}
                               className={cn(
                                 "flex items-center gap-1 px-3 py-1 rounded-lg font-medium transition-all shrink-0 cursor-pointer",
-                                portfolioTab === "post"
+                                portfolioTab === "image"
                                   ? "bg-background text-foreground shadow-xs font-semibold"
                                   : "text-muted-foreground hover:text-foreground"
                               )}
                             >
-                              <Camera className="h-3.5 w-3.5 text-blue-500" /> Posts ({portfolioImages?.filter(i => (i.type || "post") === "post").length || 0})
+                              <Camera className="h-3.5 w-3.5 text-blue-500" /> Images ({portfolioImages?.filter(i => !(i.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(i.url || i.imageUrl || (typeof i === "string" ? i : "")))).length || 0})
                             </button>
                             <button
                               type="button"
-                              onClick={() => setPortfolioTab("reel")}
+                              onClick={() => setPortfolioTab("video")}
                               className={cn(
                                 "flex items-center gap-1 px-3 py-1 rounded-lg font-medium transition-all shrink-0 cursor-pointer",
-                                portfolioTab === "reel"
+                                portfolioTab === "video"
                                   ? "bg-background text-foreground shadow-xs font-semibold"
                                   : "text-muted-foreground hover:text-foreground"
                               )}
                             >
-                              <Film className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" /> Reels ({portfolioImages?.filter(i => i.type === "reel").length || 0})
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPortfolioTab("story")}
-                              className={cn(
-                                "flex items-center gap-1 px-3 py-1 rounded-lg font-medium transition-all shrink-0 cursor-pointer",
-                                portfolioTab === "story"
-                                  ? "bg-background text-foreground shadow-xs font-semibold"
-                                  : "text-muted-foreground hover:text-foreground"
-                              )}
-                            >
-                              <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Stories ({portfolioImages?.filter(i => i.type === "story").length || 0})
+                              <Film className="h-3.5 w-3.5 text-[#BC1224] dark:text-[#E89609]" /> Videos ({portfolioImages?.filter(i => i.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(i.url || i.imageUrl || (typeof i === "string" ? i : ""))).length || 0})
                             </button>
                           </div>
 
@@ -4266,7 +4305,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                               onClick={() => setShowAddPortfolioModal(true)}
                               className="rounded-full bg-[#BC1224] dark:bg-[#E89609] text-white font-semibold text-xs shadow-sm hover:opacity-95 cursor-pointer"
                             >
-                              <Plus className="h-3.5 w-3.5 mr-1" /> Add Deliverable
+                              <Plus className="h-3.5 w-3.5 mr-1" /> Upload Media
                             </Button>
                           </div>
                         </div>
@@ -4275,8 +4314,11 @@ const CAMPAIGNS_PER_PAGE = 6;
                         {(() => {
                           const filtered = (portfolioImages || []).filter((item) => {
                             if (portfolioTab === "all") return true;
-                            const itemType = item.type || "post";
-                            return itemType === portfolioTab;
+                            const urlStr = item.url || item.imageUrl || (typeof item === "string" ? item : "");
+                            const isVid = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(urlStr);
+                            if (portfolioTab === "video") return isVid;
+                            if (portfolioTab === "image") return !isVid;
+                            return true;
                           });
 
                           if (filtered.length === 0) {
@@ -4285,9 +4327,9 @@ const CAMPAIGNS_PER_PAGE = 6;
                                 <div className="mx-auto w-12 h-12 rounded-full bg-[#BC1224]/10 dark:bg-[#E89609]/15 flex items-center justify-center text-[#BC1224] dark:text-[#E89609] mb-3">
                                   <Camera className="h-6 w-6" />
                                 </div>
-                                <h4 className="font-semibold text-sm">No {portfolioTab === "all" ? "deliverables" : portfolioTab + "s"} added yet</h4>
+                                <h4 className="font-semibold text-sm">No {portfolioTab === "all" ? "images or videos" : portfolioTab + "s"} uploaded yet</h4>
                                 <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                                  Upload your Instagram/YouTube content, reels, stories, or campaign creatives to attract premium brands.
+                                  Upload your demo images and videos to build your personal portfolio showcase.
                                 </p>
                                 <Button
                                   type="button"
@@ -4295,7 +4337,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                   onClick={() => setShowAddPortfolioModal(true)}
                                   className="mt-4 rounded-full gradient-sunset text-white text-xs cursor-pointer"
                                 >
-                                  <Plus className="h-3.5 w-3.5 mr-1" /> Add Deliverable
+                                  <Plus className="h-3.5 w-3.5 mr-1" /> Upload Media
                                 </Button>
                               </div>
                             );

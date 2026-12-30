@@ -194,13 +194,21 @@ export default function Browse() {
           p.name ||
           (role === "brand" ? "Brand" : "Creator");
 
-        const followers =
-          Number(p.instagramFollowers || 0) +
-          Number(p.facebookFollowers || 0) +
-          Number(p.linkedinFollowers || 0) +
-          Number(p.youtubeFollowers || 0) +
-          Number(p.quoraFollowers || 0) +
-          Number(p.twitterFollowers || 0);
+        const followers = Math.max(
+          Number(p.instagramFollowers || 0),
+          Number(p.facebookFollowers || 0),
+          Number(p.linkedinFollowers || 0),
+          Number(p.youtubeFollowers || 0),
+          Number(p.quoraFollowers || 0),
+          Number(p.twitterFollowers || 0),
+          Number(p.socialLinks?.snapchatFollowers || 0),
+          Number(p.socialLinks?.pinterestFollowers || 0),
+          0
+        );
+
+        const pmValues = Object.values(p.socialLinks?.platformMetrics || {});
+        const avgViews = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgViews || 0)), 0);
+        const avgReach = pmValues.reduce((max, m) => Math.max(max, Number(m?.avgReach || 0)), 0);
 
         const createdTimestamp = p.createdAt ? new Date(p.createdAt).getTime() : 0;
         const now = Date.now();
@@ -223,6 +231,8 @@ export default function Browse() {
             p.category ||
             "Other",
           followers,
+          avgViews,
+          avgReach,
           startingPrice:
             Number(p.startingPrice || 0),
           isBarterAllowed:
@@ -1170,6 +1180,21 @@ export default function Browse() {
                             )}
 
                           </div>
+
+                          {role === "creator" && (item.avgViews > 0 || item.avgReach > 0) && (
+                            <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+                              {item.avgViews > 0 && (
+                                <span>
+                                  <strong className="text-foreground">{formatFollowers(item.avgViews)}</strong> avg views
+                                </span>
+                              )}
+                              {item.avgReach > 0 && (
+                                <span>
+                                  <strong className="text-foreground">{formatFollowers(item.avgReach)}</strong> avg reach
+                                </span>
+                              )}
+                            </div>
+                          )}
 
                           <div className="mt-2 flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">

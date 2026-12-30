@@ -2281,26 +2281,52 @@ export default function InfluencerDetails() {
 
                 if (isSameRole) return null;
 
+                const highestSocialFollowers = Math.max(
+                  Number(inf.instagramFollowers || 0),
+                  Number(inf.youtubeFollowers || 0),
+                  Number(inf.facebookFollowers || 0),
+                  Number(inf.linkedinFollowers || 0),
+                  Number(inf.twitterFollowers || 0),
+                  Number(inf.quoraFollowers || 0),
+                  Number(inf.socialLinks?.snapchatFollowers || 0),
+                  Number(inf.socialLinks?.pinterestFollowers || 0),
+                  0
+                );
                 return (
-                  <Button
-                    variant={isFollowing ? "outline" : "default"}
-                    size="sm"
-                    onClick={handleToggleFollow}
-                    disabled={followingLoading}
-                    className={`rounded-full px-2.5 sm:px-3.5 h-8 sm:h-9 flex items-center gap-1 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap ${
-                      isFollowing
-                        ? "border-primary/50 text-primary hover:bg-primary/10"
-                        : "gradient-sunset border-0 text-white shadow-glow"
-                    }`}
-                  >
-                    <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span>{isFollowing ? "Following" : "Follow"}</span>
-                    {followFollowersCount > 0 && (
-                      <span className="ml-0.5 rounded-full bg-black/20 px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold">
-                        {followFollowersCount}
-                      </span>
-                    )}
-                  </Button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-4 pr-1">
+                      <div className="leading-tight text-left">
+                        <div className="font-display text-sm sm:text-base font-bold text-foreground">
+                          {followFollowersCount || 0}
+                        </div>
+                        <div className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">
+                          Pravixo followers
+                        </div>
+                      </div>
+                      <div className="leading-tight text-left">
+                        <div className="font-display text-sm sm:text-base font-bold text-foreground">
+                          {formatFollowers(highestSocialFollowers)}
+                        </div>
+                        <div className="text-[10px] sm:text-[11px] text-muted-foreground whitespace-nowrap">
+                          Social followers
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant={isFollowing ? "outline" : "default"}
+                      size="sm"
+                      onClick={handleToggleFollow}
+                      disabled={followingLoading}
+                      className={`rounded-full px-3 sm:px-4 h-8 sm:h-9 flex items-center gap-1 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap ${
+                        isFollowing
+                          ? "border-primary/50 text-primary hover:bg-primary/10"
+                          : "gradient-sunset border-0 text-white shadow-glow"
+                      }`}
+                    >
+                      <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                      <span>{isFollowing ? "Following" : "Follow"}</span>
+                    </Button>
+                  </div>
                 );
               })()}
 
@@ -2556,39 +2582,27 @@ export default function InfluencerDetails() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPortfolioTab("post")}
+                    onClick={() => setPortfolioTab("image")}
                     className={cn(
                       "flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium transition-all shrink-0",
-                      portfolioTab === "post"
+                      portfolioTab === "image"
                         ? "bg-background text-foreground shadow-xs font-semibold"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <Camera className="h-3 w-3 text-blue-500" /> Posts
+                    <Camera className="h-3 w-3 text-blue-500" /> Images
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPortfolioTab("reel")}
+                    onClick={() => setPortfolioTab("video")}
                     className={cn(
                       "flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium transition-all shrink-0",
-                      portfolioTab === "reel"
+                      portfolioTab === "video"
                         ? "bg-background text-foreground shadow-xs font-semibold"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <Film className="h-3 w-3 text-[#BC1224] dark:text-[#E89609]" /> Reels
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPortfolioTab("story")}
-                    className={cn(
-                      "flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium transition-all shrink-0",
-                      portfolioTab === "story"
-                        ? "bg-background text-foreground shadow-xs font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <Sparkles className="h-3 w-3 text-amber-500" /> Stories
+                    <Film className="h-3 w-3 text-[#BC1224] dark:text-[#E89609]" /> Videos
                   </button>
                 </div>
 
@@ -2596,8 +2610,11 @@ export default function InfluencerDetails() {
                 {(() => {
                   const filtered = (portfolio || []).filter((item) => {
                     if (portfolioTab === "all") return true;
-                    const itemType = item.type || "post";
-                    return itemType === portfolioTab;
+                    const urlStr = item.url || item.imageUrl || (typeof item === "string" ? item : "");
+                    const isVid = item.mediaType === "video" || /\.(mp4|mov|avi|webm)$/i.test(urlStr);
+                    if (portfolioTab === "video") return isVid;
+                    if (portfolioTab === "image") return !isVid;
+                    return true;
                   });
 
                   if (filtered.length === 0) {
