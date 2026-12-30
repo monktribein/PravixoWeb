@@ -20,13 +20,21 @@ export default function ProfileCompletionPrompt() {
     : "";
   const savedKey = profileId ? `pravixo_profile_saved_${profileId}` : "";
 
+  const hasUpdatedProfile = Boolean(
+    profile?.createdAt &&
+      profile?.updatedAt &&
+      new Date(profile.updatedAt).getTime() - new Date(profile.createdAt).getTime() > 15000
+  );
+
   const isProfileIncomplete = Boolean(
     profile &&
       isCreatorOrBrand &&
+      !hasUpdatedProfile &&
       !String(profile.bio || "").trim() &&
       !String(profile.category || "").trim() &&
       !String(profile.location || "").trim() &&
-      !String(profile.phone || "").trim()
+      !String(profile.phone || "").trim() &&
+      !String(profile.handle || "").trim()
   );
 
   useEffect(() => {
@@ -48,9 +56,11 @@ export default function ProfileCompletionPrompt() {
 
     const alreadySaved =
       savedKey && localStorage.getItem(savedKey) === "1";
-    const remindedThisSession =
-      storageKey && sessionStorage.getItem(storageKey) === "1";
-    if (alreadySaved || remindedThisSession) {
+    const remindedBefore =
+      storageKey &&
+      (localStorage.getItem(storageKey) === "1" ||
+        sessionStorage.getItem(storageKey) === "1");
+    if (alreadySaved || remindedBefore) {
       setOpen(false);
       return;
     }
@@ -64,6 +74,7 @@ export default function ProfileCompletionPrompt() {
 
   const handleRemindLater = () => {
     if (storageKey) {
+      localStorage.setItem(storageKey, "1");
       sessionStorage.setItem(storageKey, "1");
     }
     setOpen(false);
@@ -71,6 +82,7 @@ export default function ProfileCompletionPrompt() {
 
   const handleFillDetails = () => {
     if (storageKey) {
+      localStorage.setItem(storageKey, "1");
       sessionStorage.setItem(storageKey, "1");
     }
     setOpen(false);
