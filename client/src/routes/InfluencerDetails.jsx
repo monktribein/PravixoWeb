@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   useParams,
   useNavigate,
@@ -28,6 +28,7 @@ import {
   Mic,
   Square,
 } from "lucide-react";
+import { SharedProductsBuilder } from "../components/common/SharedProductsBuilder";
 
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -1109,6 +1110,7 @@ export default function InfluencerDetails() {
   const [hireRemoteDeliveryDays, setHireRemoteDeliveryDays] = useState("");
   const [hireOnsitePostShootDays, setHireOnsitePostShootDays] = useState("");
   const [hireTermsAccepted, setHireTermsAccepted] = useState(false);
+  const [hireSharedProducts, setHireSharedProducts] = useState([]);
 
   useEffect(() => {
     if (hireWorkMode !== "onsite" || !hireLocation || hireLocation.trim().length < 3 || hireLocation.includes("http")) {
@@ -1626,9 +1628,22 @@ export default function InfluencerDetails() {
         ? `${basePitch}\nVoice Note: ${uploadedVoiceUrl}`
         : basePitch;
 
+      const validProducts = (hireSharedProducts || []).filter((p) => String(p?.name || "").trim());
+      const productsLine =
+        validProducts.length > 0
+          ? `\nProducts to Share: ${validProducts
+              .map(
+                (p) =>
+                  `${p.name.trim()} (Qty: ${p.quantity || 1}${
+                    Number(p.value) > 0 ? `, ₹${Number(p.value).toLocaleString()}` : ""
+                  }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""})`
+              )
+              .join(", ")}`
+          : "";
+
       const finalFormattedPitch =
         myProfile?.role === "brand"
-          ? `${pitchWithVoice}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}\n${modeLine}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
+          ? `${pitchWithVoice}\n\nDeliverables: ${delivParts.length > 0 ? delivParts.join(", ") : "To be discussed"}${productsLine}\n${modeLine}\nOffer Price: ${finalPrice}${hireDeadline ? `\nDeadline: ${hireDeadline}` : ""}`
           : pitchWithVoice;
 
       try {
@@ -3517,6 +3532,11 @@ export default function InfluencerDetails() {
                     />
                   </div>
                 </div>
+
+                <SharedProductsBuilder
+                  products={hireSharedProducts}
+                  onChange={setHireSharedProducts}
+                />
 
                 {/* Onsite vs Remote */}
                 <div>

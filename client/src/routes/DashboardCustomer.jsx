@@ -1,6 +1,7 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { SwiggyAddressPicker } from "../components/ui/SwiggyAddressPicker";
+import { SharedProductsBuilder } from "../components/common/SharedProductsBuilder";
 import {
   Bookmark,
   Clock,
@@ -922,6 +923,7 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
   const [campIsBarterAllowed, setCampIsBarterAllowed] = useState(false);
   const [campCreatorsNeeded, setCampCreatorsNeeded] = useState("");
   const [campDeliverableType, setCampDeliverableType] = useState("total");
+  const [campSharedProducts, setCampSharedProducts] = useState([]);
   const [campWorkMode, setCampWorkMode] = useState("remote");
   const [campRemoteDeliveryDays, setCampRemoteDeliveryDays] = useState("");
   const [campOnsiteLocation, setCampOnsiteLocation] = useState("");
@@ -1376,6 +1378,7 @@ const [submittingVerification, setSubmittingVerification] =
     setCampIsBarterAllowed(false);
     setCampCreatorsNeeded("");
     setCampDeliverableType("total");
+    setCampSharedProducts([]);
     setCampWorkMode("remote");
     setCampRemoteDeliveryDays("");
     setCampOnsiteLocation("");
@@ -1430,6 +1433,9 @@ const [submittingVerification, setSubmittingVerification] =
       (camp.deliverableType || camp.deliverables?.deliverableType) === "per_creator"
         ? "per_creator"
         : "total"
+    );
+    setCampSharedProducts(
+      Array.isArray(camp.deliverables?.products) ? camp.deliverables.products : []
     );
     setCampWorkMode("remote");
     setCampRemoteDeliveryDays("");
@@ -1536,10 +1542,24 @@ const [submittingVerification, setSubmittingVerification] =
               .filter(Boolean)
               .join("\n");
 
+      const validProducts = (campSharedProducts || []).filter((p) => String(p?.name || "").trim());
+      const productsSummary =
+        validProducts.length > 0
+          ? `Products to Share: ${validProducts
+              .map(
+                (p) =>
+                  `${p.name.trim()} (Qty: ${p.quantity || 1}${
+                    Number(p.value) > 0 ? `, ₹${Number(p.value).toLocaleString()}` : ""
+                  }${p.notes?.trim() ? ` - ${p.notes.trim()}` : ""})`
+              )
+              .join(", ")}`
+          : null;
+
       const descParts = [
         campDescription.trim(),
         uploadedVoiceUrl ? `Voice Note: ${uploadedVoiceUrl}` : null,
         delivParts.length > 0 ? `Deliverables: ${delivParts.join(", ")}` : null,
+        productsSummary,
         modeDetails,
       ].filter(Boolean);
 
@@ -1566,6 +1586,7 @@ const [submittingVerification, setSubmittingVerification] =
           deliverableType: campDeliverableType,
           creatorsNeeded: Math.max(0, Number(campCreatorsNeeded) || 0),
           isBarterAllowed: campIsBarterAllowed,
+          products: validProducts,
         },
         active: campActive,
       };
@@ -6050,6 +6071,11 @@ const [submittingVerification, setSubmittingVerification] =
                 />
               </div>
             </div>
+
+            <SharedProductsBuilder
+              products={campSharedProducts}
+              onChange={setCampSharedProducts}
+            />
 
             <div className="flex items-center justify-between border border-border rounded-2xl p-3 bg-background/50">
               <div>

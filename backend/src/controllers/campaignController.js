@@ -92,6 +92,16 @@ export const createCampaign = async (req, res) => {
               deliverables.deliverableType === "per_creator" ? "per_creator" : "total",
             creatorsNeeded: Math.max(0, Number(deliverables.creatorsNeeded) || 0),
             isBarterAllowed: Boolean(deliverables.isBarterAllowed),
+            products: Array.isArray(deliverables.products)
+              ? deliverables.products
+                  .map((p) => ({
+                    name: String(p?.name || "").trim(),
+                    quantity: Math.max(1, Number(p?.quantity) || 1),
+                    value: Math.max(0, Number(p?.value) || 0),
+                    notes: String(p?.notes || "").trim(),
+                  }))
+                  .filter((p) => p.name)
+              : [],
           }
         : {
             reels: 0,
