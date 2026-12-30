@@ -21,13 +21,18 @@ const safeJson = (val, fallback) => {
 };
 
 const buildCreatorSnapshot = async (creatorId) => {
-  const profRes = await query("SELECT * FROM profiles WHERE id = $1", [creatorId]);
+  if (!creatorId) return null;
+  const profRes = await query(
+    "SELECT * FROM profiles WHERE id::text = $1 OR user_id::text = $1 LIMIT 1",
+    [String(creatorId)]
+  );
   if (profRes.rows.length === 0) return null;
   const p = profRes.rows[0];
+  const resolvedCreatorId = p.id;
 
   const socialRes = await query(
     "SELECT * FROM social_connections WHERE profile_id = $1",
-    [creatorId]
+    [resolvedCreatorId]
   );
   const verifiedMap = new Map();
   for (const sc of socialRes.rows) {
@@ -36,12 +41,12 @@ const buildCreatorSnapshot = async (creatorId) => {
 
   const reviewRes = await query(
     "SELECT COUNT(*) as total, COALESCE(AVG(rating), 0) as avg_rating FROM reviews WHERE target_id = $1",
-    [creatorId]
+    [resolvedCreatorId]
   ).catch(() => ({ rows: [{ total: 0, avg_rating: 0 }] }));
 
   const completedRes = await query(
     "SELECT COUNT(*) as total FROM connections WHERE creator_id = $1 AND all_deliverables_completed = true",
-    [creatorId]
+    [resolvedCreatorId]
   ).catch(() => ({ rows: [{ total: 0 }] }));
 
   const platforms = [];
@@ -133,34 +138,41 @@ const syncApplicationsFromConnections = async (campaignId) => {
     [campaignId]
   );
   for (const conn of connRes.rows) {
-    const mappedStatus =
-      conn.status === "accepted" || conn.status === "approved"
-        ? "Approved"
-        : conn.status === "rejected" || conn.status === "declined"
-        ? "Declined"
-        : "Pending";
-
-    const existing = await query(
-      `SELECT id FROM campaign_applications WHERE campaign_id = $1 AND creator_id = $2`,
-      [campaignId, conn.creator_id]
-    );
-    if (existing.rows.length === 0) {
+    try {
       const snapshot = await buildCreatorSnapshot(conn.creator_id);
-      await query(
-        `INSERT INTO campaign_applications (campaign_id, creator_id, connection_id, status, pitch, proposed_rate, profile_snapshot, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
-         ON CONFLICT (campaign_id, creator_id) DO NOTHING`,
-        [
-          campaignId,
-          conn.creator_id,
-          conn.id,
-          mappedStatus,
-          conn.pitch || "",
-          Number(conn.proposed_amount || conn.brand_total || 0),
-          JSON.stringify(snapshot || {}),
-          conn.created_at || new Date(),
-        ]
+      if (!snapshot?.creatorId) continue;
+
+      const resolvedCreatorId = snapshot.creatorId;
+      const mappedStatus =
+        conn.status === "accepted" || conn.status === "approved"
+          ? "Approved"
+          : conn.status === "rejected" || conn.status === "declined"
+          ? "Declined"
+          : "Pending";
+
+      const existing = await query(
+        `SELECT id FROM campaign_applications WHERE campaign_id = $1 AND creator_id = $2`,
+        [campaignId, resolvedCreatorId]
       );
+      if (existing.rows.length === 0) {
+        await query(
+          `INSERT INTO campaign_applications (campaign_id, creator_id, connection_id, status, pitch, proposed_rate, profile_snapshot, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
+           ON CONFLICT (campaign_id, creator_id) DO NOTHING`,
+          [
+            campaignId,
+            resolvedCreatorId,
+            conn.id,
+            mappedStatus,
+            conn.pitch || "",
+            Number(conn.proposed_amount || conn.brand_total || 0),
+            JSON.stringify(snapshot),
+            conn.created_at || new Date(),
+          ]
+        );
+      }
+    } catch (syncErr) {
+      console.warn("[syncApplicationsFromConnections] skipped connection:", conn.id, syncErr.message);
     }
   }
 };

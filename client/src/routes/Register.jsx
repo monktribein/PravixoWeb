@@ -733,66 +733,67 @@ export default function Register() {
           {role === "creator" && (
             <div>
               <Label>Gender</Label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
                 {[
                   { value: "male", label: "Male" },
                   { value: "female", label: "Female" },
-                  { value: "lgbtq+", label: "LGBTQ+" },
-                  { value: "other", label: "Other" },
-                  { value: "prefer_not_to_say", label: "Prefer not to say" },
-                ].map((item) => {
-                  const isSelected =
-                    item.value === "lgbtq+"
-                      ? gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")
-                      : gender === item.value;
-                  return (
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() => {
-                        if (item.value === "lgbtq+") {
-                          if (!String(gender).startsWith("lgbtq+:")) {
-                            setGender("lgbtq+");
-                          }
-                        } else {
-                          setGender(item.value);
-                        }
-                        setSelectedAvatar("");
-                      }}
-                      className={`py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
-                        isSelected
-                          ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary"
-                          : "border-border bg-card/50 text-muted-foreground hover:bg-secondary"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-              {(gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")) && (
-                <div className="mt-2">
-                  <select
-                    value={String(gender).startsWith("lgbtq+") ? gender : "lgbtq+"}
-                    onChange={(e) => {
-                      setGender(e.target.value);
+                ].map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => {
+                      setGender(item.value);
                       setSelectedAvatar("");
                     }}
-                    className="flex h-9 w-full rounded-xl border border-border bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    className={`py-2 px-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap ${
+                      gender === item.value
+                        ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary"
+                        : "border-border bg-card/50 text-muted-foreground hover:bg-secondary"
+                    }`}
                   >
-                    <option value="lgbtq+">LGBTQ+ (General)</option>
-                    <option value="lgbtq+: lesbian">Lesbian</option>
-                    <option value="lgbtq+: gay">Gay</option>
-                    <option value="lgbtq+: bisexual">Bisexual</option>
-                    <option value="lgbtq+: transgender">Transgender</option>
-                    <option value="lgbtq+: queer">Queer</option>
-                    <option value="lgbtq+: non-binary">Non-binary</option>
-                    <option value="lgbtq+: pansexual">Pansexual</option>
-                    <option value="lgbtq+: asexual">Asexual</option>
-                    <option value="lgbtq+: intersex">Intersex</option>
-                  </select>
-                </div>
-              )}
+                    {item.label}
+                  </button>
+                ))}
+                <select
+                  value={String(gender).startsWith("lgbtq+") ? gender : ""}
+                  onChange={(e) => {
+                    setGender(e.target.value || "lgbtq+");
+                    setSelectedAvatar("");
+                  }}
+                  aria-label="LGBTQ+ Gender"
+                  className={`py-2 px-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer bg-card/50 text-center focus:outline-none ${
+                    gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")
+                      ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary"
+                      : "border-border text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  <option value="" disabled>LGBTQ+ ▾</option>
+                  <option value="lgbtq+">LGBTQ+ (General)</option>
+                  <option value="lgbtq+: lesbian">Lesbian</option>
+                  <option value="lgbtq+: gay">Gay</option>
+                  <option value="lgbtq+: bisexual">Bisexual</option>
+                  <option value="lgbtq+: transgender">Transgender</option>
+                  <option value="lgbtq+: queer">Queer</option>
+                  <option value="lgbtq+: non-binary">Non-binary</option>
+                  <option value="lgbtq+: pansexual">Pansexual</option>
+                  <option value="lgbtq+: asexual">Asexual</option>
+                  <option value="lgbtq+: intersex">Intersex</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGender("prefer_not_to_say");
+                    setSelectedAvatar("");
+                  }}
+                  className={`py-2 px-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap ${
+                    gender === "prefer_not_to_say"
+                      ? "border-primary bg-primary/10 text-primary shadow-sm ring-1 ring-primary"
+                      : "border-border bg-card/50 text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  Prefer not to say
+                </button>
+              </div>
             </div>
           )}
 

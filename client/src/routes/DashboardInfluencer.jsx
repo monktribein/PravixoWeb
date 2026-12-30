@@ -1109,7 +1109,7 @@ export function DashboardInfluencer() {
       if (profile.handle !== undefined) setHandle(profile.handle || "");
       if (profile.gender !== undefined) setGender(profile.gender || "male");
       if (profile.age !== undefined) setAge(profile.age || "");
-      if (profile.phone !== undefined) setPhone(profile.phone || "");
+      if (profile.phone !== undefined) setPhone(String(profile.phone || "").replace(/\D/g, "").slice(-10));
       if (profile.category !== undefined) {
         const catStr = profile.category || "";
         setCategory(catStr);
@@ -1492,7 +1492,7 @@ const CAMPAIGNS_PER_PAGE = 6;
       setFullName(profile.fullName || profile.displayName || "");
       setHandle(profile.handle?.replace("@", "") || "");
       setGender(profile.gender || "male");
-      setPhone(profile.phone || "");
+      setPhone(String(profile.phone || "").replace(/\D/g, "").slice(-10));
       const loadedCat = profile.category || "";
       setCategory(loadedCat);
       const otherItem = loadedCat
@@ -1543,7 +1543,7 @@ const CAMPAIGNS_PER_PAGE = 6;
   const getMissingProfileDetails = () => {
     const missing = [];
     if (!fullName.trim()) missing.push("name");
-    if (!phone.trim()) missing.push("phone number");
+    if (phone.replace(/\D/g, "").length !== 10) missing.push("valid 10-digit phone number");
     if (!handle.trim()) missing.push("social handle / username");
     if (!bio.trim()) missing.push("bio");
     return missing;
@@ -2941,62 +2941,83 @@ const CAMPAIGNS_PER_PAGE = 6;
                           </div>
                           <div>
                             <Label>Gender</Label>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1.5">
                               {[
                                 { value: "male", label: "Male" },
                                 { value: "female", label: "Female" },
-                                { value: "lgbtq+", label: "LGBTQ+" },
-                                { value: "other", label: "Other" },
-                                { value: "prefer_not_to_say", label: "Prefer not to say" },
-                              ].map((item) => {
-                                const isSelected =
-                                  item.value === "lgbtq+"
-                                    ? gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")
-                                    : gender === item.value;
-                                return (
+                              ].map((item) => (
+                                <button
+                                  key={item.value}
+                                  type="button"
+                                  onClick={() => setGender(item.value)}
+                                  className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                                    gender === item.value
+                                      ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
+                                      : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                  }`}
+                                >
+                                  {item.label}
+                                </button>
+                              ))}
+                              <Popover>
+                                <PopoverTrigger asChild>
                                   <button
-                                    key={item.value}
                                     type="button"
-                                    onClick={() => {
-                                      if (item.value === "lgbtq+") {
-                                        if (!String(gender).startsWith("lgbtq+:")) {
-                                          setGender("lgbtq+");
-                                        }
-                                      } else {
-                                        setGender(item.value);
-                                      }
-                                    }}
-                                    className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-                                      isSelected
+                                    className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap truncate ${
+                                      gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")
                                         ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
                                         : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
                                     }`}
                                   >
-                                    {item.label}
+                                    <span className="truncate">
+                                      {String(gender).startsWith("lgbtq+:")
+                                        ? gender.slice(7).trim().replace(/\b\w/g, (c) => c.toUpperCase())
+                                        : "LGBTQ+"}
+                                    </span>
+                                    <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-70" />
                                   </button>
-                                );
-                              })}
+                                </PopoverTrigger>
+                                <PopoverContent className="w-48 p-1" align="start">
+                                  {[
+                                    { value: "lgbtq+", label: "LGBTQ+ (General)" },
+                                    { value: "lgbtq+: lesbian", label: "Lesbian" },
+                                    { value: "lgbtq+: gay", label: "Gay" },
+                                    { value: "lgbtq+: bisexual", label: "Bisexual" },
+                                    { value: "lgbtq+: transgender", label: "Transgender" },
+                                    { value: "lgbtq+: queer", label: "Queer" },
+                                    { value: "lgbtq+: non-binary", label: "Non-binary" },
+                                    { value: "lgbtq+: pansexual", label: "Pansexual" },
+                                    { value: "lgbtq+: asexual", label: "Asexual" },
+                                    { value: "lgbtq+: intersex", label: "Intersex" },
+                                  ].map((opt) => (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      onClick={() => setGender(opt.value)}
+                                      className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md transition-colors cursor-pointer flex items-center justify-between ${
+                                        gender === opt.value
+                                          ? "bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] font-semibold"
+                                          : "hover:bg-secondary text-foreground"
+                                      }`}
+                                    >
+                                      <span>{opt.label}</span>
+                                      {gender === opt.value && <Check className="h-3.5 w-3.5" />}
+                                    </button>
+                                  ))}
+                                </PopoverContent>
+                              </Popover>
+                              <button
+                                type="button"
+                                onClick={() => setGender("prefer_not_to_say")}
+                                className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                                  gender === "prefer_not_to_say"
+                                    ? "border-[#BC1224] dark:border-[#E89609] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609] ring-1 ring-[#BC1224]/40 dark:ring-[#E89609]/40 font-bold"
+                                    : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                }`}
+                              >
+                                Prefer not to say
+                              </button>
                             </div>
-                            {(gender === "lgbtq+" || String(gender).startsWith("lgbtq+:")) && (
-                              <div className="mt-2">
-                                <select
-                                  value={String(gender).startsWith("lgbtq+") ? gender : "lgbtq+"}
-                                  onChange={(e) => setGender(e.target.value)}
-                                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-ring"
-                                >
-                                  <option value="lgbtq+">LGBTQ+ (General)</option>
-                                  <option value="lgbtq+: lesbian">Lesbian</option>
-                                  <option value="lgbtq+: gay">Gay</option>
-                                  <option value="lgbtq+: bisexual">Bisexual</option>
-                                  <option value="lgbtq+: transgender">Transgender</option>
-                                  <option value="lgbtq+: queer">Queer</option>
-                                  <option value="lgbtq+: non-binary">Non-binary</option>
-                                  <option value="lgbtq+: pansexual">Pansexual</option>
-                                  <option value="lgbtq+: asexual">Asexual</option>
-                                  <option value="lgbtq+: intersex">Intersex</option>
-                                </select>
-                              </div>
-                            )}
                             {gender === "prefer_not_to_say" && (
                               <p className="text-[11px] text-muted-foreground mt-1.5">
                                 Your gender is hidden from your public profile.
@@ -3209,11 +3230,13 @@ const CAMPAIGNS_PER_PAGE = 6;
                           <div>
                             <Label>Phone number</Label>
                             <Input
-                              type="text"
+                              type="tel"
+                              inputMode="numeric"
+                              maxLength={10}
                               value={phone}
-                              onChange={(e) => setPhone(e.target.value)}
+                              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                               className="mt-1.5"
-                              placeholder="e.g. +91 9876543210"
+                              placeholder="e.g. 9876543210"
                             />
                           </div>
                           <div className="sm:col-span-2">
