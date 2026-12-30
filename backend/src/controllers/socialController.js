@@ -860,15 +860,16 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
   if (!username || username.length < 2) {
     return { exists: false, reason: "Please enter a valid handle or profile URL." };
   }
-  if (/^(.)\1{4,}$/i.test(username)) {
+  if (/^(.)\1{4,}$/i.test(username) || /^(asdf|qwerty|test|fake|demo|admin|null|undefined|12345)+$/i.test(username)) {
     return { exists: false, reason: `Handle "@${username}" is not a valid ${plat} account.` };
   }
 
   try {
     if (plat === "instagram") {
-      if (!/^[a-zA-Z0-9._]{2,30}$/.test(username)) {
+      if (!/^[a-zA-Z0-9._]{2,30}$/.test(username) || username.startsWith(".") || username.endsWith(".") || username.includes("..")) {
         return { exists: false, reason: "Invalid Instagram username format." };
       }
+      let explicitlyNotFound = false;
       try {
         const apiRes = await fetch(
           `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
@@ -899,31 +900,34 @@ const verifyPublicAccountExists = async (platform, rawHandle) => {
           signal: AbortSignal.timeout(8000),
         });
         if (res.status === 404) {
-          return { exists: false, reason: `Instagram account @${username} does not exist.` };
-        }
-        if (res.ok) {
+          explicitlyNotFound = true;
+        } else if (res.ok) {
           const html = await res.text();
           if (/Page Not Found|Sorry, this page isn&#39;t available|Sorry, this page isn't available/i.test(html)) {
-            return { exists: false, reason: `Instagram account @${username} does not exist.` };
-          }
-          const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+Followers/i);
-          if (m && m[1]) {
-            const parsed = parseCompactCount(m[1]);
-            return { exists: true, followers: parsed >= 0 ? parsed : null };
-          }
-          if (
-            (new RegExp(`(?:@|&#064;)${username}\\b`, "i").test(html)) &&
-            /Instagram photos and videos/i.test(html)
-          ) {
-            return { exists: true, followers: null };
+            explicitlyNotFound = true;
+          } else {
+            const m = html.match(/([0-9][0-9.,]*\s*[KMB]?)\s+Followers/i);
+            if (m && m[1]) {
+              const parsed = parseCompactCount(m[1]);
+              return { exists: true, followers: parsed >= 0 ? parsed : null };
+            }
+            if (
+              new RegExp(`(?:@|&#064;)${username}\\b`, "i").test(html) &&
+              /Instagram photos and videos/i.test(html)
+            ) {
+              return { exists: true, followers: null };
+            }
           }
         }
       } catch {}
 
-      return {
-        exists: false,
-        reason: `Could not verify Instagram account @${username}. Please ensure the username exists and is public, or connect via Instagram OAuth.`,
-      };
+      if (explicitlyNotFound) {
+        return { exists: false, reason: `Instagram account @${username} does not exist.` };
+      }
+
+      // Cloud server IPs are often rate-limited / shown a login wall by Instagram without 404;
+      // allow valid-format handles to connect rather than blocking real creators.
+      return { exists: true, followers: null, blockedByPlatform: true };
     }
 
     if (plat === "youtube") {
