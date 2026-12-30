@@ -183,6 +183,9 @@ export default function Browse() {
     return (liveProfiles || [])
       .filter((p) => {
         if (!p || p.isSuspended) return false;
+        // Only show Admin-verified profiles in Browse
+        const isProfileApproved = p.verificationStatus === "verified" || p.isVerified === true;
+        if (!isProfileApproved) return false;
         const name = (p.fullName || p.name || "").toLowerCase().trim();
         const email = (p.email || "").toLowerCase().trim();
         if (email.includes("@pravixo.test") || email.includes("@test.com")) return false;

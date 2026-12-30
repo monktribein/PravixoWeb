@@ -2177,6 +2177,9 @@ const CAMPAIGNS_PER_PAGE = 6;
       setAadharStorageId("");
       setPanFile(null);
       setPanStorageId("");
+      if (!profile?.verificationStatus || profile.verificationStatus === "unverified" || profile.verificationStatus === "rejected") {
+        setShowPostSaveDialog(true);
+      }
     } catch (err) {
       console.error("KYC submit error:", err);
       toast.error(err?.response?.data?.message || err?.message || "Failed to save documents");
@@ -2601,36 +2604,6 @@ const CAMPAIGNS_PER_PAGE = 6;
             </Popover>
           </div>
 
-  <Dialog open={showPostSaveDialog} onOpenChange={setShowPostSaveDialog}>
-    <DialogContent className="sm:max-w-md rounded-3xl">
-      <DialogHeader>
-        <DialogTitle className="font-display text-xl font-bold">Request Verification?</DialogTitle>
-        <DialogDescription className="text-sm text-muted-foreground">
-          Your profile changes have been saved successfully. Would you like to submit a request for verification to the Admin team now?
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter className="flex sm:justify-end gap-2 mt-4">
-        <Button
-          variant="outline"
-          onClick={() => {
-            setShowPostSaveDialog(false);
-          }}
-          className="rounded-full"
-        >
-          Cancel
-        </Button>
-        <Button
-          onClick={async () => {
-            setShowPostSaveDialog(false);
-            await submitVerificationRequest();
-          }}
-          className="rounded-full gradient-sunset text-white shadow-glow px-5"
-        >
-          Submit for Verification
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
 </div>
 
         {/* Compact metrics moved inline next to three-dots menu */}
@@ -3511,6 +3484,18 @@ const CAMPAIGNS_PER_PAGE = 6;
                       </div>
                     </button>
 
+                    {profile?.verificationStatus === "pending" && (
+                      <div className="mx-4 mt-3 mb-1 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+                        <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">Your account is under verification</p>
+                          <p className="mt-0.5 opacity-90">
+                            Once approved by the Admin team, your profile will automatically appear in Browse and you will receive an email &amp; notification.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
                     {openKycSection && (
                       <div className="p-4 pt-0 border-t border-border/40 mt-3">
                         <p className="mb-4 text-xs text-muted-foreground">
@@ -4384,17 +4369,13 @@ const CAMPAIGNS_PER_PAGE = 6;
 
                                 {/* Type Pill Badge (Top Left) */}
                                 <div className="absolute top-2 left-2 z-10">
-                                  {isReel ? (
+                                  {isVideo ? (
                                     <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-[#E89609] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#BC1224]/30 dark:border-[#E89609]/30 shadow-xs">
-                                      <Film className="h-2.5 w-2.5" /> Reel
-                                    </span>
-                                  ) : isStory ? (
-                                    <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-500/30 shadow-xs">
-                                      <Sparkles className="h-2.5 w-2.5" /> Story
+                                      <Film className="h-2.5 w-2.5" /> Video
                                     </span>
                                   ) : (
                                     <span className="flex items-center gap-1 bg-black/75 backdrop-blur-md text-blue-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/30 shadow-xs">
-                                      <Camera className="h-2.5 w-2.5" /> Post
+                                      <Camera className="h-2.5 w-2.5" /> Image
                                     </span>
                                   )}
                                 </div>
@@ -4501,6 +4482,19 @@ const CAMPAIGNS_PER_PAGE = 6;
                             </div>
                           );
                         })()}
+
+                        <div className="flex items-center justify-end pt-4 mt-4 border-t border-border/40">
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              toast.success("Portfolio saved!");
+                              goToProfileStep(4);
+                            }}
+                            className="btn-bouncy rounded-full gradient-sunset border-0 text-white shadow-glow px-7 font-bold text-xs h-9 cursor-pointer"
+                          >
+                            Save & Continue →
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -4785,10 +4779,13 @@ const CAMPAIGNS_PER_PAGE = 6;
 
                       <Button
                         type="button"
-                        onClick={savePricing}
+                        onClick={async () => {
+                          await savePricing();
+                          goToProfileStep(1);
+                        }}
                         className="btn-bouncy w-full rounded-full gradient-sunset border-0 text-white shadow-glow font-bold text-xs sm:text-sm h-10 cursor-pointer"
                       >
-                        Save Pricing &amp; Preferences
+                        Save &amp; Continue →
                       </Button>
                     </div>
                   </div>
@@ -9478,6 +9475,36 @@ const CAMPAIGNS_PER_PAGE = 6;
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* POST-SAVE / KYC REQUEST VERIFICATION MODAL */}
+      <Dialog open={showPostSaveDialog} onOpenChange={setShowPostSaveDialog}>
+        <DialogContent className="sm:max-w-md rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl font-bold">Request Verification Now?</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Your documents have been saved. Request verification now so our Admin team can review and approve your profile for Browse.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex sm:justify-end gap-2 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setShowPostSaveDialog(false)}
+              className="rounded-full cursor-pointer"
+            >
+              Later
+            </Button>
+            <Button
+              onClick={async () => {
+                setShowPostSaveDialog(false);
+                await submitVerificationRequest();
+              }}
+              className="rounded-full gradient-sunset text-white shadow-glow px-5 cursor-pointer"
+            >
+              Request Verification
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
