@@ -3283,6 +3283,29 @@ const CAMPAIGNS_PER_PAGE = 6;
                               ))}
                             </div>
                           </div>
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor="creator-basic-starting-rate">Starting Rate (₹)</Label>
+                              <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-[#BC1224] dark:text-[#E89609] select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={isBarterAllowed}
+                                  onChange={(e) => setIsBarterAllowed(e.target.checked)}
+                                  className="rounded border-border accent-[#BC1224] dark:accent-[#E89609] h-3.5 w-3.5"
+                                />
+                                <span>Open to Barter</span>
+                              </label>
+                            </div>
+                            <Input
+                              id="creator-basic-starting-rate"
+                              type="number"
+                              min="0"
+                              value={startingPrice || ""}
+                              onChange={(e) => setStartingPrice(e.target.value === "" ? 0 : Number(e.target.value))}
+                              placeholder={isBarterAllowed ? "0 (Barter accepted)" : "e.g. 2500"}
+                              className="mt-1.5"
+                            />
+                          </div>
                           <div className="sm:col-span-2">
                             <Label>Bio</Label>
                             <Textarea
