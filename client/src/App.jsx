@@ -88,8 +88,8 @@ function Layout() {
       <SiteNavbar />
       <ProfileCompletionPrompt />
       {!isMessagesPage && <PravixoAssistant />}
-      {/* Spacer for fixed navbar */}
-      <div className="h-16 shrink-0" />
+      {/* Spacer for fixed announcement bar (36px) + navbar (64px) */}
+      <div className="h-[104px] shrink-0" />
 
       <main className={`flex-1 ${isMessagesPage ? "flex flex-col" : ""}`}>
         <AnimatePresence mode="wait">

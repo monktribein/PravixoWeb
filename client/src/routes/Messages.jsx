@@ -1601,7 +1601,7 @@ export default function Messages() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-68px)] w-full max-w-full flex-col px-2 sm:px-4 pt-11 pb-2 sm:pb-3">
+    <div className="mx-auto flex h-[calc(100vh-104px)] w-full max-w-full flex-col px-2 sm:px-4 pt-2 pb-2 sm:pb-3">
       <div className="mb-2 flex items-center justify-between px-1 shrink-0">
         <Link
           to={

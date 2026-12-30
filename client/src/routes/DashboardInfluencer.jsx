@@ -3604,7 +3604,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                       <div className="p-5 pt-3 border-t border-border/40 space-y-5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
                           <p className="text-xs text-muted-foreground">
-                            Verify your accounts with real-time sync, quick audits, or direct OAuth to attract high-paying brand collaborations.
+                            Add your social media handles and audience counts to help brands discover and connect with you.
                           </p>
                           <span className="text-[11px] font-medium text-emerald-500/90 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20 self-start sm:self-auto">
                             ✓ Realtime Profile Sync
@@ -3891,19 +3891,7 @@ const CAMPAIGNS_PER_PAGE = 6;
                                             Disconnect
                                           </Button>
                                         </>
-                                      ) : (
-                                        <>
-                                          <Button
-                                            size="sm"
-                                            className="text-xs h-9 px-4 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 shadow-xs transition-all cursor-pointer"
-                                            disabled={syncingPlatform === currentPlat.id}
-                                            onClick={() => handleQuickVerify(currentPlat.id, currentPlat.handle, currentPlat.followers)}
-                                          >
-                                            <ShieldCheck className="h-4 w-4" />
-                                            {syncingPlatform === currentPlat.id ? "Auditing..." : "Quick Verify"}
-                                          </Button>
-                                        </>
-                                      )}
+                                      ) : null}
                                     </div>
                                   </div>
                                 </div>

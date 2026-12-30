@@ -3686,18 +3686,7 @@ const [submittingVerification, setSubmittingVerification] =
                                         Disconnect
                                       </Button>
                                     </>
-                                  ) : (
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      className="text-xs h-9 px-4 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 shadow-xs transition-all cursor-pointer"
-                                      disabled={syncingPlatform === currentPlat.id}
-                                      onClick={() => handleQuickVerify(currentPlat.id, currentPlat.handle, currentPlat.followers)}
-                                    >
-                                      <ShieldCheck className="h-4 w-4" />
-                                      {syncingPlatform === currentPlat.id ? "Auditing..." : "Quick Verify"}
-                                    </Button>
-                                  )}
+                                  ) : null}
                                 </div>
                               </div>
                             </div>
