@@ -1448,6 +1448,18 @@ const [submittingVerification, setSubmittingVerification] =
   };
 
   const [gstFile, setGstFile] = useState(null);
+  const [aadharFile, setAadharFile] = useState(null);
+  const [aadharFileName, setAadharFileName] = useState("");
+  const [panFile, setPanFile] = useState(null);
+  const [panFileName, setPanFileName] = useState("");
+  const [kycBusinessType, setKycBusinessType] = useState(
+    profile?.socialLinks?.kycBusinessType || profile?.businessType || "Proprietorship"
+  );
+
+  useEffect(() => {
+    const bt = profile?.socialLinks?.kycBusinessType || profile?.businessType;
+    if (bt) setKycBusinessType(bt);
+  }, [profile?.socialLinks?.kycBusinessType, profile?.businessType]);
 
   const uploadVerificationFile = (file) => {
     setGstFile(file);
@@ -1456,9 +1468,26 @@ const [submittingVerification, setSubmittingVerification] =
     toast.success(`GST Certificate selected: ${file.name}`);
   };
 
+  const handleAadharSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAadharFile(file);
+    setAadharFileName(file.name);
+    toast.success(`Aadhaar selected: ${file.name}`);
+  };
+
+  const handlePanSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPanFile(file);
+    setPanFileName(file.name);
+    toast.success(`PAN selected: ${file.name}`);
+  };
+
   const handleVerificationSubmit = async () => {
-    if (!profile || !gstNumber || !gstFile) {
-      toast.error("Please enter GST number and select GST certificate file.");
+    if (!profile) return;
+    if (!aadharFile && !panFile && !gstFile && !gstNumber.trim()) {
+      toast.error("Please upload Aadhaar, PAN, or GST details before saving.");
       return;
     }
 
@@ -1466,26 +1495,75 @@ const [submittingVerification, setSubmittingVerification] =
 
     try {
       const form = new FormData();
-      form.append("gstCertificate", gstFile);
-      form.append("gstNumber", gstNumber);
+      if (aadharFile) form.append("aadhar", aadharFile);
+      if (panFile) form.append("pan", panFile);
+      if (gstFile) form.append("gstCertificate", gstFile);
+      if (gstNumber.trim()) form.append("gstNumber", gstNumber.trim());
 
       const res = await api.post(`/profiles/${profile._id}/kyc-documents`, form, {
         headers: { "Content-Type": "multipart/form-data" },
       });
+
+      // Save selected brand verification entity type into profile for Admin review
+      const nextSocialLinks = {
+        ...(profile.socialLinks || {}),
+        kycBusinessType,
+      };
+      await api
+        .patch(`/profiles/${profile._id}`, {
+          businessType: kycBusinessType,
+          socialLinks: nextSocialLinks,
+        })
+        .catch(() => {});
+
       const updatedProfile = res.data?.data || res.data?.profile || res.data;
       if (updatedProfile && updateProfile) {
-        updateProfile(updatedProfile);
+        updateProfile({
+          ...updatedProfile,
+          businessType: kycBusinessType,
+          socialLinks: nextSocialLinks,
+        });
       }
-      toast.success("Verification documents submitted! Under review.");
+      toast.success("KYC documents saved successfully!");
       setShowVerificationDialog(false);
       setGstFile(null);
       setGstFileName("");
       setGstCertificateStorageId("");
+      setAadharFile(null);
+      setAadharFileName("");
+      setPanFile(null);
+      setPanFileName("");
     } catch (err) {
       console.error(err);
-      toast.error(err?.response?.data?.message || err?.message || "Failed to submit verification request");
+      toast.error(err?.response?.data?.message || err?.message || "Failed to save KYC documents");
     } finally {
       setSubmittingVerification(false);
+    }
+  };
+
+  const handleBrandRequestVerification = async () => {
+    if (!profile?._id) return;
+    const hasDoc = Boolean(
+      profile?.aadharUrl ||
+        profile?.panUrl ||
+        profile?.gstCertificateUrl ||
+        profile?.gstNumber
+    );
+    if (!hasDoc) {
+      toast.error("Please upload and save at least one document (Aadhaar, PAN, or GST) before requesting verification.");
+      return;
+    }
+    try {
+      const res = await api.post("/profiles/verification", { profileId: profile._id });
+      const updated = res.data?.data || res.data?.profile;
+      if (updated && updateProfile) {
+        updateProfile(updated);
+      } else if (updateProfile) {
+        updateProfile({ ...profile, verificationStatus: "pending" });
+      }
+      toast.success("Verification requested! Our Admin team will review your brand shortly.");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to request verification");
     }
   };
 
@@ -2362,41 +2440,8 @@ const [submittingVerification, setSubmittingVerification] =
                 </div>
               </div>
 
-              {/* Compact Inline Stats + Three-Dots Action Menu */}
-              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2.5 sm:pt-4">
-                <div className="hidden sm:flex items-center gap-1.5">
-                  {stats.map((s) => {
-                    const isClickable =
-                      s.label === "Creators Hired" ||
-                      s.label === "Campaigns Posted" ||
-                      s.label === "Active Campaigns";
-                    const handleClick = () => {
-                      if (s.label === "Creators Hired") {
-                        setHiredCreatorsModalOpen(true);
-                      } else if (s.label === "Campaigns Posted") {
-                        setCampaignFilterStatus("ALL");
-                        setActiveTab("campaigns");
-                      } else if (s.label === "Active Campaigns") {
-                        setCampaignFilterStatus("ACTIVE");
-                        setActiveTab("campaigns");
-                      }
-                    };
-                    return (
-                      <button
-                        key={s.label}
-                        type="button"
-                        onClick={isClickable ? handleClick : undefined}
-                        className={cn(
-                          "flex items-center gap-1 rounded-full border border-border/70 bg-card/80 px-2.5 py-1 text-[11px]",
-                          isClickable ? "cursor-pointer hover:border-primary/50 hover:bg-secondary/60 transition-colors" : "cursor-default"
-                        )}
-                      >
-                        <span className="font-bold text-foreground">{s.value}</span>
-                        <span className="text-muted-foreground">{s.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              {/* Action Buttons (kept compact so Brand Name & details never squish) */}
+              <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2.5 sm:pt-4">
                 <Button
                   type="button"
                   size="sm"
@@ -2517,6 +2562,53 @@ const [submittingVerification, setSubmittingVerification] =
                   </PopoverContent>
                 </Popover>
               </div>
+            </div>
+
+            {/* Clean Full-Width Stats Strip Below Brand Header */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openFollowModal("followers")}
+                className="flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-3 py-1.5 text-xs hover:border-primary/50 hover:bg-secondary/60 transition-colors cursor-pointer whitespace-nowrap"
+                title="Click to see who followed you"
+              >
+                <Users className="h-3.5 w-3.5 text-primary" />
+                <span className="font-bold text-foreground">{followCounts.followers}</span>
+                <span className="text-muted-foreground">Pravixo Followers</span>
+              </button>
+              {stats.map((s) => {
+                const isClickable =
+                  s.label === "Creators Hired" ||
+                  s.label === "Campaigns Posted" ||
+                  s.label === "Active Campaigns";
+                const handleClick = () => {
+                  if (s.label === "Creators Hired") {
+                    setHiredCreatorsModalOpen(true);
+                  } else if (s.label === "Campaigns Posted") {
+                    setCampaignFilterStatus("ALL");
+                    setActiveTab("campaigns");
+                  } else if (s.label === "Active Campaigns") {
+                    setCampaignFilterStatus("ACTIVE");
+                    setActiveTab("campaigns");
+                  }
+                };
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={isClickable ? handleClick : undefined}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border border-border/70 bg-card/80 px-3 py-1.5 text-xs whitespace-nowrap",
+                      isClickable
+                        ? "cursor-pointer hover:border-primary/50 hover:bg-secondary/60 transition-colors"
+                        : "cursor-default"
+                    )}
+                  >
+                    <span className="font-bold text-foreground">{s.value}</span>
+                    <span className="text-muted-foreground">{s.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
         {/* CONNECTION REQUESTS AT TOP */}
@@ -3363,57 +3455,235 @@ const [submittingVerification, setSubmittingVerification] =
                   <div>
                     <h3 className="font-display text-base font-bold flex items-center gap-2">
                       KYC Documents
-                      {(profile?.gstCertificateUrl || profile?.verificationStatus === "verified") && (
+                      {(profile?.aadharUrl ||
+                        profile?.panUrl ||
+                        profile?.gstCertificateUrl ||
+                        profile?.verificationStatus === "verified") && (
                         <Badge variant="secondary" className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/20">
                           Uploaded ✓
                         </Badge>
                       )}
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      GST Number and Official Certificate for verified brand badge
+                      Verify your brand with Aadhaar / PAN (GST is optional)
                     </p>
+                  </div>
+                  <div className="shrink-0">
+                    {status === "verified" ? (
+                      <Badge className="rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
+                        <ShieldCheck className="h-3.5 w-3.5 text-blue-500" /> Verified Brand
+                      </Badge>
+                    ) : profile?.verificationStatus === "pending" ? (
+                      <Badge className="rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 px-3 py-1 font-bold flex items-center gap-1 text-xs h-8">
+                        <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Under Verification
+                      </Badge>
+                    ) : null}
                   </div>
                 </button>
 
+                {profile?.verificationStatus === "pending" && (
+                  <div className="mx-4 mt-2 mb-1 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+                    <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">Your brand account is under verification</p>
+                      <p className="mt-0.5 opacity-90">
+                        Once approved by our Admin team, your verified badge will go live and you will receive an email &amp; notification.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {openKycSection && (
-                  <div className="p-4 pt-2 border-t border-border/40">
-                    <p className="text-xs text-muted-foreground mb-4">
-                      Update your GST Number and Certificate for official platform verification.
-                    </p>
-                    <div className="grid gap-6 sm:grid-cols-2 bg-muted/10 p-4 rounded-2xl border border-border">
-                      <div className="space-y-2">
-                        <Label htmlFor="gstNumberInline" className="text-sm font-semibold">GST Number</Label>
-                        <Input
-                          id="gstNumberInline"
-                          value={gstNumber}
-                          onChange={(e) => setGstNumber(e.target.value)}
-                          placeholder="Enter GST Number"
-                          className="h-11 rounded-xl"
-                        />
+                  <div className="p-4 pt-3 border-t border-border/40 space-y-5">
+                    {/* Brand Category / Entity Type Selector */}
+                    <div className="bg-muted/15 p-4 rounded-2xl border border-border space-y-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <Label className="text-sm font-bold text-foreground">
+                            Brand Category / Business Type
+                          </Label>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Select your business type so Admin can verify your brand faster.
+                          </p>
+                        </div>
+                        <select
+                          value={kycBusinessType}
+                          onChange={(e) => setKycBusinessType(e.target.value)}
+                          className="h-10 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground sm:w-72"
+                        >
+                          <option value="Individual / Home Business">Individual / Home Business</option>
+                          <option value="Proprietorship">Small Business / Proprietorship (No GST)</option>
+                          <option value="Registered Company (Pvt Ltd / LLP)">Registered Company (Pvt Ltd / LLP)</option>
+                          <option value="Startup / D2C Brand / Agency">Startup / D2C Brand / Agency</option>
+                        </select>
                       </div>
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold">GST Certificate (PDF, JPG, PNG)</Label>
-                        <div className="flex items-center gap-3">
-                          <label className="flex-1 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 hover:bg-secondary/40 px-4 py-2.5 text-sm font-medium transition-colors">
-                            <Upload className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-muted-foreground truncate">
-                              {gstFileName || (profile?.gstCertificateUrl ? "Certificate Uploaded ✓" : "Upload File")}
-                            </span>
-                            <input type="file" className="hidden" accept=".pdf,image/*" onChange={(e) => { if (e.target.files?.length) uploadVerificationFile(e.target.files[0]); }} />
-                          </label>
-                          {(profile?.gstCertificateUrl || gstFile) && (
-                            <Button type="button" variant="outline" size="icon" className="shrink-0 h-11 w-11 rounded-xl"
-                              onClick={() => profile?.gstCertificateUrl ? window.open(resolveImageUrl(profile.gstCertificateUrl), "_blank") : toast.info("File selected but not yet uploaded")}>
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                          )}
+                      <p className="text-[11px] text-muted-foreground bg-background/70 rounded-xl px-3 py-2 border border-border/60">
+                        {kycBusinessType === "Registered Company (Pvt Ltd / LLP)" ? (
+                          <><strong>Recommended for Admin approval:</strong> Owner Aadhaar or PAN + GST Certificate (or GST Number). Website / Official Email helps verify faster.</>
+                        ) : kycBusinessType === "Startup / D2C Brand / Agency" ? (
+                          <><strong>Recommended for Admin approval:</strong> Founder Aadhaar or PAN Card. GST is <strong>optional</strong> if your startup is not GST-registered yet.</>
+                        ) : (
+                          <><strong>Recommended for Admin approval:</strong> Owner Aadhaar Card &amp; PAN Card (GST is <strong>optional</strong> — no GST required for small/home brands).</>
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Section 1: Owner Identity KYC (Aadhaar & PAN) */}
+                    <div className="bg-muted/10 p-4 rounded-2xl border border-border space-y-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-foreground">
+                          1. Owner Identity Proof (Aadhaar &amp; PAN)
+                        </h4>
+                        <p className="text-[11px] text-muted-foreground">
+                          Upload the brand owner / authorized representative&apos;s Aadhaar or PAN card.
+                        </p>
+                      </div>
+                      <div className="grid gap-5 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-semibold">Aadhaar Card (PDF, JPG, PNG)</Label>
+                          <div className="flex items-center gap-2.5">
+                            <label className="flex-1 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 hover:bg-secondary/40 px-4 py-3 text-xs font-medium transition-colors">
+                              <Upload className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-muted-foreground truncate">
+                                {aadharFileName || (profile?.aadharUrl ? "Aadhaar Uploaded ✓" : "Upload Aadhaar")}
+                              </span>
+                              <input type="file" className="hidden" accept=".pdf,image/*" onChange={handleAadharSelect} />
+                            </label>
+                            {(profile?.aadharUrl || aadharFile) && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="shrink-0 h-11 w-11 rounded-xl"
+                                onClick={() =>
+                                  profile?.aadharUrl
+                                    ? window.open(resolveImageUrl(profile.aadharUrl), "_blank")
+                                    : toast.info("File selected — click Save Documents to upload")
+                                }
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-xs font-semibold">PAN Card (PDF, JPG, PNG)</Label>
+                          <div className="flex items-center gap-2.5">
+                            <label className="flex-1 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 hover:bg-secondary/40 px-4 py-3 text-xs font-medium transition-colors">
+                              <Upload className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-muted-foreground truncate">
+                                {panFileName || (profile?.panUrl ? "PAN Uploaded ✓" : "Upload PAN")}
+                              </span>
+                              <input type="file" className="hidden" accept=".pdf,image/*" onChange={handlePanSelect} />
+                            </label>
+                            {(profile?.panUrl || panFile) && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="shrink-0 h-11 w-11 rounded-xl"
+                                onClick={() =>
+                                  profile?.panUrl
+                                    ? window.open(resolveImageUrl(profile.panUrl), "_blank")
+                                    : toast.info("File selected — click Save Documents to upload")
+                                }
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      <div className="sm:col-span-2 flex justify-end">
-                        <Button onClick={handleVerificationSubmit} disabled={submittingVerification || (!gstNumber && !gstFile)} className="rounded-full bg-primary text-primary-foreground px-6 font-semibold h-9 text-xs">
-                          {submittingVerification ? "Uploading..." : "Save Documents & Request Verification"}
-                        </Button>
+                    </div>
+
+                    {/* Section 2: GST & Business Registration (Optional) */}
+                    <div className="bg-muted/10 p-4 rounded-2xl border border-border space-y-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                          2. Business &amp; GST Details
+                          <Badge variant="outline" className="text-[10px] font-semibold text-muted-foreground">
+                            Optional
+                          </Badge>
+                        </h4>
+                        <p className="text-[11px] text-muted-foreground">
+                          Skip this section if your brand does not have a GST number yet.
+                        </p>
                       </div>
+                      <div className="grid gap-5 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label htmlFor="gstNumberInline" className="text-xs font-semibold">
+                            GST Number (Optional)
+                          </Label>
+                          <Input
+                            id="gstNumberInline"
+                            value={gstNumber}
+                            onChange={(e) => setGstNumber(e.target.value)}
+                            placeholder="Enter GST Number (if available)"
+                            className="h-11 rounded-xl"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-semibold">
+                            GST Certificate / Business Proof (Optional)
+                          </Label>
+                          <div className="flex items-center gap-2.5">
+                            <label className="flex-1 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 hover:bg-secondary/40 px-4 py-3 text-xs font-medium transition-colors">
+                              <Upload className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-muted-foreground truncate">
+                                {gstFileName || (profile?.gstCertificateUrl ? "Certificate Uploaded ✓" : "Upload File")}
+                              </span>
+                              <input
+                                type="file"
+                                className="hidden"
+                                accept=".pdf,image/*"
+                                onChange={(e) => {
+                                  if (e.target.files?.length) uploadVerificationFile(e.target.files[0]);
+                                }}
+                              />
+                            </label>
+                            {(profile?.gstCertificateUrl || gstFile) && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="shrink-0 h-11 w-11 rounded-xl"
+                                onClick={() =>
+                                  profile?.gstCertificateUrl
+                                    ? window.open(resolveImageUrl(profile.gstCertificateUrl), "_blank")
+                                    : toast.info("File selected — click Save Documents to upload")
+                                }
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                      <Button
+                        type="button"
+                        onClick={handleVerificationSubmit}
+                        disabled={
+                          submittingVerification ||
+                          (!aadharFile && !panFile && !gstFile && !gstNumber.trim())
+                        }
+                        className="rounded-full bg-primary text-primary-foreground px-6 font-semibold h-9 text-xs"
+                      >
+                        {submittingVerification ? "Uploading..." : "Save Documents"}
+                      </Button>
+                      {status !== "verified" && (
+                        <Button
+                          type="button"
+                          onClick={handleBrandRequestVerification}
+                          className="rounded-full gradient-sunset text-white font-bold shadow-glow border-0 flex items-center gap-1.5 cursor-pointer px-6 h-9 text-xs"
+                        >
+                          <ShieldCheck className="h-4 w-4" /> Request Verification
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}
