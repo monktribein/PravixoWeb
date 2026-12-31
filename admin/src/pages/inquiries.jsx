@@ -487,15 +487,43 @@ export function InquiriesPage() {
               </div>
             </div>
 
-            <DialogFooter className="flex items-center justify-between sm:justify-between border-t border-border pt-3">
-              <a
-                href={`mailto:${selectedInquiry.email}?subject=Re: ${encodeURIComponent(selectedInquiry.subject)}`}
-                className="inline-flex"
-              >
-                <Button size="sm" className="h-8 text-xs rounded-full gap-1.5 gradient-sunset text-white border-0">
-                  <Mail className="h-3.5 w-3.5" /> Reply via Email
-                </Button>
-              </a>
+            <DialogFooter className="flex flex-wrap items-center justify-between gap-2 sm:justify-between border-t border-border pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`mailto:${selectedInquiry.email}?subject=Re: ${encodeURIComponent(selectedInquiry.subject)}`}
+                  className="inline-flex"
+                >
+                  <Button size="sm" className="h-8 text-xs rounded-full gap-1.5 gradient-sunset text-white border-0">
+                    <Mail className="h-3.5 w-3.5" /> Reply via Email
+                  </Button>
+                </a>
+                {/campaign package/i.test(selectedInquiry.subject || "") && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs rounded-full gap-1.5 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                    onClick={async () => {
+                      const subj = String(selectedInquiry.subject || "").toLowerCase();
+                      const pkgId = subj.includes("scale")
+                        ? "scale"
+                        : subj.includes("growth")
+                        ? "growth"
+                        : "starter";
+                      try {
+                        const res = await api.post("/admin/send-package-pay-link", {
+                          brandEmail: selectedInquiry.email,
+                          packageId: pkgId,
+                        });
+                        toast.success(res.data?.message || "Pay Now notification sent to Brand!");
+                      } catch (err) {
+                        toast.error(err?.response?.data?.message || "Failed to send Pay Now link.");
+                      }
+                    }}
+                  >
+                    Send Pay Now Link
+                  </Button>
+                )}
+              </div>
               <Button
                 variant="outline"
                 size="sm"

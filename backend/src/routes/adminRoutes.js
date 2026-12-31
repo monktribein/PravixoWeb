@@ -60,6 +60,7 @@ import {
   sendAdminMessage,
   listAdminCampaigns,
   createAdminCampaign,
+  sendPackagePayLink,
   verifyCampaign,
   deleteAdminCampaign,
   deleteTestCampaigns,
@@ -75,6 +76,7 @@ router.use(adminProtect);
 // Campaign verification queues & moderation
 router.get("/campaigns", listAdminCampaigns);
 router.post("/campaigns", createAdminCampaign);
+router.post("/send-package-pay-link", sendPackagePayLink);
 router.patch("/campaigns/:id/verify", verifyCampaign);
 router.delete("/campaigns/:id", deleteAdminCampaign);
 router.post("/campaigns/cleanup-test", deleteTestCampaigns);

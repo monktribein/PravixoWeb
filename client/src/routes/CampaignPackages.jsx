@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Check,
   Sparkles,
@@ -13,7 +13,8 @@ import {
   Mail,
   MessageCircle,
   Headphones,
-  Briefcase,
+  CreditCard,
+  Copy,
   CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -119,10 +120,10 @@ const SUPPORT_OPTIONS = [
     color: "text-amber-600 bg-amber-500/10 border-amber-500/20",
   },
   {
-    id: "pravixo",
-    label: "Pravixo Managed",
-    desc: "Pravixo team handles everything and launches the campaign on your behalf.",
-    icon: Briefcase,
+    id: "buy_now",
+    label: "Buy Now",
+    desc: "Pay instantly via Razorpay and activate your campaign package right away.",
+    icon: CreditCard,
     color: "text-primary bg-primary/10 border-primary/20",
   },
 ];
@@ -130,29 +131,110 @@ const SUPPORT_OPTIONS = [
 export default function CampaignPackages() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isBrand =
     Boolean(user) &&
     (profile?.role === "brand" || profile?.role === "customer");
 
   const [selectedPkg, setSelectedPkg] = useState(null);
-  const [supportChannel, setSupportChannel] = useState("pravixo");
+  const [supportChannel, setSupportChannel] = useState("buy_now");
   const [briefNotes, setBriefNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [submittedSuccess, setSubmittedSuccess] = useState(false);
+  const [submittedMode, setSubmittedMode] = useState(null); // "call_agent" | "email" | "live_chat" | "paid"
 
   useEffect(() => {
     document.title = "Campaign Packages — Pravixo";
   }, []);
 
+  // Auto-open Buy Now modal when arriving from Admin's "Pay Now" notification
+  useEffect(() => {
+    const payId = (searchParams.get("pay") || "").toLowerCase();
+    if (!payId || !isBrand) return;
+    const matched = CAMPAIGN_PACKAGES.find((p) => p.id === payId);
+    if (matched) {
+      setSelectedPkg(matched);
+      setSupportChannel("buy_now");
+      setSubmittedMode(null);
+    }
+  }, [searchParams, isBrand]);
+
   const handleOpenPackage = (pkg) => {
     setSelectedPkg(pkg);
-    setSupportChannel("pravixo");
+    setSupportChannel("buy_now");
     setBriefNotes("");
-    setSubmittedSuccess(false);
+    setSubmittedMode(null);
+  };
+
+  const copyText = (text, label) => {
+    navigator.clipboard?.writeText(text);
+    toast.success(`${label} copied: ${text}`);
+  };
+
+  const launchRazorpayCheckout = (pkg) => {
+    const openModal = () => {
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_placeholder",
+        amount: pkg.price * 100,
+        currency: "INR",
+        name: "Pravixo",
+        description: `${pkg.name} Campaign Package (${pkg.duration} · ${pkg.creators} Creators)`,
+        prefill: {
+          name: profile?.fullName || "",
+          email: profile?.email || user?.email || "",
+          contact: profile?.phone || "",
+        },
+        theme: { color: "#BC1224" },
+        handler: async (response) => {
+          try {
+            await api.post("/contact", {
+              name: profile?.fullName || user?.email || "Brand",
+              email: profile?.email || user?.email || "",
+              subject: `PAID Campaign Package: ${pkg.name} (${pkg.priceLabel})`,
+              message: [
+                `Payment ID: ${response.razorpay_payment_id || "N/A"}`,
+                `Brand: ${profile?.fullName || "Brand"}`,
+                `Package: ${pkg.name} (${pkg.priceLabel} · ${pkg.duration} · ${pkg.creators} Creators)`,
+                briefNotes.trim() ? `Brief: ${briefNotes.trim()}` : null,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+            });
+          } catch {
+            // non-blocking
+          }
+          setSubmittedMode("paid");
+          toast.success(`Payment successful for ${pkg.name} Package!`);
+        },
+        modal: {
+          ondismiss: () => toast.info("Payment cancelled."),
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    };
+
+    if (!window.Razorpay) {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = openModal;
+      script.onerror = () =>
+        toast.error("Could not load Razorpay checkout. Please try again.");
+      document.body.appendChild(script);
+    } else {
+      openModal();
+    }
   };
 
   const handleSubmitSupportRequest = async () => {
     if (!selectedPkg) return;
+
+    // Instant Razorpay Checkout for Buy Now
+    if (supportChannel === "buy_now") {
+      launchRazorpayCheckout(selectedPkg);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const chosenOption =
@@ -178,25 +260,11 @@ export default function CampaignPackages() {
           .join("\n"),
       });
 
-      setSubmittedSuccess(true);
-      toast.success(
-        `Request sent via ${chosenOption}! Admin will create & launch your campaign shortly.`
-      );
+      setSubmittedMode(supportChannel);
+      toast.success(`Request sent to Admin via ${chosenOption}!`);
 
       if (supportChannel === "live_chat") {
         setTimeout(() => navigate("/messages"), 900);
-      } else if (supportChannel === "email") {
-        const mailBody = encodeURIComponent(
-          `Hi Pravixo Team,\n\nWe selected the ${selectedPkg.name} Package (${selectedPkg.priceLabel} · ${selectedPkg.duration} · ${selectedPkg.creators} Creators).\n\nBrief:\n${briefNotes || "Please contact us to launch our campaign."}`
-        );
-        window.open(
-          `mailto:support@pravixo.com?subject=${encodeURIComponent(
-            `Campaign Package Setup — ${selectedPkg.name} (${brandName})`
-          )}&body=${mailBody}`,
-          "_blank"
-        );
-      } else if (supportChannel === "call_agent") {
-        window.open("tel:+918929205573", "_self");
       }
     } catch (err) {
       toast.error(
@@ -255,7 +323,7 @@ export default function CampaignPackages() {
             Campaign Packages
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-muted-foreground">
-            Select a package, pick your preferred support option (Email, Live Chat, Call Agent, or Pravixo Managed), and our Admin team will create and launch the campaign on your behalf.
+            Pick a package and pay instantly via Razorpay, or connect with our team via Email, Live Chat, or Call Agent so Admin can launch your campaign for you.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground">
@@ -435,7 +503,7 @@ export default function CampaignPackages() {
         </div>
       </section>
 
-      {/* Support Option Modal (Email / Live Chat / Call Agent / Pravixo Managed) */}
+      {/* Support / Buy Now Modal */}
       <Dialog
         open={Boolean(selectedPkg)}
         onOpenChange={(open) => {
@@ -445,24 +513,127 @@ export default function CampaignPackages() {
         <DialogContent className="max-w-lg rounded-3xl border border-border bg-card p-6">
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">
-              {submittedSuccess
-                ? "Request Sent to Pravixo Admin!"
-                : `Choose Support Option — ${selectedPkg?.name} (${selectedPkg?.priceLabel})`}
+              {submittedMode === "paid"
+                ? "Payment Successful!"
+                : submittedMode === "call_agent"
+                ? "Call Our Campaign Agent"
+                : submittedMode === "email"
+                ? "Email Our Campaign Team"
+                : submittedMode === "live_chat"
+                ? "Connecting to Live Chat..."
+                : `Choose Option — ${selectedPkg?.name} (${selectedPkg?.priceLabel})`}
             </DialogTitle>
             <DialogDescription>
-              {submittedSuccess
-                ? "Our team has received your package request. We will create and launch the campaign on your behalf, and you can track everything in your Brand Dashboard & Chat."
-                : "Select how you'd like to connect with our team so Admin can create and launch your campaign for you."}
+              {submittedMode === "paid"
+                ? "Your payment has been received. Admin will create and launch your campaign on your behalf."
+                : submittedMode === "call_agent"
+                ? "Copy or dial the number below to speak directly with our team. Once confirmed, Admin will send you a Pay Now notification on your dashboard."
+                : submittedMode === "email"
+                ? "Copy or open email below to send your campaign brief. Once confirmed, Admin will send you a Pay Now notification on your dashboard."
+                : submittedMode === "live_chat"
+                ? "Redirecting you to Pravixo Messages..."
+                : "Select Buy Now to pay directly via Razorpay, or connect with our team via Email, Live Chat, or Call Agent."}
             </DialogDescription>
           </DialogHeader>
 
-          {submittedSuccess ? (
+          {submittedMode === "call_agent" ? (
+            <div className="space-y-4 pt-2">
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-center space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  Pravixo Campaign Agent Number
+                </p>
+                <p className="font-display text-2xl font-black text-foreground tracking-wide">
+                  +91 89292 05573
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => copyText("+918929205573", "Phone number")}
+                    className="rounded-full px-5 text-xs font-bold gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Number
+                  </Button>
+                  <a href="tel:+918929205573">
+                    <Button
+                      type="button"
+                      className="rounded-full gradient-sunset border-0 text-white px-5 text-xs font-bold gap-1.5 cursor-pointer"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      Call Now
+                    </Button>
+                  </a>
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSelectedPkg(null)}
+                  className="rounded-full px-6"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          ) : submittedMode === "email" ? (
+            <div className="space-y-4 pt-2">
+              <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-4 text-center space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                  Pravixo Campaign Support Email
+                </p>
+                <p className="font-display text-xl font-black text-foreground">
+                  support@pravixo.com
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => copyText("support@pravixo.com", "Email")}
+                    className="rounded-full px-5 text-xs font-bold gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Email
+                  </Button>
+                  <a
+                    href={`mailto:support@pravixo.com?subject=${encodeURIComponent(
+                      `Campaign Package Setup — ${selectedPkg?.name} (${profile?.fullName || "Brand"})`
+                    )}&body=${encodeURIComponent(
+                      `Hi Pravixo Team,\n\nWe selected the ${selectedPkg?.name} Package (${selectedPkg?.priceLabel} · ${selectedPkg?.duration} · ${selectedPkg?.creators} Creators).\n\nBrief:\n${briefNotes || "Please contact us to launch our campaign."}`
+                    )}`}
+                  >
+                    <Button
+                      type="button"
+                      className="rounded-full gradient-sunset border-0 text-white px-5 text-xs font-bold gap-1.5 cursor-pointer"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Open Email
+                    </Button>
+                  </a>
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSelectedPkg(null)}
+                  className="rounded-full px-6"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          ) : submittedMode === "paid" ? (
             <div className="py-4 text-center space-y-4">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <p className="text-sm text-muted-foreground">
-                Package: <strong className="text-foreground">{selectedPkg?.name} ({selectedPkg?.priceLabel} · {selectedPkg?.creators} Creators)</strong>
+                Active Plan:{" "}
+                <strong className="text-foreground">
+                  {selectedPkg?.name} ({selectedPkg?.priceLabel} · {selectedPkg?.creators} Creators)
+                </strong>
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                 <Button
@@ -548,7 +719,11 @@ export default function CampaignPackages() {
                   disabled={submitting}
                   className="rounded-full gradient-sunset border-0 text-white px-6 font-bold cursor-pointer"
                 >
-                  {submitting ? "Sending..." : "Confirm & Continue"}
+                  {submitting
+                    ? "Sending..."
+                    : supportChannel === "buy_now"
+                    ? `Pay ${selectedPkg?.priceLabel} Now`
+                    : "Confirm & Continue"}
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               </div>

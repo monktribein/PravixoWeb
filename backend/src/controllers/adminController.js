@@ -3066,3 +3066,56 @@ export const createAdminCampaign = async (req, res) => {
     });
   }
 };
+
+// =====================================================
+// ADMIN: SEND "PAY NOW" NOTIFICATION FOR CAMPAIGN PACKAGE
+// =====================================================
+export const sendPackagePayLink = async (req, res) => {
+  try {
+    const { brandEmail, brandId, packageId = "starter", packageName, amount } = req.body || {};
+    const pkgKey = String(packageId || "starter").toLowerCase();
+    const pkgMeta = {
+      starter: { name: "Starter", amount: 5000, creators: 5, duration: "1 Month" },
+      growth: { name: "Growth", amount: 10000, creators: 12, duration: "2 Months" },
+      scale: { name: "Scale", amount: 20000, creators: 30, duration: "6 Months" },
+    }[pkgKey] || { name: packageName || "Campaign", amount: Number(amount) || 5000, creators: 5, duration: "1 Month" };
+
+    let profileRow = null;
+    if (brandId) {
+      const r = await query(`SELECT id, full_name, email FROM profiles WHERE id::text = $1 LIMIT 1`, [String(brandId)]);
+      profileRow = r.rows[0] || null;
+    }
+    if (!profileRow && brandEmail) {
+      const r = await query(`SELECT id, full_name, email FROM profiles WHERE LOWER(email) = LOWER($1) LIMIT 1`, [String(brandEmail).trim()]);
+      profileRow = r.rows[0] || null;
+    }
+
+    if (!profileRow) {
+      return res.status(404).json({
+        success: false,
+        message: "Brand account not found for this inquiry.",
+      });
+    }
+
+    const payUrl = `/campaign-packages?pay=${pkgKey}`;
+    const notifText = `💳 Your ${pkgMeta.name} Campaign Package (₹${pkgMeta.amount.toLocaleString("en-IN")} · ${pkgMeta.creators} Creators) is ready! Click to Pay Now via Razorpay.`;
+
+    await query(
+      `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, read, created_at)
+       VALUES ($1, $2, 'package_payment_request', $3, $4, false, $5)`,
+      [profileRow.id, req.user?._id || profileRow.id, notifText, payUrl, Date.now()]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `Pay Now notification sent to ${profileRow.full_name || profileRow.email}!`,
+      data: { brandId: profileRow.id, payUrl, package: pkgMeta },
+    });
+  } catch (error) {
+    console.error("sendPackagePayLink error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send Pay Now notification.",
+    });
+  }
+};
