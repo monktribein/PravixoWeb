@@ -639,7 +639,7 @@ export function AgreementModal({ isOpen, onClose, connectionId, conversationId, 
                     </div>
                     <div className="space-y-0.5">
                       <span className="text-[10px] font-medium text-muted-foreground uppercase block">
-                        Pravixo Platform Fee (20%)
+                        Pravixo Platform Fee ({agreement.financialsSnapshot?.commissionPercentage || (agreement.financialsSnapshot?.brandTotal > 0 ? Math.round((Number(agreement.financialsSnapshot?.pravixoFee || 0) / Number(agreement.financialsSnapshot.brandTotal)) * 100) : "10–20")}%)
                       </span>
                       <div className="font-display text-lg font-bold text-amber-600">
                         -₹{Number(agreement.financialsSnapshot?.pravixoFee || 0).toLocaleString("en-IN")}
@@ -655,7 +655,7 @@ export function AgreementModal({ isOpen, onClose, connectionId, conversationId, 
                     </div>
                   </div>
                   <p className="text-[10px] text-muted-foreground pt-1 border-t border-border/50">
-                    Net payout credited to your wallet upon deliverable approval (20% Pravixo platform fee deducted from agreed offer amount).
+                    Net payout credited to your wallet upon deliverable approval (tiered Pravixo platform fee: 10% 1st collab, 15% 2nd, 20% 3rd+).
                   </p>
                 </div>
               ) : isBrand ? (

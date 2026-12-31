@@ -1641,3 +1641,99 @@ export const autoFetchAccountReels = async (req, res) => {
     });
   }
 };
+
+// =====================================================
+// META BUSINESS DISCOVERY — PUBLIC INSTAGRAM STATS
+// Returns real { posts, followers, following } for public Business/Creator accounts
+// Requires META_IG_BUSINESS_ACCOUNT_ID and META_SYSTEM_ACCESS_TOKEN in env
+// =====================================================
+export const getInstagramBusinessStats = async (req, res) => {
+  try {
+    const rawUsername = req.params.username || req.query.username || "";
+    const username = String(rawUsername)
+      .trim()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+      .replace(/^@+/, "")
+      .split(/[/?#]/)[0]
+      .trim();
+
+    if (!username || !/^[a-zA-Z0-9._]{1,30}$/.test(username)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid Instagram username.",
+      });
+    }
+
+    const igBusinessId = (process.env.META_IG_BUSINESS_ACCOUNT_ID || "").trim();
+    const accessToken = (process.env.META_SYSTEM_ACCESS_TOKEN || "").trim();
+
+    if (!igBusinessId || !accessToken) {
+      return res.status(503).json({
+        success: false,
+        configured: false,
+        message:
+          "Meta Business Discovery API is not configured yet. Add META_IG_BUSINESS_ACCOUNT_ID and META_SYSTEM_ACCESS_TOKEN to backend environment variables.",
+      });
+    }
+
+    const fields = `business_discovery.username(${username}){id,username,name,followers_count,follows_count,media_count,profile_picture_url,biography}`;
+    const graphUrl = `https://graph.facebook.com/v19.0/${encodeURIComponent(igBusinessId)}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(accessToken)}`;
+
+    const metaRes = await fetch(graphUrl);
+    const metaJson = await metaRes.json();
+
+    if (!metaRes.ok || metaJson?.error) {
+      const errMsg = metaJson?.error?.message || "";
+      const errCode = metaJson?.error?.code;
+      const errSubcode = metaJson?.error?.error_subcode;
+
+      if (errCode === 110 || errCode === 803 || errSubcode === 2207013 || /cannot find|does not exist|invalid user/i.test(errMsg)) {
+        return res.status(404).json({
+          success: false,
+          configured: true,
+          message: `Could not fetch @${username}. Only public Instagram Business or Creator accounts are supported by Meta's API.`,
+        });
+      }
+
+      return res.status(metaRes.status >= 400 ? metaRes.status : 502).json({
+        success: false,
+        configured: true,
+        message: errMsg || "Meta API returned an error while fetching Instagram stats.",
+      });
+    }
+
+    const bd = metaJson?.business_discovery;
+    if (!bd) {
+      return res.status(404).json({
+        success: false,
+        configured: true,
+        message: `No public Business/Creator profile data found for @${username}.`,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      configured: true,
+      data: {
+        id: bd.id || null,
+        username: bd.username || username,
+        name: bd.name || "",
+        posts: typeof bd.media_count === "number" ? bd.media_count : 0,
+        followers: typeof bd.followers_count === "number" ? bd.followers_count : 0,
+        following: typeof bd.follows_count === "number" ? bd.follows_count : 0,
+        profilePictureUrl: bd.profile_picture_url || "",
+        biography: bd.biography || "",
+        verified: true,
+        source: "meta_business_discovery",
+        fetchedAt: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    console.error("Meta Business Discovery error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch live Instagram stats from Meta API.",
+      error: error.message,
+    });
+  }
+};

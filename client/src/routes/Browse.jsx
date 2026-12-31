@@ -31,6 +31,7 @@ import { getGenderAvatar, DEFAULT_BANNER } from "../utils/avatar";
 
 import { formatINR } from "@/lib/format";
 import api from "@/lib/api";
+import { CreatorMedalBadge } from "@/components/common/CreatorMedalBadge";
 
 export default function Browse() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -260,6 +261,7 @@ export default function Browse() {
           bio:
             p.bio || "",
           verificationStatus: isVerified ? "verified" : "unverified",
+          completedCollabs: Number(p.completedCollabs || p.completed_collabs || 0),
           role:
             p.role ||
             role,
@@ -1144,6 +1146,14 @@ export default function Browse() {
                             <p className="truncate text-xs text-muted-foreground">
                               {item.handle}
                             </p>
+                            {itemRole !== "brand" && (
+                              <div className="mt-1.5">
+                                <CreatorMedalBadge
+                                  completedCollabs={item.completedCollabs || 0}
+                                  size="xs"
+                                />
+                              </div>
+                            )}
 
                           </div>
 

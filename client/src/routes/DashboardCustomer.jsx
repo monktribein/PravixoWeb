@@ -887,6 +887,55 @@ const openCollaborationPayment = async (connectionId, userProfile) => {
 
   // Social states
   const [platformMetrics, setPlatformMetrics] = useState({});
+  const [connectingIg, setConnectingIg] = useState(false);
+
+  const handleConnectInstagram = async (rawHandle, setFollowersFn) => {
+    const clean = String(rawHandle || "")
+      .trim()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+      .replace(/^@+/, "")
+      .split(/[/?#]/)[0]
+      .trim();
+    if (!clean) {
+      toast.error("Please enter your Instagram username first.");
+      return;
+    }
+    setConnectingIg(true);
+    try {
+      const res = await api.get(`/social/instagram-stats/${encodeURIComponent(clean)}`);
+      const stats = res?.data?.data;
+      if (!res?.data?.success || !stats) {
+        toast.error(res?.data?.message || "Could not fetch Instagram stats.");
+        return;
+      }
+      if (typeof stats.followers === "number" && setFollowersFn) {
+        setFollowersFn(stats.followers);
+      }
+      setPlatformMetrics((prev) => ({
+        ...(prev || {}),
+        instagram: {
+          ...(prev?.instagram || {}),
+          posts: stats.posts ?? 0,
+          followers: stats.followers ?? 0,
+          following: stats.following ?? 0,
+          username: stats.username || clean,
+          verified: true,
+          source: "meta_business_discovery",
+          fetchedAt: stats.fetchedAt || new Date().toISOString(),
+        },
+      }));
+      toast.success(
+        `Connected @${stats.username || clean}: ${Number(stats.posts || 0).toLocaleString()} posts · ${Number(stats.followers || 0).toLocaleString()} followers · ${Number(stats.following || 0).toLocaleString()} following`
+      );
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message ||
+          "Could not fetch live Instagram stats right now."
+      );
+    } finally {
+      setConnectingIg(false);
+    }
+  };
   const [instaHandle, setInstaHandle] = useState("");
   const [instaFollowers, setInstaFollowers] = useState(0);
   const [fbHandle, setFbHandle] = useState("");
@@ -3919,12 +3968,55 @@ const [submittingVerification, setSubmittingVerification] =
                                   <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
                                     <span>Handle / Username</span>
                                   </Label>
-                                  <Input
-                                    value={currentPlat.handle}
-                                    onChange={(e) => currentPlat.setHandle(e.target.value)}
-                                    placeholder={currentPlat.placeholder}
-                                    className="h-10 text-sm rounded-2xl bg-background/70 border-border/80 focus:bg-background focus:border-primary transition-all font-medium"
-                                  />
+                                  <div className="flex items-center gap-2">
+                                    <Input
+                                      value={currentPlat.handle}
+                                      onChange={(e) => currentPlat.setHandle(e.target.value)}
+                                      placeholder={currentPlat.placeholder}
+                                      className="h-10 text-sm rounded-2xl bg-background/70 border-border/80 focus:bg-background focus:border-primary transition-all font-medium flex-1"
+                                    />
+                                    {currentPlat.id === "instagram" && (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() =>
+                                          handleConnectInstagram(
+                                            currentPlat.handle,
+                                            currentPlat.setFollowers
+                                          )
+                                        }
+                                        disabled={connectingIg || !String(currentPlat.handle || "").trim()}
+                                        className="h-10 px-4 rounded-2xl gradient-sunset text-white text-xs font-bold border-0 shrink-0 cursor-pointer"
+                                      >
+                                        {connectingIg ? "Connecting..." : "Connect"}
+                                      </Button>
+                                    )}
+                                  </div>
+                                  {currentPlat.id === "instagram" &&
+                                    (platformMetrics?.instagram?.posts > 0 ||
+                                      platformMetrics?.instagram?.following > 0 ||
+                                      platformMetrics?.instagram?.followers > 0) && (
+                                      <div className="mt-2 inline-flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs">
+                                        <span>
+                                          <strong className="font-bold text-foreground">
+                                            {Number(platformMetrics.instagram.posts || 0).toLocaleString()}
+                                          </strong>{" "}
+                                          <span className="text-muted-foreground">posts</span>
+                                        </span>
+                                        <span>
+                                          <strong className="font-bold text-foreground">
+                                            {Number(platformMetrics.instagram.followers ?? currentPlat.followers ?? 0).toLocaleString()}
+                                          </strong>{" "}
+                                          <span className="text-muted-foreground">followers</span>
+                                        </span>
+                                        <span>
+                                          <strong className="font-bold text-foreground">
+                                            {Number(platformMetrics.instagram.following || 0).toLocaleString()}
+                                          </strong>{" "}
+                                          <span className="text-muted-foreground">following</span>
+                                        </span>
+                                      </div>
+                                    )}
                                 </div>
 
                                 <div className="space-y-1.5">

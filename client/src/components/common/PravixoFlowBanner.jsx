@@ -240,7 +240,7 @@ export function PravixoFlowBanner({ className = "", showEdgeShapes = false }) {
                     Paid Collaboration
                   </p>
                   <p className="mt-1 text-[11px] text-[#2C2C2C] dark:text-white/75 leading-snug">
-                    Brand pays creator for agreed deliverables. Pravixo charges the creator a 20% platform fee.
+                    Brand pays creator for agreed deliverables. Tiered platform fee: 10% (1st collab), 15% (2nd), 20% (3rd+).
                   </p>
                 </div>
               </motion.div>

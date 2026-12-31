@@ -94,6 +94,7 @@ export const formatProfile = (p) => {
     emailNotificationsEnabled: p.email_notifications_enabled !== false,
     unsubscribeToken: p.unsubscribe_token || "",
     referralCode: p.referral_code || "",
+    completedCollabs: Number(p.completed_collabs || 0),
     createdAt: p.created_at,
     updatedAt: p.updated_at,
   };

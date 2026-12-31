@@ -25,6 +25,7 @@ import {
   AlertTriangle,
   RefreshCw,
   Download,
+  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -86,6 +87,81 @@ export function CampaignsPage() {
   const [deletingCampaign, setDeletingCampaign] = useState(null);
   const [cleaningTests, setCleaningTests] = useState(false);
   const [workspaceSummary, setWorkspaceSummary] = useState(null);
+
+  // Admin: Create Campaign for Brand state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [brandsList, setBrandsList] = useState([]);
+  const [creatingCampaign, setCreatingCampaign] = useState(false);
+  const [newCamp, setNewCamp] = useState({
+    brandId: "",
+    title: "",
+    category: "Fashion",
+    location: "Pan India",
+    totalBudget: "",
+    creatorsNeeded: "5",
+    reels: "1",
+    posts: "0",
+    stories: "0",
+    videos: "0",
+    startDate: new Date().toISOString().split("T")[0],
+    endDate: new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0],
+    isBarterAllowed: false,
+    description: "",
+  });
+
+  const handleOpenCreateModal = async () => {
+    setCreateOpen(true);
+    try {
+      const res = await api.get("/admin/users", { params: { role: "brand" } });
+      const raw = res?.data?.data || res?.data?.users || res?.data || [];
+      const brands = Array.isArray(raw)
+        ? raw.filter((u) => u.role === "brand" || u.role === "customer")
+        : [];
+      setBrandsList(brands);
+      if (!newCamp.brandId && brands.length > 0) {
+        setNewCamp((p) => ({ ...p, brandId: brands[0]._id || brands[0].id }));
+      }
+    } catch {
+      toast.error("Could not load brands list.");
+    }
+  };
+
+  const handleAdminCreateCampaign = async (e) => {
+    e.preventDefault();
+    if (!newCamp.brandId || !newCamp.title.trim()) {
+      toast.error("Please select a brand and enter campaign title.");
+      return;
+    }
+    setCreatingCampaign(true);
+    try {
+      const res = await api.post("/admin/campaigns", {
+        ...newCamp,
+        totalBudget: Number(newCamp.totalBudget) || 0,
+        creatorsNeeded: Number(newCamp.creatorsNeeded) || 1,
+        reels: Number(newCamp.reels) || 0,
+        posts: Number(newCamp.posts) || 0,
+        stories: Number(newCamp.stories) || 0,
+        videos: Number(newCamp.videos) || 0,
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || "Campaign created & launched live!");
+        setCreateOpen(false);
+        setNewCamp((p) => ({
+          ...p,
+          title: "",
+          totalBudget: "",
+          description: "",
+        }));
+        fetchCampaigns();
+      }
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message || "Failed to create campaign for brand."
+      );
+    } finally {
+      setCreatingCampaign(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedCampaign?._id) {
@@ -304,7 +380,15 @@ export function CampaignsPage() {
             Review campaigns submitted by Brands. Approve them to make them discoverable to Creators or reject if guidelines are not met.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            size="sm"
+            onClick={handleOpenCreateModal}
+            className="rounded-xl text-xs gap-1.5 gradient-sunset border-0 text-white shadow-glow font-bold cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create Campaign for Brand
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -1086,6 +1170,195 @@ export function CampaignsPage() {
               Delete Permanently
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin: Create Campaign on Behalf of a Brand */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl font-bold flex items-center gap-2">
+              <Plus className="h-5 w-5 text-primary" />
+              Create Campaign for Brand
+            </DialogTitle>
+            <DialogDescription>
+              Select a Brand and launch a campaign on their behalf. It will go LIVE immediately for Creators and appear in the Brand&apos;s Dashboard.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleAdminCreateCampaign} className="space-y-4 mt-1">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">
+                Select Brand *
+              </label>
+              <select
+                value={newCamp.brandId}
+                onChange={(e) => setNewCamp((p) => ({ ...p, brandId: e.target.value }))}
+                required
+                className="w-full h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium"
+              >
+                <option value="">-- Choose Brand --</option>
+                {brandsList.map((b) => (
+                  <option key={b._id || b.id} value={b._id || b.id}>
+                    {b.fullName || b.email} {b.email ? `(${b.email})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Campaign Title *</label>
+                <Input
+                  value={newCamp.title}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="e.g. Summer Collection Reels"
+                  required
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Category</label>
+                <Input
+                  value={newCamp.category}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, category: e.target.value }))}
+                  placeholder="Fashion, Food & Dining, Beauty..."
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Location</label>
+                <Input
+                  value={newCamp.location}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, location: e.target.value }))}
+                  placeholder="Pan India"
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Total Budget (₹)</label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={newCamp.totalBudget}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, totalBudget: e.target.value }))}
+                  placeholder="e.g. 50000"
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Creators Needed</label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={newCamp.creatorsNeeded}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, creatorsNeeded: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-muted-foreground">Reels</label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={newCamp.reels}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, reels: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-muted-foreground">Posts</label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={newCamp.posts}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, posts: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-muted-foreground">Stories</label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={newCamp.stories}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, stories: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-muted-foreground">Videos</label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={newCamp.videos}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, videos: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Start Date</label>
+                <Input
+                  type="date"
+                  value={newCamp.startDate}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, startDate: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">End Date</label>
+                <Input
+                  type="date"
+                  value={newCamp.endDate}
+                  onChange={(e) => setNewCamp((p) => ({ ...p, endDate: e.target.value }))}
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newCamp.isBarterAllowed}
+                onChange={(e) => setNewCamp((p) => ({ ...p, isBarterAllowed: e.target.checked }))}
+                className="rounded"
+              />
+              Open to Barter Collaborations
+            </label>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">Campaign Brief / Description</label>
+              <Textarea
+                rows={3}
+                value={newCamp.description}
+                onChange={(e) => setNewCamp((p) => ({ ...p, description: e.target.value }))}
+                placeholder="Describe goals, content requirements, and expectations..."
+                className="rounded-xl"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} className="rounded-full">
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={creatingCampaign}
+                className="rounded-full gradient-sunset border-0 text-white font-bold px-6 cursor-pointer"
+              >
+                {creatingCampaign ? "Publishing..." : "Create & Publish Live"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

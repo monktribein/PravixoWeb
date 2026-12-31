@@ -2912,3 +2912,157 @@ export const processWithdrawal = async (req, res) => {
     return res.status(500).json({ success: false, message: "Failed to process withdrawal.", error: error.message });
   }
 };
+
+// =====================================================
+// ADMIN: CREATE & LAUNCH CAMPAIGN ON BEHALF OF A BRAND
+// =====================================================
+export const createAdminCampaign = async (req, res) => {
+  try {
+    const {
+      brandId,
+      title,
+      description = "",
+      category = "General",
+      location = "Pan India",
+      totalBudget = 0,
+      minBudgetPerCreator = 0,
+      maxBudgetPerCreator = 0,
+      minFollowers = 0,
+      startDate,
+      endDate,
+      creatorsNeeded = 5,
+      reels = 1,
+      posts = 0,
+      stories = 0,
+      videos = 0,
+      deliverableNotes = "",
+      isBarterAllowed = false,
+    } = req.body || {};
+
+    if (!brandId || !String(title || "").trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Brand and campaign title are required.",
+      });
+    }
+
+    const brandRes = await query(
+      `SELECT id, full_name, role FROM profiles WHERE id::text = $1 LIMIT 1`,
+      [String(brandId)]
+    );
+    if (brandRes.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Selected brand profile not found.",
+      });
+    }
+    const brand = brandRes.rows[0];
+
+    const startTs = startDate ? new Date(startDate).getTime() : Date.now();
+    const endTs = endDate
+      ? new Date(endDate).getTime()
+      : Date.now() + 30 * 24 * 60 * 60 * 1000;
+    const totalBudgetInt = Math.max(0, Number(totalBudget) || 0);
+    const creatorsCount = Math.max(1, Number(creatorsNeeded) || 1);
+    const minBudgetInt =
+      Number(minBudgetPerCreator) > 0
+        ? Number(minBudgetPerCreator)
+        : Math.round(totalBudgetInt / creatorsCount);
+    const maxBudgetInt =
+      Number(maxBudgetPerCreator) > 0
+        ? Number(maxBudgetPerCreator)
+        : minBudgetInt;
+    const minFollowersInt = Math.max(0, Number(minFollowers) || 0);
+
+    const formattedBudget =
+      totalBudgetInt > 0
+        ? `₹${totalBudgetInt.toLocaleString("en-IN")}`
+        : isBarterAllowed
+        ? "Barter"
+        : "Negotiable";
+
+    const durationDays = Math.max(
+      1,
+      Math.round((endTs - startTs) / (1000 * 60 * 60 * 24))
+    );
+    const formattedDuration = `${durationDays} Days`;
+
+    const parsedDeliverables = {
+      reels: Math.max(0, Number(reels) || 0),
+      posts: Math.max(0, Number(posts) || 0),
+      stories: Math.max(0, Number(stories) || 0),
+      videos: Math.max(0, Number(videos) || 0),
+      notes: String(deliverableNotes || "").trim(),
+      deliverableType: "per_creator",
+      creatorsNeeded: creatorsCount,
+      isBarterAllowed: Boolean(isBarterAllowed),
+    };
+
+    const insertRes = await query(
+      `INSERT INTO campaigns (
+        brand_id, title, description, start_date, end_date, category, location,
+        total_budget, min_budget_per_creator, max_budget_per_creator, min_followers,
+        tiers, deliverables, budget, duration, status, active
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'APPROVED', true)
+      RETURNING *`,
+      [
+        brand.id,
+        String(title).trim(),
+        String(description || "").trim(),
+        startTs,
+        endTs,
+        String(category || "General").trim(),
+        String(location || "Pan India").trim(),
+        totalBudgetInt,
+        minBudgetInt,
+        maxBudgetInt,
+        minFollowersInt,
+        JSON.stringify([]),
+        JSON.stringify(parsedDeliverables),
+        formattedBudget,
+        formattedDuration,
+      ]
+    );
+
+    const campaign = insertRes.rows[0];
+    const now = Date.now();
+
+    // Notify Brand
+    await query(
+      `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at)
+       VALUES ($1, $2, 'campaign_approved', $3, '/dashboard/brand?tab=campaigns', $4)`,
+      [
+        brand.id,
+        req.user?._id || brand.id,
+        `Pravixo Team created and launched your campaign "${campaign.title}"! It is now LIVE for creators.`,
+        now,
+      ]
+    ).catch(() => {});
+
+    // Notify Active Creators
+    await query(
+      `INSERT INTO notifications (recipient_id, sender_id, type, text, target_url, created_at)
+       SELECT id, $1, 'new_campaign', $2, '/dashboard/creator?tab=campaigns', $3
+       FROM profiles
+       WHERE role = 'creator' AND COALESCE(is_suspended, false) = false`,
+      [
+        brand.id,
+        `New live campaign "${campaign.title}" by ${brand.full_name || "a Brand"}!`,
+        now,
+      ]
+    ).catch(() => {});
+
+    return res.status(201).json({
+      success: true,
+      message: `Campaign "${campaign.title}" created & published live for ${brand.full_name || "Brand"}!`,
+      data: campaign,
+    });
+  } catch (error) {
+    console.error("Admin createAdminCampaign error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create campaign for brand.",
+      error: error.message,
+    });
+  }
+};

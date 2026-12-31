@@ -14,6 +14,7 @@ import {
   extractSocialMetadata,
   autoFetchAccountReels,
   fetchPublicPlatformFollowers,
+  getInstagramBusinessStats,
 } from "../controllers/socialController.js";
 
 const router = express.Router();
@@ -51,6 +52,12 @@ router.post(
 router.get(
   "/profile/:profileId",
   getConnections
+);
+
+// Meta Business Discovery — Live public Instagram stats (posts, followers, following)
+router.get(
+  "/instagram-stats/:username",
+  getInstagramBusinessStats
 );
 
 // Get single connection

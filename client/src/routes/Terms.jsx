@@ -67,11 +67,76 @@ export function Terms() {
           </section>
 
           {/* Section 3: Escrow Payments & Payouts */}
-          <section className="space-y-3">
+          <section className="space-y-4">
             <h2 className="font-display text-lg sm:text-xl font-bold">3. Payments, Escrow & Settlements</h2>
             <p className="text-muted-foreground">
-              All campaign payments are held securely in escrow until campaign milestones are verified and completed. Upon approval, funds are released according to platform schedules. Standard platform commission fees and applicable taxes are accounted for during checkout and payout processing.
+              All campaign payments are held securely in escrow until campaign milestones are verified and completed. Upon approval, funds are released according to platform schedules. Applicable platform commission fees and taxes are accounted for during checkout and payout processing.
             </p>
+
+            {/* Creator Medal & Commission Table */}
+            <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5 space-y-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-foreground">
+                  3.1 Creator Medal &amp; Commission Structure
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                  Every creator starts with a <strong>Bronze</strong> medal and unlocks lower Pravixo fees automatically as they complete collaborations:
+                </p>
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-border bg-card">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-border/60 bg-muted/40 text-left font-bold text-muted-foreground uppercase text-[11px] tracking-wider">
+                      <th className="px-4 py-2.5">Medal</th>
+                      <th className="px-4 py-2.5">Collaborations</th>
+                      <th className="px-4 py-2.5">Pravixo Fee</th>
+                      <th className="px-4 py-2.5">Creator Receives</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    <tr>
+                      <td className="px-4 py-2.5 font-bold text-orange-700 dark:text-orange-400">Bronze</td>
+                      <td className="px-4 py-2.5 text-foreground">1st Collaboration</td>
+                      <td className="px-4 py-2.5 font-bold text-primary">10%</td>
+                      <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">90%</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5 font-bold text-orange-700 dark:text-orange-400">Bronze</td>
+                      <td className="px-4 py-2.5 text-foreground">2nd Collaboration</td>
+                      <td className="px-4 py-2.5 font-bold text-primary">15%</td>
+                      <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">85%</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5 font-bold text-orange-700 dark:text-orange-400">Bronze</td>
+                      <td className="px-4 py-2.5 text-foreground">3rd – 15th Collaboration</td>
+                      <td className="px-4 py-2.5 font-bold text-primary">20%</td>
+                      <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">80%</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5 font-bold text-slate-600 dark:text-slate-300">Silver</td>
+                      <td className="px-4 py-2.5 text-foreground">16 – 40 Collaborations</td>
+                      <td className="px-4 py-2.5 font-bold text-primary">18%</td>
+                      <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">82%</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5 font-bold text-amber-600 dark:text-amber-400">Gold</td>
+                      <td className="px-4 py-2.5 text-foreground">41 – 80 Collaborations</td>
+                      <td className="px-4 py-2.5 font-bold text-primary">16%</td>
+                      <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">84%</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5 font-bold text-sky-600 dark:text-sky-400">Platinum</td>
+                      <td className="px-4 py-2.5 text-foreground">81+ Collaborations</td>
+                      <td className="px-4 py-2.5 font-bold text-primary">12%</td>
+                      <td className="px-4 py-2.5 font-semibold text-emerald-600 dark:text-emerald-400">88%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[11px] sm:text-xs text-muted-foreground">
+                Your active medal and fee rate are displayed on your profile, Browse cards, and offers. Creators unlocking <strong>Silver, Gold, or Platinum</strong> medals receive official <strong>Recognition &amp; Freebies</strong> from Pravixo along with congratulatory notifications and email. For barter collaborations, a flat ₹499 brand platform fee applies.
+              </p>
+            </div>
           </section>
 
           {/* Section 4: REFER & EARN PROGRAM (TARGET ANCHOR: #refer-and-earn) */}
@@ -118,7 +183,7 @@ export function Terms() {
               <li className="flex items-start gap-3">
                 <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-1" />
                 <span>
-                  <strong>4. Funded Directly by Pravixo:</strong> The referral commission is paid directly by Pravixo out of the 20% platform service fee. It is <strong>never deducted</strong> from the Creator&apos;s net 80% compensation.
+                  <strong>4. Funded Directly by Pravixo:</strong> The referral commission is paid directly by Pravixo out of the applicable platform service fee (10%–20% depending on the creator&apos;s medal tier: Bronze, Silver, Gold, or Platinum). It is <strong>never deducted</strong> extra from the Creator&apos;s net compensation.
                 </span>
               </li>
 

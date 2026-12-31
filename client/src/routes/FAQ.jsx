@@ -31,7 +31,7 @@ export function FAQ() {
     {
       sec: "Creators",
       q: "Do you take a fee from my earnings?",
-      a: "We take a small platform fee (ranging from 3% to 8% depending on your active subscription plan) to maintain security and payments.",
+      a: "Every creator earns medals automatically: Bronze (1st collab 10% fee, 2nd collab 15%, 3rd–15th 20%), Silver (16–40 collabs: 18% fee), Gold (41–80 collabs: 16% fee), and Platinum (81+ collabs: 12% fee).",
     },
     {
       sec: "Creators",
@@ -87,7 +87,7 @@ export function FAQ() {
     {
       sec: "Packages",
       q: "What features are included in the Pro Plan?",
-      a: "Pro includes advanced audience filter tools, reduced fees (5%), auto-sync intervals, and verified checkmarks.",
+      a: "Pro includes advanced audience filter tools, auto-sync intervals, priority discovery, and verified checkmarks.",
     },
     {
       sec: "Packages",

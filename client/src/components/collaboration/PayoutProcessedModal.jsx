@@ -107,7 +107,7 @@ export function PayoutProcessedModal() {
           {/* Row 2: Pravixo Platform Fee */}
           <div className="flex items-center justify-between text-sm pt-3">
             <span className="text-muted-foreground font-medium">
-              Pravixo platform fee (20%)
+              Pravixo platform fee ({breakdown.platform_commission_percentage || 20}%)
             </span>
             <span className="font-medium text-rose-500">
               - {formatINR ? formatINR(breakdown.platform_fee || (Number(breakdown.total_deal_amount || breakdown.gross_amount || 0) * 0.2)) : `₹${(Number(breakdown.total_deal_amount || breakdown.gross_amount || 0) * 0.2).toLocaleString("en-IN")}`}

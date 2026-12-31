@@ -11,6 +11,7 @@ import { SiteFooter } from "./components/layout/SiteFooter";
 import Home from "./routes/Home";
 import About from "./routes/About";
 import Addons from "./routes/Addons";
+import CampaignPackages from "./routes/CampaignPackages";
 import Blog from "./routes/Blog";
 import BlogDetails from "./routes/BlogDetails";
 import Browse from "./routes/Browse";
@@ -44,6 +45,7 @@ import Collaborations from "./routes/Collaborations";
 import Unsubscribe from "./routes/Unsubscribe";
 import PayoutProcessedModal from "./components/collaboration/PayoutProcessedModal";
 import ProfileCompletionPrompt from "./components/auth/ProfileCompletionPrompt";
+import CreatorMedalPopup from "./components/common/CreatorMedalPopup";
 import PravixoAssistant from "./components/common/PravixoAssistant";
 
 import { SmoothScrollProvider } from "./components/layout/SmoothScrollProvider";
@@ -87,6 +89,7 @@ function Layout() {
     <div className="flex min-h-screen flex-col">
       <SiteNavbar />
       <ProfileCompletionPrompt />
+      <CreatorMedalPopup />
       {!isMessagesPage && <PravixoAssistant />}
       {/* Spacer for fixed announcement bar (36px) + navbar (64px) */}
       <div className="h-[104px] shrink-0" />
@@ -105,6 +108,7 @@ function Layout() {
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/addons" element={<Addons />} />
+              <Route path="/campaign-packages" element={<CampaignPackages />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:id" element={<BlogDetails />} />
               <Route path="/browse" element={<Browse />} />

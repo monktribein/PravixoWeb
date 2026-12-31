@@ -9,6 +9,7 @@ import {
   formatSubmission,
 } from "../utils/formatters.js";
 import { sendPushToUser } from "../utils/webPush.js";
+import { calculateCreatorCommission } from "../utils/creatorMedal.js";
 
 // Upload voice pitch audio file for private campaign request
 export const uploadVoicePitch = async (req, res) => {
@@ -248,8 +249,9 @@ export const acceptRequest = async (req, res) => {
     let agreedAt = connection.agreedAt || null;
 
     if (finalBrandTotal > 0) {
-      pravixoFee = Math.round(finalBrandTotal * 0.2);
-      creatorAmount = finalBrandTotal - pravixoFee;
+      const feeCalc = await calculateCreatorCommission(connection.creatorId, finalBrandTotal);
+      pravixoFee = feeCalc.pravixoFee;
+      creatorAmount = feeCalc.creatorAmount;
       collaborationStatus = "AMOUNT_AGREED";
       agreedAt = Date.now();
     }
@@ -1197,8 +1199,10 @@ export const agreeCollaborationAmount = async (req, res) => {
     }
 
     const brandTotal = Math.round(finalAmount);
-    const pravixoFee = Math.round(brandTotal * 0.2);
-    const creatorAmount = brandTotal - pravixoFee;
+    const feeCalc = await calculateCreatorCommission(connection.creatorId, brandTotal);
+    const pravixoFee = feeCalc.pravixoFee;
+    const creatorAmount = feeCalc.creatorAmount;
+    const appliedCommissionPct = feeCalc.commissionPercent;
 
     const updateRes = await query(
       `UPDATE connections 
@@ -1235,7 +1239,7 @@ export const agreeCollaborationAmount = async (req, res) => {
       [
         recipientId,
         agreeingUser,
-        `${agreeingName} agreed to collaboration budget ₹${brandTotal.toLocaleString()} (Creator receives ₹${creatorAmount.toLocaleString()} after 20% platform fee) for "${campaignTitle}".`,
+        `${agreeingName} agreed to collaboration budget ₹${brandTotal.toLocaleString()} (Creator receives ₹${creatorAmount.toLocaleString()} after ${appliedCommissionPct}% ${feeCalc.medalInfo.medal} platform fee) for "${campaignTitle}".`,
         Date.now(),
       ]
     ).catch((err) => console.warn("Notification insert warning:", err.message));

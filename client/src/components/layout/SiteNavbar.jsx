@@ -242,10 +242,13 @@ export function SiteNavbar() {
 
   const links = [
     ...baseLinks,
+    ...(user && (profile?.role === "brand" || profile?.role === "customer")
+      ? [{ to: "/campaign-packages", label: "Packages" }]
+      : []),
     ...(user && profile?.role === "creator"
       ? [{ to: "/dashboard/creator", label: "Creator" }]
       : []),
-    ...(user && profile?.role === "brand"
+    ...(user && (profile?.role === "brand" || profile?.role === "customer")
       ? [{ to: "/dashboard/brand", label: "Brand" }]
       : []),
   ];

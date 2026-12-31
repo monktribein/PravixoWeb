@@ -45,9 +45,9 @@ const CREATOR_STEPS = [
   {
     num: "03",
     title: "Check Net Payout & Negotiate",
-    short: "Transparent -20% Fee",
+    short: "Tiered 10% / 15% / 20% Fee",
     icon: MessageSquare,
-    desc: "Before accepting any offer, see the exact Offer Price, -20% Pravixo Fee, and your Net Payout. Accept or Revise deliverables and price right inside Chat.",
+    desc: "Before accepting any offer, see the exact Offer Price, Pravixo Fee (10% on 1st collab, 15% on 2nd, 20% from 3rd+), and your Net Payout. Accept or Revise deliverables and price right inside Chat.",
     highlight: "Zero hidden cuts",
   },
   {
@@ -369,7 +369,7 @@ export default function HowItWorks() {
                 </div>
                 <h3 className="font-display text-lg font-bold">Paid Collaborations</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Example: Brand agrees to <strong>₹10,000</strong>. Pravixo deducts a <strong>20% platform fee (₹2,000)</strong>, and you receive <strong>₹8,000 net</strong> within 24 hours after deliverable approval.
+                  Example on a <strong>₹10,000</strong> paid deal: <strong>Bronze</strong> starts at <strong>10% (1st)</strong> / <strong>15% (2nd)</strong> / <strong>20% (3rd–15th)</strong>, then drops automatically as you earn medals — <strong>Silver (16–40): 18%</strong>, <strong>Gold (41–80): 16%</strong>, and <strong>Platinum (81+): 12%</strong>.
                 </p>
                 <div className="pt-2 border-t border-border/60 text-xs font-semibold text-emerald-600">
                   Net payout shown before you accept

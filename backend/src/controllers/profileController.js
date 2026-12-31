@@ -77,7 +77,7 @@ export const listProfiles = async (req, res) => {
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-    const sql = `SELECT * FROM profiles ${whereClause} ORDER BY created_at DESC`;
+    const sql = `SELECT *, COALESCE((SELECT COUNT(*)::int FROM connections c WHERE c.creator_id = profiles.id AND UPPER(COALESCE(c.status, '')) = 'COMPLETED'), 0) AS completed_collabs FROM profiles ${whereClause} ORDER BY created_at DESC`;
 
     const result = await query(sql, params);
     let profiles = result.rows.map(formatProfile);
@@ -240,9 +240,15 @@ export const getById = async (req, res) => {
     const cleanId = id.trim();
     let result;
     if (isUuid(cleanId)) {
-      result = await query("SELECT * FROM profiles WHERE id = $1 LIMIT 1", [cleanId]);
+      result = await query(
+        "SELECT *, COALESCE((SELECT COUNT(*)::int FROM connections c WHERE c.creator_id = profiles.id AND UPPER(COALESCE(c.status, '')) = 'COMPLETED'), 0) AS completed_collabs FROM profiles WHERE id = $1 LIMIT 1",
+        [cleanId]
+      );
     } else {
-      result = await query("SELECT * FROM profiles WHERE user_id = $1 LIMIT 1", [cleanId]);
+      result = await query(
+        "SELECT *, COALESCE((SELECT COUNT(*)::int FROM connections c WHERE c.creator_id = profiles.id AND UPPER(COALESCE(c.status, '')) = 'COMPLETED'), 0) AS completed_collabs FROM profiles WHERE user_id = $1 LIMIT 1",
+        [cleanId]
+      );
     }
 
     if (result.rows.length === 0) {

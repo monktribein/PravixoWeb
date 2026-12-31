@@ -660,6 +660,19 @@ export default function Home() {
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [howItWorksTab, setHowItWorksTab] = useState("creator");
   const [roleBanners, setRoleBanners] = useState(null);
+  const [roleBannerSlideIdx, setRoleBannerSlideIdx] = useState(0);
+
+  useEffect(() => {
+    const role = profile?.role;
+    if (role !== "creator" && role !== "brand") return;
+    const rb = roleBanners?.[role];
+    const count = Array.isArray(rb?.slides) ? rb.slides.length : 1;
+    if (count <= 1) return;
+    const timer = setInterval(() => {
+      setRoleBannerSlideIdx((prev) => (prev + 1) % count);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [profile?.role, roleBanners]);
 
   useEffect(() => {
     if (profile?.role === "brand" || profile?.role === "creator") {
@@ -1043,8 +1056,12 @@ export default function Home() {
       {user && (profile?.role === "creator" || profile?.role === "brand") ? (
         (() => {
           const activeRole = profile.role;
-          const banner = roleBanners?.[activeRole] || {};
+          const rb = roleBanners?.[activeRole] || {};
           const isCreator = activeRole === "creator";
+          const slides =
+            Array.isArray(rb.slides) && rb.slides.length > 0 ? rb.slides : [rb];
+          const safeIdx = slides.length > 0 ? roleBannerSlideIdx % slides.length : 0;
+          const banner = slides[safeIdx] || rb;
           const detailLines = String(banner.details || "")
             .split("\n")
             .map((l) => l.replace(/^[•\-*]\s*/, "").trim())
@@ -1059,15 +1076,57 @@ export default function Home() {
           return (
             <section className="relative w-full overflow-hidden bg-[#F6ECE3] dark:bg-[#141414] border-b border-[#111111]/12 dark:border-white/10 pt-10 sm:pt-14">
               <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-7 sm:pb-9">
-                {banner.enabled !== false && (
+                {rb.enabled !== false && (
                   <div className="space-y-5">
                     {bannerImgSrc ? (
-                      <div className="w-full overflow-hidden dark:rounded-2xl dark:border dark:border-white/12 dark:bg-[#1C1C1C]">
+                      <div className="relative w-full overflow-hidden dark:rounded-2xl dark:border dark:border-white/12 dark:bg-[#1C1C1C]">
                         <img
+                          key={bannerImgSrc}
                           src={bannerImgSrc}
                           alt={banner.title || (isCreator ? "Creators Banner" : "Brands Banner")}
-                          className="w-full h-auto object-contain mix-blend-multiply dark:mix-blend-normal"
+                          className="w-full h-auto object-contain mix-blend-multiply dark:mix-blend-normal transition-opacity duration-500"
                         />
+                        {slides.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              aria-label="Previous banner slide"
+                              onClick={() =>
+                                setRoleBannerSlideIdx(
+                                  (prev) => (prev - 1 + slides.length) % slides.length
+                                )
+                              }
+                              className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                              ‹
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Next banner slide"
+                              onClick={() =>
+                                setRoleBannerSlideIdx((prev) => (prev + 1) % slides.length)
+                              }
+                              className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                              ›
+                            </button>
+                            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1">
+                              {slides.map((_, dotIdx) => (
+                                <button
+                                  key={dotIdx}
+                                  type="button"
+                                  aria-label={`Go to slide ${dotIdx + 1}`}
+                                  onClick={() => setRoleBannerSlideIdx(dotIdx)}
+                                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                                    dotIdx === safeIdx
+                                      ? "w-5 bg-white"
+                                      : "w-2 bg-white/50 hover:bg-white/80"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          </>
+                        )}
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">

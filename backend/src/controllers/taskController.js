@@ -1,6 +1,7 @@
 import { query } from "../config/postgres.js";
 import { formatCampaignTask, formatNotification, formatCampaign, formatProfile } from "../utils/formatters.js";
 import { sendPushToUser } from "../utils/webPush.js";
+import { calculateCreatorCommission } from "../utils/creatorMedal.js";
 
 const resolveProfileId = async (idOrUserId) => {
   if (!idOrUserId) return null;
@@ -323,9 +324,10 @@ export const reviewTask = async (req, res) => {
 
         if (campaign) {
           const totalAmount = parseAmount(campaign.budget);
-          const platformCommissionPercentage = 20;
-          const platformCommission = (totalAmount * platformCommissionPercentage) / 100;
-          const creatorAmount = totalAmount - platformCommission;
+          const feeCalc = await calculateCreatorCommission(task.creatorId || task.creator_id, totalAmount);
+          const platformCommissionPercentage = feeCalc.commissionPercent;
+          const platformCommission = feeCalc.pravixoFee;
+          const creatorAmount = feeCalc.creatorAmount;
 
           // Prevent duplicate payment invoice
           const existingPay = await query(

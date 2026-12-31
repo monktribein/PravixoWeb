@@ -8,6 +8,7 @@ import {
 } from "../utils/formatters.js";
 import { sendPushToUsers, sendPushToUser } from "../utils/webPush.js";
 import { notifyCreatorsAboutNewCampaign } from "../services/emailService.js";
+import { calculateCreatorCommission } from "../utils/creatorMedal.js";
 
 // Helper to check valid UUID
 const isUuid = (str) =>
@@ -468,8 +469,9 @@ export const joinCampaignRequest = async (req, res) => {
       numProposedRate > 0
         ? numProposedRate
         : (matchedTier?.cashAmount || Number(campaign.min_budget_per_creator || 0));
-    const pravixoFee = Math.round(brandTotal * 0.20);
-    const creatorAmount = brandTotal - pravixoFee;
+    const feeCalc = await calculateCreatorCommission(creatorId, brandTotal);
+    const pravixoFee = feeCalc.pravixoFee;
+    const creatorAmount = feeCalc.creatorAmount;
 
     // Create Connection record
     const connInsertRes = await query(

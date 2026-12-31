@@ -59,6 +59,7 @@ import {
   restoreProfile,
   sendAdminMessage,
   listAdminCampaigns,
+  createAdminCampaign,
   verifyCampaign,
   deleteAdminCampaign,
   deleteTestCampaigns,
@@ -73,6 +74,7 @@ router.use(adminProtect);
 
 // Campaign verification queues & moderation
 router.get("/campaigns", listAdminCampaigns);
+router.post("/campaigns", createAdminCampaign);
 router.patch("/campaigns/:id/verify", verifyCampaign);
 router.delete("/campaigns/:id", deleteAdminCampaign);
 router.post("/campaigns/cleanup-test", deleteTestCampaigns);

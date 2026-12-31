@@ -401,16 +401,55 @@ function DocRow({ label, url, hasDoc }) {
   );
 }
 
+function getSocialProfileUrl(platform, handle) {
+  if (!handle) return null;
+  const raw = String(handle).trim();
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const clean = raw.replace(/^@+/, "");
+  const p = String(platform || "").toLowerCase();
+  if (p.includes("instagram")) return `https://instagram.com/${clean}`;
+  if (p.includes("youtube")) return clean.startsWith("channel/") || clean.startsWith("c/") ? `https://youtube.com/${clean}` : `https://youtube.com/@${clean}`;
+  if (p.includes("linkedin")) return clean.startsWith("in/") || clean.startsWith("company/") ? `https://linkedin.com/${clean}` : `https://linkedin.com/in/${clean}`;
+  if (p.includes("twitter") || p === "x") return `https://x.com/${clean}`;
+  if (p.includes("facebook")) return `https://facebook.com/${clean}`;
+  if (p.includes("quora")) return `https://quora.com/profile/${clean}`;
+  return null;
+}
+
 function SocialPill({ platform, handle, followers }) {
-  return (
-    <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground">
+  const href = getSocialProfileUrl(platform, handle);
+  const content = (
+    <>
       <span className="text-muted-foreground">{platform}:</span>
-      <span>{handle}</span>
+      <span className={href ? "text-primary underline decoration-primary/40 underline-offset-2" : ""}>
+        {handle}
+      </span>
       {followers > 0 && (
         <Badge variant="secondary" className="rounded-full text-[10px] h-4 px-1">
           {followers >= 1000 ? `${(followers / 1000).toFixed(1)}K` : followers}
         </Badge>
       )}
+      {href && <ExternalLink className="h-3 w-3 text-primary shrink-0" />}
+    </>
+  );
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`Open ${platform} profile`}
+        className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 hover:bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors cursor-pointer"
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-foreground">
+      {content}
     </div>
   );
 }

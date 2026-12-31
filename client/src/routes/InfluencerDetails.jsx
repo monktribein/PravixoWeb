@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { SharedProductsBuilder } from "../components/common/SharedProductsBuilder";
 import { FollowersModal } from "../components/common/FollowersModal";
+import { CreatorMedalBadge } from "../components/common/CreatorMedalBadge";
 
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -2221,6 +2222,14 @@ export default function InfluencerDetails() {
                     </span>
                   )}
 
+                  {!isBrand && inf.role !== "brand" && (
+                    <CreatorMedalBadge
+                      completedCollabs={inf.completedCollabs || 0}
+                      showCommission
+                      size="sm"
+                    />
+                  )}
+
                   {inf.startingPrice > 0 && (
                     <span className="font-bold text-[11px] sm:text-xs text-primary bg-primary/10 border border-primary/25 px-2 py-0.5 rounded-full">
                       ₹{Number(inf.startingPrice).toLocaleString("en-IN")}+
@@ -2553,6 +2562,33 @@ export default function InfluencerDetails() {
                     )}
                   </a>
                 ))}
+                {(() => {
+                  const igMeta = inf.socialLinks?.platformMetrics?.instagram;
+                  if (!igMeta || (!igMeta.posts && !igMeta.following)) return null;
+                  const igFollowers = igMeta.followers ?? inf.instagramFollowers ?? 0;
+                  return (
+                    <div className="inline-flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2 text-xs shadow-xs">
+                      <span>
+                        <strong className="font-bold text-foreground">
+                          {Number(igMeta.posts || 0).toLocaleString()}
+                        </strong>{" "}
+                        <span className="text-muted-foreground">posts</span>
+                      </span>
+                      <span>
+                        <strong className="font-bold text-foreground">
+                          {Number(igFollowers || 0).toLocaleString()}
+                        </strong>{" "}
+                        <span className="text-muted-foreground">followers</span>
+                      </span>
+                      <span>
+                        <strong className="font-bold text-foreground">
+                          {Number(igMeta.following || 0).toLocaleString()}
+                        </strong>{" "}
+                        <span className="text-muted-foreground">following</span>
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
