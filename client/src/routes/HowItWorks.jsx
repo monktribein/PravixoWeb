@@ -1,494 +1,638 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
-import {
-  ArrowRight,
-  CheckCircle2,
-  CreditCard,
-  FileSignature,
-  Gift,
-  Handshake,
-  LayoutDashboard,
-  Lock,
-  MapPin,
-  MessageSquare,
-  Rocket,
-  ShieldCheck,
-  Sparkles,
-  Upload,
-  UserCheck,
-  Wallet,
-} from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
+import { getCreatorMedalInfo } from "@/utils/creatorMedal";
 
-import { useAuth } from "@/components/auth/AuthProvider";
-import { PravixoFlowBanner } from "@/components/common/PravixoFlowBanner";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
-
-const CREATOR_STEPS = [
-  {
-    num: "01",
-    title: "Create Profile & Sync Followers",
-    short: "Portfolio, Socials & Media Kit",
-    icon: UserCheck,
-    desc: "Add your niche, location, and at least one social handle. Pravixo auto-fetches your real public followers and builds a shareable Media Kit (/c/your-handle).",
-    highlight: "Real followers & live Media Kit",
-  },
-  {
-    num: "02",
-    title: "Get Invites or Apply to Campaigns",
-    short: "Connections & Open Briefs",
-    icon: Sparkles,
-    desc: "Brands send Private Campaign requests directly to your Connections, or you can apply to approved Open Campaigns matching your category.",
-    highlight: "Direct invites + Open campaigns",
-  },
-  {
-    num: "03",
-    title: "Check Net Payout & Negotiate",
-    short: "Tiered 10% / 15% / 20% Fee",
-    icon: MessageSquare,
-    desc: "Before accepting any offer, see the exact Offer Price, Pravixo Fee (10% on 1st collab, 15% on 2nd, 20% from 3rd+), and your Net Payout. Accept or Revise deliverables and price right inside Chat.",
-    highlight: "Zero hidden cuts",
-  },
-  {
-    num: "04",
-    title: "Accept Terms & Escrow Lock",
-    short: "Agreement + Shipping Address",
-    icon: FileSignature,
-    desc: "Open the Agreement, accept Terms & Conditions (and add your shipping address for Barter/Remote deals). The brand then funds Pravixo Escrow.",
-    highlight: "100% payment secured upfront",
-  },
-  {
-    num: "05",
-    title: "Deliver Work & Earn in 24h",
-    short: "Protected Preview → Payout",
-    icon: Wallet,
-    desc: "Upload your Reels, Posts, or Shorts. Previews stay non-downloadable until all deliverables are shared and approved—then your net payout arrives within 24 hours.",
-    highlight: "Fast 24-hour payout release",
-  },
+const FLOW_STEPS = [
+  "Discover",
+  "Connect",
+  "Negotiate",
+  "Create",
+  "Review",
+  "Approve and complete",
 ];
 
 const BRAND_STEPS = [
   {
-    num: "01",
-    title: "Setup Brand Profile & Address",
-    short: "Company Info, GPS & Socials",
-    icon: Rocket,
-    desc: "Complete your brand details, full proper address (via GPS or search), and add at least one official social media account.",
-    highlight: "Verified brand presence",
+    title: "Create your brand profile",
+    summary: "Add your brand details so creators know who they’re working with.",
+    more: "Include your logo, description, industry, website, contact person, location and social profiles. You can also add catalogues, product images and brand guidelines.",
   },
   {
-    num: "02",
-    title: "Hire Directly or Launch Campaign",
-    short: "Private Brief or Open Listing",
-    icon: MapPin,
-    desc: "Send a Private Campaign with voice/text brief, platform deliverables (IG/FB/YT/Google), Onsite/Remote mode, travel allowance, and budget—or post an Open Campaign.",
-    highlight: "Structured, clear briefs",
+    title: "Find your creators",
+    summary: "Invite applications or approach a creator yourself.",
+    more: "A public campaign is open for eligible creators to apply to. A private offer goes to one creator whose profile you’ve chosen.",
   },
   {
-    num: "03",
-    title: "Finalize Offer & Agreement",
-    short: "Chat Negotiation & Terms",
-    icon: Handshake,
-    desc: "Once the creator accepts your connection, review or revise the offer in chat. The creator signs the Agreement Terms & Conditions first.",
-    highlight: "Both sides aligned",
+    title: "Send a clear brief",
+    summary: "Say what you need, by when, and what you’ll give in return.",
+    more: "Cover platforms, number of reels, posts or stories, products, remote or on-location work, deadline, budget or barter, and how you may reuse the content.",
   },
   {
-    num: "04",
-    title: "Pay Safely into Pravixo Escrow",
-    short: "Paid Deal or ₹499 Barter Fee",
-    icon: Lock,
-    desc: "Pay the agreed offer + travel expense (or flat ₹499 Pravixo fee for Barter deals). Funds remain safely locked in Pravixo Escrow.",
-    highlight: "Money protected until delivery",
+    title: "Agree and arrange",
+    summary: "Both sides accept the terms before any work starts.",
+    more: "A sent offer isn’t a hire until the creator accepts. For paid work, follow the payment instructions before production. For barter, arrange the product or service.",
   },
   {
-    num: "05",
-    title: "Approve & Download Final Assets",
-    short: "Protected Review → Full Unlock",
-    icon: ShieldCheck,
-    desc: "Review uploaded deliverables as the creator submits them. Once all deliverables are shared, confirm final approval to unlock full downloads and release creator payout.",
-    highlight: "Full HD downloads unlocked",
+    title: "Review and approve",
+    summary: "Check the content and ask for changes if needed.",
+    more: "You get up to two revisions within the agreed brief. New deliverables or a changed scope need a new agreement. After approval you receive the final files and settle what was agreed.",
+  },
+];
+
+const CREATOR_STEPS = [
+  {
+    title: "Join for free",
+    summary: "Build a profile that shows what you do.",
+    more: "Add your bio, location, niche, social handles, audience numbers and portfolio. Set packages and prices for stories, posts, reels, YouTube or UGC. Keep everything accurate.",
+  },
+  {
+    title: "Get opportunities",
+    summary: "Apply to campaigns or receive private offers.",
+    more: "Browse public campaigns and apply to the ones that fit. Brands who find your profile can also send an offer straight to you.",
+  },
+  {
+    title: "Discuss and decide",
+    summary: "Read the full offer, negotiate, then accept or decline.",
+    more: "Check deliverables, deadline, pay or barter benefit, expenses and usage rights. Don’t start work until the terms are confirmed by both sides.",
+  },
+  {
+    title: "Create and submit",
+    summary: "Make the content and send it for review.",
+    more: "Follow the brief and deadline, and tell the brand early if something will be late. Up to two revisions within the agreed scope are part of the standard flow.",
+  },
+  {
+    title: "Get paid or receive your benefit",
+    summary: "Once approved, deliver the final files and complete the deal.",
+    more: "Paid work is settled under the agreed payment terms, with your Pravixo fee applied. Barter work gives you the agreed product, service or benefit.",
+  },
+];
+
+const CAMPAIGN_PACKAGES = [
+  { id: "starter", duration: "1 month", price: "₹5,000", creators: "5 creators" },
+  { id: "growth", duration: "2 months", price: "₹10,000", creators: "12 creators" },
+  { id: "scale", duration: "6 months", price: "₹20,000", creators: "30 creators" },
+];
+
+const BRAND_MORE = [
+  {
+    title: "What goes in a private offer",
+    items: [
+      "Your brief, typed or as a voice recording. AI Pitch can draft it for you to edit before sending.",
+      "Platforms: Instagram, Facebook or YouTube.",
+      "Number of reels, posts, stories or other content.",
+      "Products you’ll share, with details and quantity.",
+      "Remote (creator’s choice) or on-location shoot, with visit instructions.",
+      "Deadline in days after product delivery, paid budget or barter terms, and the private campaign terms.",
+    ],
+  },
+  {
+    title: "How a public campaign works",
+    items: [
+      "Add a title, objective, category, niche and platforms.",
+      "Set creator requirements, deliverables, budget or barter, dates and location.",
+      "Publish, review applications and select your creators.",
+    ],
+  },
+  {
+    title: "Your dashboard",
+    items: [
+      "Brand profile, assets and verification status.",
+      "Creator search and shortlist.",
+      "Campaigns, private offers and applications.",
+      "Active work, deadlines, reviews and notifications.",
+    ],
+  },
+  {
+    title: "Your responsibilities",
+    items: [
+      "Give accurate brand and campaign information and a realistic brief.",
+      "Share products and materials on time.",
+      "Give clear feedback promptly and honour the agreed payment or benefit.",
+    ],
+  },
+];
+
+const BRAND_FAQS = [
+  {
+    q: "What does it cost my brand?",
+    a: "Barter campaigns carry a ₹499 platform fee. On paid campaigns, the platform commission is charged to the creator.",
+  },
+  {
+    q: "Is there a minimum budget?",
+    a: "No minimum campaign budget has been set.",
+  },
+  {
+    q: "Can I reuse the creator’s content?",
+    a: "Only as you both agree. State where, how long, and whether it can be used in ads before the creator accepts.",
+  },
+  {
+    q: "How many revisions are included?",
+    a: "Up to two in the standard workflow, within the original brief.",
+  },
+];
+
+const CREATOR_BADGES = [
+  { tier: "bronze", name: "Bronze", fee: "20%", sub: "1st collab 10% · 2nd 15% · 3rd–15th 20%" },
+  { tier: "silver", name: "Silver", fee: "18%", sub: "16 – 40 completed collaborations" },
+  { tier: "gold", name: "Gold", fee: "16%", sub: "41 – 80 completed collaborations" },
+  { tier: "platinum", name: "Platinum", fee: "12%", sub: "81+ completed collaborations" },
+];
+
+const CREATOR_MORE = [
+  {
+    title: "Your dashboard",
+    items: [
+      "Profile, social accounts and audience numbers.",
+      "Portfolio with images, videos and reels.",
+      "Packages, prices, add-ons and collaboration preferences.",
+      "Campaigns, private offers, active work, submissions and reviews.",
+    ],
+  },
+  {
+    title: "Your responsibilities",
+    items: [
+      "Keep your profile and audience details accurate.",
+      "Make original content and deliver on time.",
+      "Follow confidentiality, sponsorship disclosure and usage terms.",
+    ],
+  },
+];
+
+const CREATOR_FAQS = [
+  {
+    q: "What does Pravixo charge me?",
+    a: "Joining is free. On paid collaborations the fee is 10% on your first, 15% on your second, and then 20% to 12% depending on your badge (Bronze 20%, Silver 18%, Gold 16%, Platinum 12%). You pay no platform fee on barter; the brand pays it.",
+  },
+  {
+    q: "Can I decline an offer?",
+    a: "Yes. You choose to accept or decline every private offer.",
+  },
+  {
+    q: "Can I negotiate my rate?",
+    a: "Yes. Discuss rate and terms with the brand. Nothing is final until you both agree.",
+  },
+  {
+    q: "How many revisions are included?",
+    a: "Up to two in the standard workflow, within the original brief.",
+  },
+];
+
+const SHARED_INFO = [
+  {
+    title: "Offer status: where is my collaboration?",
+    items: [
+      "Draft, Sent, Waiting for the creator, Accepted or Declined.",
+      "In progress, Submitted, Revision requested, Approved, Completed.",
+      "Cancelled or disputed, where policy allows.",
+    ],
+  },
+  {
+    title: "Notifications and reviews",
+    items: [
+      "Get updates on offers, applications, deadlines, feedback, approvals and payments where available.",
+      "Brands and creators can review each other after a completed collaboration.",
+    ],
+  },
+  {
+    title: "Add-on services",
+    items: [
+      "Professional videography: ₹15,000",
+      "Podcast recording: ₹8,000",
+      "Short-form video editing: ₹5,000",
+      "Verified profile badge: ₹2,500",
+      "Dedicated campaign management: ₹25,000",
+      "Product photography: ₹12,000",
+      "Please confirm price and availability before booking.",
+    ],
+    linkTo: "/addons",
+    linkLabel: "Explore Add-on Services",
   },
 ];
 
 export default function HowItWorks() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { user, profile } = useAuth();
-
-  const initialRole =
-    searchParams.get("role") === "brand" || (!searchParams.get("role") && profile?.role === "brand")
-      ? "brand"
-      : "creator";
-
-  const [activeRole, setActiveRole] = useState(initialRole);
-  const [selectedStep, setSelectedStep] = useState(0);
+  const { hash } = useLocation();
+  const [tab, setTab] = useState(hash === "#creators" ? "creators" : "brands");
+  const [completedCount, setCompletedCount] = useState(0);
 
   useEffect(() => {
-    document.title = "How Pravixo Works — Creator & Brand Flow";
+    document.title = "How Pravixo works for brands and creators";
   }, []);
 
   useEffect(() => {
-    const r = searchParams.get("role");
-    if (r === "brand" || r === "creator") {
-      setActiveRole(r);
-      setSelectedStep(0);
-    }
-  }, [searchParams]);
+    if (hash === "#creators") setTab("creators");
+    else if (hash === "#brands") setTab("brands");
+  }, [hash]);
 
-  const handleRoleChange = (role) => {
-    setActiveRole(role);
-    setSelectedStep(0);
-    setSearchParams({ role });
+  const switchTab = (next) => {
+    setTab(next);
+    window.history.replaceState(null, "", `#${next}`);
+    const el = document.getElementById("guide-tabs");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const steps = activeRole === "creator" ? CREATOR_STEPS : BRAND_STEPS;
-  const activeStepData = steps[selectedStep] || steps[0];
-
-  const dashboardPath =
-    profile?.role === "brand" || activeRole === "brand"
-      ? "/dashboard/brand"
-      : "/dashboard/creator";
+  const medalInfo = getCreatorMedalInfo(completedCount);
+  const netOn10k = 10000 - medalInfo.commissionPercent * 100;
+  const activeTierLabel =
+    completedCount === 0
+      ? "Welcome rate (1st collab)"
+      : completedCount === 1
+      ? "Welcome rate (2nd collab)"
+      : medalInfo.medal;
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
-      {/* HEADER */}
-      <section className="pt-12 pb-10 border-b border-border/60">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 text-center">
-       
-          <motion.h1
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="font-display text-3xl sm:text-5xl font-semibold tracking-tight text-foreground"
-          >
-            How Pravixo{" "}
-            <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">
-              Works
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
-            className="mt-3 max-w-2xl mx-auto text-sm sm:text-base text-muted-foreground"
-          >
-            Understand the complete step-by-step collaboration flow, escrow protection, and how earnings & payouts work for Creators and Brands.
-          </motion.p>
-
-          {/* Role Toggle */}
-          <div className="mt-6 inline-flex items-center p-1 rounded-full border border-border bg-muted/50">
-            <button
-              type="button"
-              onClick={() => handleRoleChange("creator")}
-              className={cn(
-                "px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer",
-                activeRole === "creator"
-                  ? "gradient-sunset text-white"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Creator Flow & Earnings
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleChange("brand")}
-              className={cn(
-                "px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer",
-                activeRole === "brand"
-                  ? "gradient-sunset text-white"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Brand Flow & Hiring
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* INTERACTIVE VISUAL FLOW DIAGRAM */}
-      <section className="py-10 sm:py-14">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                Step-by-Step Diagram
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-foreground mt-1">
-                {activeRole === "creator" ? "Creator" : "Brand"}{" "}
-                <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">
-                  Journey
-                </span>
-              </h2>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Click any step node below to inspect how it works
+    <div className="min-h-screen bg-[#f4ece4] dark:bg-[#191514] text-[#121212] dark:text-[#f3ece5]">
+      {/* HERO */}
+      <section className="border-b border-[#d9cfc6] dark:border-[#473e39]">
+        <div className="mx-auto max-w-[1100px] px-6 py-12 sm:py-16 lg:py-20">
+          <div className="max-w-3xl">
+            <h1 className="font-display font-bold tracking-[-0.02em] leading-[1.06] text-[clamp(2.3rem,6vw,4.5rem)]">
+              How brands and{" "}
+              <em className="font-serif italic font-normal text-[#a92a2e] dark:text-[#e4696c] text-[1.1em]">
+                creators
+              </em>{" "}
+              work together.
+            </h1>
+            <div className="h-[5px] w-[68px] bg-[#a92a2e] dark:bg-[#e4696c] my-6" />
+            <p className="font-serif italic text-xl sm:text-2xl leading-snug max-w-xl text-[#121212]/90 dark:text-[#f3ece5]/90">
+              A creative space for meaningful collaborations, from the first offer to the final content.
             </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => switchTab("brands")}
+                className="rounded-full bg-[#a92a2e] hover:bg-[#8d2025] text-white border-2 border-[#a92a2e] px-7 py-2.5 text-sm font-bold transition-colors cursor-pointer"
+              >
+                I’m a brand
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTab("creators")}
+                className="rounded-full border-2 border-[#c9bdb2] dark:border-[#473e39] hover:border-[#a92a2e] px-7 py-2.5 text-sm font-bold transition-colors cursor-pointer"
+              >
+                I’m a creator
+              </button>
+            </div>
           </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeRole}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-6"
-            >
-              {/* 5-NODE CONNECTED FLOW DIAGRAM */}
-              <div className="relative grid grid-cols-1 md:grid-cols-5 gap-3">
-                {steps.map((step, idx) => {
-                  const IconComp = step.icon;
-                  const isSelected = selectedStep === idx;
-                  return (
-                    <motion.button
-                      key={step.num}
-                      type="button"
-                      whileHover={{ y: -3 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => setSelectedStep(idx)}
-                      className={cn(
-                        "relative text-left p-4 rounded-[10px] border transition-all cursor-pointer flex flex-col justify-between gap-3",
-                        isSelected
-                          ? "border-primary bg-primary/[0.06]"
-                          : "border-border/80 bg-card hover:border-primary/40"
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={cn(
-                            "inline-flex h-9 w-9 items-center justify-center rounded-[8px] transition-colors",
-                            isSelected
-                              ? "gradient-sunset text-white"
-                              : "bg-muted text-foreground"
-                          )}
-                        >
-                          <IconComp className="h-4 w-4" />
-                        </span>
-                        <span className="text-xs font-bold text-muted-foreground tabular-nums">
-                          {step.num}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="font-display text-sm font-bold text-foreground leading-snug">
-                          {step.title}
-                        </h3>
-                        <p className="text-[11px] text-muted-foreground mt-1">
-                          {step.short}
-                        </p>
-                      </div>
-
-                      {idx < steps.length - 1 && (
-                        <span className="hidden md:flex absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 h-5 w-5 items-center justify-center rounded-full border border-border bg-background text-primary">
-                          <ArrowRight className="h-3 w-3" />
-                        </span>
-                      )}
-                    </motion.button>
-                  );
-                })}
-              </div>
-
-              {/* ACTIVE STEP DETAIL PANEL */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${activeRole}-${selectedStep}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.25 }}
-                  className="rounded-[10px] border border-border bg-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
-                >
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="flex items-center gap-2.5">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full gradient-sunset text-white text-[11px] font-bold">
-                        Step {activeStepData.num}
-                      </span>
-                      <span className="text-xs font-semibold text-primary">
-                        {activeStepData.highlight}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-xl sm:text-2xl font-bold text-foreground">
-                      {activeStepData.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {activeStepData.desc}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={selectedStep === 0}
-                      onClick={() => setSelectedStep((s) => Math.max(0, s - 1))}
-                      className="rounded-full text-xs h-9 px-4 cursor-pointer"
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() =>
-                        setSelectedStep((s) => (s + 1) % steps.length)
-                      }
-                      className="rounded-full gradient-sunset border-0 text-white text-xs font-bold h-9 px-5 cursor-pointer"
-                    >
-                      {selectedStep === steps.length - 1 ? "Restart Flow" : "Next Step"}
-                      <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
-          </AnimatePresence>
         </div>
       </section>
 
-      {/* EARNINGS / PRICING / COLLAB TYPES BREAKDOWN */}
-      <section className="py-10 border-t border-border/60">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-              Collaboration Types & Payouts
+      {/* FLOW STRIP */}
+      <div className="mx-auto max-w-[1100px] px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-5 border-b border-[#d9cfc6] dark:border-[#473e39] text-sm font-bold">
+          {FLOW_STEPS.map((step) => (
+            <span key={step} className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 rounded-full bg-[#121212] dark:bg-[#f3ece5]" />
+              {step}
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-foreground mt-1">
-              {activeRole === "creator" ? "How Creators " : "How Brands "}
-              <span className="font-editorial-italic text-[1.12em] text-gradient-sunset">
-                {activeRole === "creator" ? "Earn" : "Pay & Protect"}
-              </span>
-            </h2>
-          </div>
-
-          {activeRole === "creator" ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-emerald-500/10 text-emerald-600">
-                  <CreditCard className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Paid Collaborations</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Example on a <strong>₹10,000</strong> paid deal: <strong>Bronze</strong> starts at <strong>10% (1st)</strong> / <strong>15% (2nd)</strong> / <strong>20% (3rd–15th)</strong>, then drops automatically as you earn medals — <strong>Silver (16–40): 18%</strong>, <strong>Gold (41–80): 16%</strong>, and <strong>Platinum (81+): 12%</strong>.
-                </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-emerald-600">
-                  Net payout shown before you accept
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#BC1224]/10 dark:bg-[#E89609]/15 text-[#BC1224] dark:text-[#E89609]">
-                  <Gift className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Barter Collaborations</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Receive free brand products directly at your shipping address (added securely in the Agreement). Brand pays the ₹499 Pravixo fee — you pay ₹0.
-                </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-[#BC1224] dark:text-[#E89609]">
-                  Keep 100% of gifted products
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-amber-500/10 text-amber-600">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Onsite Shoots</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Brands share the exact shoot address, date/time, and travelling expense upfront so you have zero surprise travel costs.
-                </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-amber-600">
-                  Travel expense locked in Escrow
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-primary/10 text-primary">
-                  <Lock className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Escrow Milestone Lock</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Pay the agreed offer + onsite travel expense into Pravixo Escrow. Creators only receive funds after all deliverables are submitted and approved by you.
-                </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-primary">
-                  Zero risk of ghosting
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-emerald-500/10 text-emerald-600">
-                  <Gift className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Barter Deals (₹499 Fee)</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Run product-seeding collaborations by specifying the barter item and paying a flat ₹499 Pravixo platform fee after the creator signs the agreement.
-                </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-emerald-600">
-                  Cost-effective creator seeding
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-border bg-card p-6 space-y-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-blue-500/10 text-blue-600">
-                  <Upload className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold">Protected Review & Download</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Preview deliverables as they are uploaded. Once 100% of deliverables are shared, confirm final approval to unlock full downloads immediately.
-                </p>
-                <div className="pt-2 border-t border-border/60 text-xs font-semibold text-blue-600">
-                  Fair for both Creator & Brand
-                </div>
-              </div>
-            </div>
-          )}
+          ))}
         </div>
-      </section>
+      </div>
 
-      {/* Full Interactive Creator & Brand Flow Diagram */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6">
-        <PravixoFlowBanner />
-      </section>
+      {/* STICKY ROLE TABS */}
+      <nav
+        id="guide-tabs"
+        aria-label="Choose your guide"
+        className="sticky top-[88px] sm:top-[104px] z-20 flex justify-center gap-2 bg-[#f4ece4]/95 dark:bg-[#191514]/95 backdrop-blur-sm py-3.5 border-b border-[#d9cfc6]/60 dark:border-[#473e39]/60"
+      >
+        {[
+          { id: "brands", label: "For brands" },
+          { id: "creators", label: "For creators" },
+        ].map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-current={active ? "page" : undefined}
+              onClick={() => switchTab(t.id)}
+              className={`rounded-full px-6 py-2.5 text-sm font-bold border transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#a92a2e] border-[#a92a2e] text-white"
+                  : "border-[#d9cfc6] dark:border-[#473e39] hover:border-[#a92a2e]"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* BOTTOM ACTION BAR */}
-      <section className="pt-6">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[12px] gradient-sunset p-8 sm:p-10 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold">
-                Ready to jump in?
-              </h2>
-              <p className="text-sm text-white/85 mt-1">
-                Head to your dashboard to set up your profile or explore live opportunities.
-              </p>
+      {/* MAIN CONTENT */}
+      <main className="mx-auto max-w-[1100px] px-6 pb-12">
+        {tab === "brands" ? (
+          <section id="brands" className="pb-10">
+            <h2 className="font-display text-3xl font-bold mt-10 mb-2">
+              How Pravixo works for brands
+            </h2>
+            <p className="text-base opacity-85 mb-7">
+              Find creators, agree the terms and manage the content in one place.
+            </p>
+
+            {/* 5 Steps Grid */}
+            <ol className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
+              {BRAND_STEPS.map((s, idx) => (
+                <li
+                  key={s.title}
+                  className="border-t border-[#d9cfc6] dark:border-[#473e39] py-5"
+                >
+                  <div
+                    className={`grid place-items-center w-11 h-11 rounded-t-full font-bold mb-3 ${
+                      idx % 2 === 1
+                        ? "bg-[#a92a2e] text-white"
+                        : "bg-[#e9a93a] text-[#121212]"
+                    }`}
+                  >
+                    {idx + 1}
+                  </div>
+                  <h3 className="font-display text-xl font-bold">{s.title}</h3>
+                  <p className="mt-2 text-base opacity-90">{s.summary}</p>
+                  <details className="mt-2 group">
+                    <summary className="cursor-pointer font-bold text-sm text-[#a92a2e] dark:text-[#e4696c] inline-flex items-center gap-1 list-none">
+                      Understand more
+                      <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <p className="mt-2 text-sm opacity-85 leading-relaxed">
+                      {s.more}
+                    </p>
+                  </details>
+                </li>
+              ))}
+            </ol>
+
+            {/* Fee Card */}
+            <div className="mt-8 rounded-xl border border-[#d9cfc6] dark:border-[#473e39] border-t-[6px] border-t-[#a92a2e] dark:border-t-[#e4696c] bg-[#fbf7f3] dark:bg-[#241f1d] px-6 py-5">
+              <h2 className="font-display text-2xl font-bold mb-3">What you pay</h2>
+              <dl className="divide-y divide-[#d9cfc6] dark:divide-[#473e39]">
+                <div className="flex gap-4 py-3">
+                  <dt className="w-20 shrink-0 font-bold">Barter</dt>
+                  <dd>
+                    <strong>₹499</strong> platform fee, plus the product or service you agreed to give
+                  </dd>
+                </div>
+                <div className="flex gap-4 py-3">
+                  <dt className="w-20 shrink-0 font-bold">Paid</dt>
+                  <dd>
+                    The creator’s agreed fee. Pravixo’s commission is charged to the creator
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {user ? (
-                <Link to={dashboardPath}>
-                  <Button className="rounded-full bg-white text-zinc-900 hover:bg-white/90 font-bold text-xs sm:text-sm h-11 px-6 cursor-pointer border-0">
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    Go to Dashboard
-                  </Button>
+
+            {/* Campaign Packages */}
+            <h2 className="font-display text-3xl font-bold mt-10 mb-4">
+              Campaign packages
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {CAMPAIGN_PACKAGES.map((pkg) => (
+                <Link
+                  key={pkg.id}
+                  to={`/campaign-packages?pay=${pkg.id}`}
+                  className="rounded-t-[100px] rounded-b-[14px] border border-[#d9cfc6] dark:border-[#473e39] bg-[#fbf7f3] dark:bg-[#241f1d] text-center px-4 pt-8 pb-5 hover:border-[#a92a2e] transition-colors"
+                >
+                  <h3 className="font-display text-lg font-bold capitalize">
+                    {pkg.duration}
+                  </h3>
+                  <b className="block text-3xl font-extrabold text-[#a92a2e] dark:text-[#e4696c] my-1">
+                    {pkg.price}
+                  </b>
+                  <p className="text-sm font-semibold opacity-85">{pkg.creators}</p>
                 </Link>
-              ) : (
-                <Link to={`/register?role=${activeRole}`}>
-                  <Button className="rounded-full bg-white text-zinc-900 hover:bg-white/90 font-bold text-xs sm:text-sm h-11 px-6 cursor-pointer border-0">
-                    Create {activeRole === "creator" ? "Creator" : "Brand"} Account
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
+              ))}
+            </div>
+
+            {/* More to know */}
+            <h2 className="font-display text-3xl font-bold mt-10 mb-2">
+              More to know
+            </h2>
+            <div className="divide-y divide-[#d9cfc6] dark:divide-[#473e39]">
+              {BRAND_MORE.map((m) => (
+                <details key={m.title} className="py-4 group">
+                  <summary className="cursor-pointer font-bold flex items-center justify-between list-none">
+                    <span>{m.title}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ul className="mt-2.5 pl-5 list-disc space-y-1 text-sm opacity-90">
+                    {m.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+
+            {/* FAQs */}
+            <h2 className="font-display text-3xl font-bold mt-10 mb-2">
+              Questions brands ask
+            </h2>
+            <div className="divide-y divide-[#d9cfc6] dark:divide-[#473e39]">
+              {BRAND_FAQS.map((f) => (
+                <details key={f.q} className="py-4 group">
+                  <summary className="cursor-pointer font-bold flex items-center justify-between list-none">
+                    <span>{f.q}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-2 text-sm opacity-90">{f.a}</p>
+                </details>
+              ))}
+            </div>
+
+            <Link
+              to="/register?role=brand"
+              className="mt-8 inline-block rounded-full bg-[#a92a2e] hover:bg-[#8d2025] text-white border-2 border-[#a92a2e] px-7 py-2.5 text-sm font-bold transition-colors"
+            >
+              Join as a brand
+            </Link>
+          </section>
+        ) : (
+          <section id="creators" className="pb-10">
+            <h2 className="font-display text-3xl font-bold mt-10 mb-2">
+              How Pravixo works for creators
+            </h2>
+            <p className="text-base opacity-85 mb-7">
+              Show your work, choose your collaborations and know the terms before you start.
+            </p>
+
+            {/* 5 Steps Grid */}
+            <ol className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
+              {CREATOR_STEPS.map((s, idx) => (
+                <li
+                  key={s.title}
+                  className="border-t border-[#d9cfc6] dark:border-[#473e39] py-5"
+                >
+                  <div
+                    className={`grid place-items-center w-11 h-11 rounded-t-full font-bold mb-3 ${
+                      idx % 2 === 1
+                        ? "bg-[#a92a2e] text-white"
+                        : "bg-[#e9a93a] text-[#121212]"
+                    }`}
+                  >
+                    {idx + 1}
+                  </div>
+                  <h3 className="font-display text-xl font-bold">{s.title}</h3>
+                  <p className="mt-2 text-base opacity-90">{s.summary}</p>
+                  <details className="mt-2 group">
+                    <summary className="cursor-pointer font-bold text-sm text-[#a92a2e] dark:text-[#e4696c] inline-flex items-center gap-1 list-none">
+                      Understand more
+                      <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <p className="mt-2 text-sm opacity-85 leading-relaxed">
+                      {s.more}
+                    </p>
+                  </details>
+                </li>
+              ))}
+            </ol>
+
+            {/* Interactive Fee Calculator */}
+            <div className="mt-8 rounded-xl border border-[#d9cfc6] dark:border-[#473e39] border-t-[6px] border-t-[#a92a2e] dark:border-t-[#e4696c] bg-[#fbf7f3] dark:bg-[#241f1d] px-6 py-5 space-y-3">
+              <h2 className="font-display text-2xl font-bold">
+                Your fee on paid work
+              </h2>
+              <p className="text-sm sm:text-base opacity-90">
+                Joining is free. Your 1st paid collaboration has a 10% fee, your 2nd 15%, then badges bring it down as you grow. Barter has no fee for you.
+              </p>
+              <div>
+                <label htmlFor="collab-slider" className="text-sm font-semibold">
+                  Collaborations completed: <strong>{completedCount}</strong>
+                </label>
+                <input
+                  id="collab-slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={completedCount}
+                  onChange={(e) => setCompletedCount(Number(e.target.value))}
+                  className="w-full h-9 accent-[#a92a2e] cursor-pointer"
+                />
+                <output
+                  htmlFor="collab-slider"
+                  aria-live="polite"
+                  className="block text-base sm:text-lg font-bold text-[#121212] dark:text-[#f3ece5]"
+                >
+                  {activeTierLabel}: {medalInfo.commissionPercent}% fee. On ₹10,000 you keep ₹{netOn10k.toLocaleString("en-IN")} before other deductions.
+                </output>
+              </div>
+            </div>
+
+            {/* Creator Badges */}
+            <h2 className="font-display text-3xl font-bold mt-10 mb-1">
+              Creator badges
+            </h2>
+            <p className="text-sm sm:text-base opacity-85 mb-5">
+              Each badge lowers your fee and comes with recognition and freebies.
+            </p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {CREATOR_BADGES.map((b) => {
+                const isActive = medalInfo.tier === b.tier;
+                return (
+                  <div
+                    key={b.tier}
+                    className={`rounded-t-[100px] rounded-b-[14px] bg-[#fbf7f3] dark:bg-[#241f1d] text-center px-3 pt-7 pb-4 transition-all ${
+                      isActive
+                        ? "border-[3px] border-[#a92a2e] dark:border-[#e4696c] shadow-md"
+                        : "border border-[#d9cfc6] dark:border-[#473e39]"
+                    }`}
+                  >
+                    <h3 className="font-display text-lg font-bold">{b.name}</h3>
+                    <b className="block text-3xl font-extrabold text-[#a92a2e] dark:text-[#e4696c] my-1">
+                      {b.fee}
+                    </b>
+                    <p className="text-xs opacity-80 leading-snug">{b.sub}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* More to know */}
+            <h2 className="font-display text-3xl font-bold mt-10 mb-2">
+              More to know
+            </h2>
+            <div className="divide-y divide-[#d9cfc6] dark:divide-[#473e39]">
+              {CREATOR_MORE.map((m) => (
+                <details key={m.title} className="py-4 group">
+                  <summary className="cursor-pointer font-bold flex items-center justify-between list-none">
+                    <span>{m.title}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ul className="mt-2.5 pl-5 list-disc space-y-1 text-sm opacity-90">
+                    {m.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </div>
+
+            {/* FAQs */}
+            <h2 className="font-display text-3xl font-bold mt-10 mb-2">
+              Questions creators ask
+            </h2>
+            <div className="divide-y divide-[#d9cfc6] dark:divide-[#473e39]">
+              {CREATOR_FAQS.map((f) => (
+                <details key={f.q} className="py-4 group">
+                  <summary className="cursor-pointer font-bold flex items-center justify-between list-none">
+                    <span>{f.q}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-2 text-sm opacity-90">{f.a}</p>
+                </details>
+              ))}
+            </div>
+
+            <Link
+              to="/register?role=creator"
+              className="mt-8 inline-block rounded-full bg-[#a92a2e] hover:bg-[#8d2025] text-white border-2 border-[#a92a2e] px-7 py-2.5 text-sm font-bold transition-colors"
+            >
+              Join as a creator
+            </Link>
+          </section>
+        )}
+
+        {/* SHARED ACCORDIONS */}
+        <div className="divide-y divide-[#d9cfc6] dark:divide-[#473e39] border-t border-[#d9cfc6] dark:border-[#473e39] mt-2">
+          {SHARED_INFO.map((s) => (
+            <details key={s.title} className="py-4 group">
+              <summary className="cursor-pointer font-bold flex items-center justify-between list-none">
+                <span>{s.title}</span>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="mt-2.5 pl-5 list-disc space-y-1 text-sm opacity-90">
+                {s.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              {s.linkTo && (
+                <Link
+                  to={s.linkTo}
+                  className="inline-block mt-3 text-xs font-bold text-[#a92a2e] dark:text-[#e4696c] underline underline-offset-2"
+                >
+                  {s.linkLabel} →
                 </Link>
               )}
-              <Link to="/browse">
-                <Button className="rounded-full bg-white text-zinc-900 hover:bg-white/90 font-bold text-xs sm:text-sm h-11 px-6 cursor-pointer border-0">
-                  Browse Marketplace
-                </Button>
-              </Link>
-            </div>
-          </div>
+            </details>
+          ))}
         </div>
-      </section>
+      </main>
+
+      {/* READY CTA STRIP */}
+      <div className="border-t border-[#d9cfc6] dark:border-[#473e39] py-10 px-5 text-center flex flex-wrap items-center justify-center gap-4">
+        <h2 className="font-serif italic font-normal text-4xl">
+          Ready to collaborate?
+        </h2>
+        <Link
+          to="/register?role=brand"
+          className="rounded-full border-2 border-[#c9bdb2] dark:border-[#473e39] hover:border-[#a92a2e] px-7 py-2.5 text-sm font-bold transition-colors"
+        >
+          I’m a Brand
+        </Link>
+        <Link
+          to="/register?role=creator"
+          className="rounded-full bg-[#a92a2e] hover:bg-[#8d2025] text-white border-2 border-[#a92a2e] px-7 py-2.5 text-sm font-bold transition-colors"
+        >
+          I’m a Creator
+        </Link>
+      </div>
     </div>
   );
 }
